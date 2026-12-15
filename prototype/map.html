@@ -74,15 +74,27 @@
   /* ===== 지도 ===== */
   .oreum { cursor: pointer; transition: opacity .4s; }
   .oreum .mound { transition: fill .4s; }
-  .oreum .label { font-size: 14px; font-weight: 800; fill: #4a3b2a; }
-  .oreum .label-bg { fill: #fffaf0; stroke: #5b4a36; stroke-width: 1.2; transition: fill .3s; }
-  .oreum.rec .label-bg { fill: #fff1b8; stroke: #c99a00; stroke-width: 2; }
-  .oreum.visited .label-bg { fill: #e3f0d6; }
-  .oreum:hover .label-bg { fill: #fff6d6; }
+  .oreum .label { font-size: 14px; font-weight: 800; fill: #fff8e6; paint-order: stroke; stroke: #4a2c14; stroke-width: 3px; stroke-linejoin: round; }
+  .oreum .label-bg { fill: url(#woodG); stroke: #6b4423; stroke-width: 1.2; transition: stroke .3s; }
+  .oreum.rec .label-bg { stroke: #ffd23f; stroke-width: 3; }
+  .oreum.visited .label-bg { fill: url(#woodGreenG); stroke: #2f5f2a; }
+  .oreum:hover .label-bg { stroke: #ffe27a; stroke-width: 2.4; }
+  .foam { animation: foam 6s linear infinite; }
+  @keyframes foam { to { stroke-dashoffset: -64; } }
+  .start-pin .bob { animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-4px); } }
+  #horse .leg { transform-box: fill-box; transform-origin: 50% 0; }
+  #horse.running .la { animation: legSwing .26s ease-in-out infinite alternate; }
+  #horse.running .lb { animation: legSwing .26s ease-in-out infinite alternate-reverse; }
+  #horse.running .hb { animation: gallop .26s ease-in-out infinite alternate; }
+  @keyframes legSwing { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+  @keyframes gallop { to { transform: translateY(-3px); } }
+  #gsvg .seasonal { display: none; }
   .tiny-label { font-size: 13px; font-weight: 700; fill: #4a3b2a; paint-order: stroke; stroke: #fffaf0; stroke-width: 3px; }
   .place-label { font-size: 19px; font-weight: 800; fill: #3e5a2e; paint-order: stroke; stroke: #f4f0dc; stroke-width: 4px; letter-spacing: 2px; }
   .region-label { font-size: 16px; font-weight: 800; fill: #2c6a85; opacity: .8; letter-spacing: 1px; font-style: italic; paint-order: stroke; stroke: rgba(255,255,255,.6); stroke-width: 3px; }
   .compass-label { font-size: 13px; font-weight: 800; fill: #5b4a36; }
+  .spark, .puff { transform-box: fill-box; transform-origin: center; }
   .spark { animation: spark 1.2s ease-out forwards; }
   @keyframes spark { from { transform: translate(0,0) scale(.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
   .puff { animation: puff .7s ease-out forwards; }
@@ -98,8 +110,8 @@
   @keyframes pulse { 0%,100% { opacity: .9; transform: scale(1); } 50% { opacity: .3; transform: scale(1.25); } }
   .oreum.visited .mound { fill: #3f7d33; }
   .oreum .flag { display: none; }
-  .oreum.visited .flag { display: block; }
-  .oreum.real .star { display: block; }
+  .oreum.visited .flag { display: inline; }
+  .oreum.real .star { display: inline; }
   .oreum .star { display: none; }
   .oreum:hover .label { fill: var(--sea); }
 
@@ -107,9 +119,8 @@
   .route.done { stroke: #ffffff; opacity: .55; animation: none; filter: none; }
   @keyframes march { to { stroke-dashoffset: -18; } }
   .route-label { font-size: 16px; font-weight: 800; fill: #8a6400; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
-  .start-pin { font-size: 30px; }
   .start-label { font-size: 15px; font-weight: 800; fill: var(--basalt); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
-  #horse { font-size: 44px; transition: opacity .3s; }
+  #horse { transition: opacity .3s; }
 
   /* 날씨 효과 */
   .fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -483,198 +494,479 @@ function smoothClosed(pts) {
   return d + "Z";
 }
 
-/* ---------- 동화책 지도 재료 ---------- */
-const INK = "#5b4a36";           // 손그림 선 색
+/* ---------- 입체 게임 지도 재료 (빛은 왼쪽 위에서 와요) ---------- */
+const INK = "#3b4a2a";           // 테두리 선 색
 const anim = (parent, attrs) => el("animateTransform", { attributeName: "transform", repeatCount: "indefinite", ...attrs }, parent);
 const txt = (parent, x, y, s, attrs = {}) => { const t = el("text", { x, y, "text-anchor": "middle", ...attrs }, parent); t.textContent = s; return t; };
+// 새로고침해도 나무·물빛이 늘 같은 자리에 그려지도록 정해진 순서의 '랜덤'
+let _seed = 20261215;
+const rnd = () => (_seed = (_seed * 16807) % 2147483647) / 2147483647;
+const starPts = (r1, r2, n = 5) => Array.from({ length: n * 2 }, (_, i) => {
+  const a = -Math.PI / 2 + i * Math.PI / n, r = i % 2 ? r2 : r1;
+  return `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`;
+}).join(" ");
+// 지역마다 오름 배지 색
+const BADGE = { J: ["#6fb8f0", "#2f78c0"], W: ["#c29cf0", "#7d52c0"], E: ["#ffab66", "#d0602a"], S: ["#5fd3c2", "#1f877b"] };
+const BADGE_ID = { "제주시": "J", "서부": "W", "동부": "E", "서귀포시": "S" };
 
 function drawDefs(svg) {
+  const rg = (id, a, b, c) => `<radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0%" stop-color="${a}"/><stop offset="60%" stop-color="${b}"/><stop offset="100%" stop-color="${c}"/></radialGradient>`;
   svg.innerHTML = `
     <defs>
       <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#bfe3ea"/><stop offset="100%" stop-color="#93cad8"/>
+        <stop offset="0%" stop-color="#7fd0e6"/><stop offset="100%" stop-color="#3f9cc6"/>
       </linearGradient>
-      <radialGradient id="landG" cx="50%" cy="58%" r="62%">
+      <radialGradient id="landG" cx="45%" cy="42%" r="65%">
         <stop id="land0" offset="0%" stop-color="#8fbf6c"/><stop id="land1" offset="55%" stop-color="#a9cf83"/><stop id="land2" offset="100%" stop-color="#cfe2a0"/>
       </radialGradient>
-      <linearGradient id="hallaG" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#5f8f4b"/><stop offset="100%" stop-color="#7aa85e"/>
+      <linearGradient id="cliffG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6d6152"/><stop offset="100%" stop-color="#3a3632"/></linearGradient>
+      <linearGradient id="hallaG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#8fd172"/><stop offset="45%" stop-color="#62a64e"/><stop offset="100%" stop-color="#3a7535"/>
       </linearGradient>
-      <!-- 손으로 그린 듯 살짝 울퉁불퉁한 선 -->
+      <linearGradient id="hallaBaseG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#b0dd8c"/><stop offset="50%" stop-color="#8cc46c"/><stop offset="100%" stop-color="#6aa254"/>
+      </linearGradient>
+      ${rg("treeG", "#a6e07a", "#4f9a3f", "#2c662a")}
+      ${rg("pineG", "#6fb85c", "#2f7a3a", "#1d4f27")}
+      ${rg("citrusG", "#7fbf5a", "#3f8034", "#2a5f26")}
+      ${rg("cherryG", "#ffe3ef", "#f7a8c8", "#d97aa3")}
+      ${rg("mapleG", "#ffc46b", "#ee7a35", "#b8481f")}
+      ${rg("camelliaG", "#5f9a55", "#2f6a33", "#1d4822")}
+      ${rg("goldG", "#fff6b0", "#f4c430", "#c08800")}
+      ${rg("orangeG", "#ffd08a", "#ff9a1f", "#d66a00")}
+      ${Object.entries(BADGE).map(([k, [a, b]]) => rg(`badge-${k}`, a, b, b)).join("")}
+      <linearGradient id="woodG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0a96c"/><stop offset="100%" stop-color="#a8692f"/></linearGradient>
+      <linearGradient id="woodGreenG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#93cf6f"/><stop offset="100%" stop-color="#4f8f3a"/></linearGradient>
+      <linearGradient id="pinG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff8a6a"/><stop offset="100%" stop-color="#d63b26"/></linearGradient>
+      <!-- 첫 장면(흙빛 섬)에서 쓰는 울퉁불퉁한 선 -->
       <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
         <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/>
         <feDisplacementMap in="SourceGraphic" scale="5"/>
       </filter>
-      <!-- 종이 질감 -->
-      <filter id="paper">
-        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="2"/>
-        <feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.28  0 0 0 0 0.2  0 0 0 0.35 0"/>
-      </filter>
+      <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+      <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="1.6" flood-color="#1d2a14" flood-opacity=".35"/></filter>
       <linearGradient id="duskG" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stop-color="#ff9a5c"/><stop offset="60%" stop-color="#f6b98a"/><stop offset="100%" stop-color="#c98bb8"/>
       </linearGradient>
       <radialGradient id="sunG"><stop offset="0%" stop-color="#fff3b0"/><stop offset="45%" stop-color="#ffc94a"/><stop offset="100%" stop-color="#ffc94a" stop-opacity="0"/></radialGradient>
-      <clipPath id="rightHalf"><rect x="0" y="-70" width="70" height="80"/></clipPath>
-      <pattern id="waves" width="80" height="34" patternUnits="userSpaceOnUse">
-        <path d="M6 17 q8 -7 16 0 M46 6 q8 -7 16 0 M50 28 q8 -7 16 0" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
-        <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="80 0" dur="14s" repeatCount="indefinite"/>
+      <pattern id="waves" width="90" height="40" patternUnits="userSpaceOnUse">
+        <path d="M6 20 q6 -5 12 0 t12 0 M52 7 q6 -5 12 0 t12 0 M56 33 q5 -4 10 0" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.8" stroke-linecap="round"/>
+        <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="90 0" dur="16s" repeatCount="indefinite"/>
       </pattern>
     </defs>`;
 }
 
-/* 바다: 물결, 배, 돌고래, 해녀 테왁 */
-function drawSea(svg) {
-  el("rect", { width: 1000, height: 500, fill: "url(#seaG)" }, svg);
-  el("rect", { width: 1000, height: 500, fill: "url(#waves)" }, svg);
+/* ---------- 작은 그림 도구들 ---------- */
+function drawTree(p, x, y, s = 1, fill = "url(#treeG)") {
+  const g = el("g", { transform: `translate(${x},${y}) scale(${s})` }, p);
+  el("ellipse", { cx: 3.5, cy: 0.5, rx: 7, ry: 2.4, fill: "#1d3a12", opacity: .28 }, g);
+  el("rect", { x: -1.2, y: -5, width: 2.4, height: 5.5, rx: .8, fill: "#7a5230" }, g);
+  el("circle", { cx: 0, cy: -10.5, r: 7, fill, stroke: "#1d3a12", "stroke-width": .5, "stroke-opacity": .35 }, g);
+  return g;
+}
+function drawPine(p, x, y, s = 1) {
+  const g = el("g", { transform: `translate(${x},${y}) scale(${s})` }, p);
+  el("ellipse", { cx: 3.5, cy: 0.5, rx: 6, ry: 2, fill: "#1d3a12", opacity: .28 }, g);
+  el("rect", { x: -1, y: -4, width: 2, height: 4.5, fill: "#6b4423" }, g);
+  el("path", { d: "M0 -21 L6.5 -9 L3.5 -9 L8 -3 L-8 -3 L-3.5 -9 L-6.5 -9 Z", fill: "url(#pineG)", stroke: "#1d3a12", "stroke-width": .5, "stroke-opacity": .4 }, g);
+  el("path", { d: "M0 -21 L-6.5 -9 L-3.5 -9 L-8 -3 L-3 -3 Z", fill: "#fff", opacity: .12 }, g);
+  return g;
+}
+function drawBoat(p, x, y, color) {
+  const g = el("g", { transform: `translate(${x},${y})` }, p);
+  el("path", { d: "M17 6 q7 1 14 0 M19 9 q6 1 12 0", stroke: "#fff", "stroke-width": 1.4, fill: "none", opacity: .75, "stroke-linecap": "round" }, g);
+  el("ellipse", { cx: 0, cy: 8, rx: 17, ry: 3, fill: "#0d4a66", opacity: .25 }, g);
+  el("path", { d: "M-16 0 L16 0 L12 7 L-12 7 Z", fill: color, stroke: "#4a2418", "stroke-width": .8 }, g);
+  el("rect", { x: -15, y: 0, width: 30, height: 2, fill: "#fff", opacity: .85 }, g);
+  el("rect", { x: -4, y: -8, width: 11, height: 8, rx: 1.5, fill: "#fffaf0", stroke: "#6b5a48", "stroke-width": .8 }, g);
+  el("rect", { x: -2, y: -6, width: 3, height: 3, fill: "#6cc0e6" }, g);
+  el("rect", { x: 3, y: -6, width: 3, height: 3, fill: "#6cc0e6" }, g);
+  el("line", { x1: -9, y1: 0, x2: -9, y2: -17, stroke: "#6b4a2a", "stroke-width": 1.4 }, g);
+  el("path", { d: "M-9 -16 L-1 -13 L-9 -10 Z", fill: "#ffd23f" }, g);
+  return g;
+}
+function drawFerry(p, x, y) {
+  const g = el("g", { transform: `translate(${x},${y})` }, p);
+  el("path", { d: "M30 7 q8 1 16 0 M32 10 q7 1 12 0", stroke: "#fff", "stroke-width": 1.5, fill: "none", opacity: .75, "stroke-linecap": "round" }, g);
+  el("ellipse", { cx: 0, cy: 10, rx: 30, ry: 3.5, fill: "#0d4a66", opacity: .25 }, g);
+  el("path", { d: "M-28 0 L28 0 L22 9 L-24 9 Z", fill: "#fff", stroke: "#5a6a78", "stroke-width": .8 }, g);
+  el("rect", { x: -27, y: 4, width: 52, height: 2.5, fill: "#e2533d" }, g);
+  el("rect", { x: -18, y: -8, width: 34, height: 8, rx: 2, fill: "#f4f7fa", stroke: "#5a6a78", "stroke-width": .8 }, g);
+  el("rect", { x: -12, y: -14, width: 20, height: 6, rx: 2, fill: "#f4f7fa", stroke: "#5a6a78", "stroke-width": .8 }, g);
+  for (let i = 0; i < 6; i++) el("rect", { x: -15 + i * 5, y: -5, width: 3, height: 2.5, rx: .5, fill: "#4aa3d6" }, g);
+  el("rect", { x: 9, y: -20, width: 5, height: 7, fill: "#e2533d", stroke: "#5a6a78", "stroke-width": .5 }, g);
+  return g;
+}
+function drawHarubang(p, x, y, s = .8) {
+  const g = el("g", { transform: `translate(${x},${y}) scale(${s})` }, p);
+  const line = { stroke: "#3e3d39", "stroke-width": .8 };
+  el("ellipse", { cx: 5, cy: 1, rx: 11, ry: 3, fill: "#1d2a14", opacity: .3 }, g);
+  el("path", { d: "M-7 0 Q-8.5 -10 -7.5 -17 L7.5 -17 Q8.5 -10 7 0 Z", fill: "#77766f", ...line }, g);
+  el("ellipse", { cx: 0, cy: -24, rx: 6.5, ry: 7, fill: "#83827b", ...line }, g);
+  el("path", { d: "M-6.8 -27 Q-6 -36.5 0 -37 Q6 -36.5 6.8 -27 Z", fill: "#6a6963", ...line }, g);
+  el("ellipse", { cx: 0, cy: -27, rx: 8, ry: 1.8, fill: "#5d5c57" }, g);
+  for (const ex of [-2.8, 2.8]) {
+    el("circle", { cx: ex, cy: -24.5, r: 2.1, fill: "#a3a29b", stroke: "#3e3d39", "stroke-width": .6 }, g);
+    el("circle", { cx: ex, cy: -24.3, r: .8, fill: "#2b2a27" }, g);
+  }
+  el("ellipse", { cx: 0, cy: -21, rx: 1.6, ry: 2.4, fill: "#6a6963" }, g);
+  el("path", { d: "M-1.6 -18.3 h3.2", stroke: "#3e3d39", "stroke-width": .7, "stroke-linecap": "round" }, g);
+  el("ellipse", { cx: -2.5, cy: -12, rx: 4, ry: 1.8, fill: "#8e8d86", stroke: "#3e3d39", "stroke-width": .5, transform: "rotate(-10 -2.5 -12)" }, g);
+  el("ellipse", { cx: 2.5, cy: -7, rx: 4, ry: 1.8, fill: "#8e8d86", stroke: "#3e3d39", "stroke-width": .5, transform: "rotate(10 2.5 -7)" }, g);
+  for (const [a, b] of [[-4, -3], [3, -2], [-5, -9], [5, -13], [-3, -31], [2, -32], [4, -20], [-4.5, -20]]) el("circle", { cx: a, cy: b, r: .6, fill: "#3e3d39", opacity: .6 }, g);
+  el("path", { d: "M-7 0 Q-8.5 -10 -7.5 -17 L-3 -17 Q-4 -9 -3 0 Z", fill: "#fff", opacity: .13 }, g);
+  return g;
+}
+function drawWindmill(p, x, y) {
+  const t = el("g", { transform: `translate(${x},${y})` }, p);
+  el("ellipse", { cx: 6, cy: 0, rx: 7, ry: 1.8, fill: "#1d2a14", opacity: .25 }, t);
+  el("path", { d: "M-1.8 0 L-0.9 -30 L0.9 -30 L1.8 0 Z", fill: "#f6f8fa", stroke: "#9aa5ad", "stroke-width": .6 }, t);
+  el("path", { d: "M0 0 L0 -30 L0.9 -30 L1.8 0 Z", fill: "#c8d2d9" }, t);
+  el("rect", { x: -2.2, y: -32.5, width: 5, height: 3.4, rx: 1.2, fill: "#eef2f5", stroke: "#9aa5ad", "stroke-width": .5 }, t);
+  const hub = el("g", { transform: "translate(-1.5,-31)" }, t);
+  const spin = el("g", {}, hub);
+  for (const r of [0, 120, 240]) el("path", { d: "M0 0 L-1.7 -14 Q0 -17 1.5 -14 Z", fill: "#fff", stroke: "#9aa5ad", "stroke-width": .5, transform: `rotate(${r})` }, spin);
+  el("circle", { r: 1.7, fill: "#dfe5ea", stroke: "#9aa5ad", "stroke-width": .5 }, hub);
+  anim(spin, { type: "rotate", from: "0", to: "360", dur: `${3 + rnd() * 2}s` });
+}
+function drawHouse(p, x, y, roof = "#e0663f") {
+  const g = el("g", { transform: `translate(${x},${y})` }, p);
+  el("ellipse", { cx: 3, cy: .5, rx: 9.5, ry: 2.2, fill: "#1d2a14", opacity: .25 }, g);
+  el("rect", { x: -7, y: -8, width: 11, height: 8, fill: "#fbf3e2", stroke: "#8a7a62", "stroke-width": .5 }, g);
+  el("path", { d: "M4 -8 L8 -10 L8 -2 L4 0 Z", fill: "#d9ccb2", stroke: "#8a7a62", "stroke-width": .5 }, g);
+  el("path", { d: "M-2 -14 L2 -16 L9.5 -10 L4.5 -8 Z", fill: roof, stroke: "#00000033", "stroke-width": .5 }, g);
+  el("path", { d: "M-8.5 -8 L-2 -14 L4.5 -8 Z", fill: roof, stroke: "#00000033", "stroke-width": .5 }, g);
+  el("path", { d: "M-2 -14 L2 -16 L9.5 -10 L4.5 -8 Z", fill: "#000", opacity: .15 }, g);
+  el("rect", { x: -3.5, y: -5, width: 2.5, height: 5, fill: "#7a5230" }, g);
+  el("rect", { x: .3, y: -6, width: 2.4, height: 2.4, fill: "#8fd0ea" }, g);
+}
+function drawLighthouse(p, x, y, c = "#e2533d") {
+  const g = el("g", { transform: `translate(${x},${y})` }, p);
+  el("ellipse", { cx: 0, cy: 1, rx: 9, ry: 3, fill: "#4a4540" }, g);
+  el("path", { d: "M-3.5 0 L-2.5 -20 L2.5 -20 L3.5 0 Z", fill: "#fff", stroke: "#8a8f95", "stroke-width": .5 }, g);
+  el("path", { d: "M-3.2 -6 L-3 -10 L3 -10 L3.2 -6 Z M-2.8 -14 L-2.6 -17 L2.6 -17 L2.8 -14 Z", fill: c }, g);
+  el("rect", { x: -2.5, y: -24, width: 5, height: 4, fill: "#ffe27a", stroke: "#8a8f95", "stroke-width": .5 }, g);
+  el("path", { d: "M-3.6 -24 L0 -27.5 L3.6 -24 Z", fill: c }, g);
+  const glow = el("circle", { cx: 0, cy: -22, r: 7, fill: "#fff3a0", opacity: 0 }, g);
+  el("animate", { attributeName: "opacity", values: "0;.75;0", dur: "2.4s", repeatCount: "indefinite" }, glow);
+}
+/* 제주마 (왼쪽을 봐요, 발끝이 0,0). rider면 탐험대원이 타요 */
+function drawHorseShape(p, rider = false) {
+  const dark = "#3a2312", coat = "#9a6332";
+  el("ellipse", { cx: 1, cy: 1, rx: 17, ry: 3.5, fill: "#1d2a14", opacity: .25 }, p);
+  const b = el("g", { class: "hb" }, p);
+  const leg = (x, cls) => {
+    const g = el("g", { class: `leg ${cls}` }, b);
+    el("rect", { x: x - 1.6, y: -13, width: 3.2, height: 12, rx: 1.4, fill: "#7d4c22" }, g);
+    el("rect", { x: x - 1.8, y: -2, width: 3.6, height: 2.2, rx: .6, fill: dark }, g);
+  };
+  leg(-7, "lb"); leg(12, "la");
+  el("path", { d: "M14 -19 Q23 -17 21 -5 Q18 -11 14 -14 Z", fill: dark }, b);
+  el("ellipse", { cx: 1, cy: -16, rx: 15, ry: 8, fill: coat }, b);
+  el("ellipse", { cx: 3, cy: -11.5, rx: 12, ry: 3.5, fill: "#5a3519", opacity: .35 }, b);
+  el("ellipse", { cx: -2, cy: -20.5, rx: 9, ry: 2.6, fill: "#fff", opacity: .2 }, b);
+  el("path", { d: "M-8 -20 Q-12 -27 -15 -32 Q-17 -36 -21 -35.5 L-27 -31 Q-29.5 -28.5 -26.5 -27 L-20 -27.5 Q-15 -22 -11 -13 Z", fill: coat }, b);
+  el("ellipse", { cx: -26, cy: -29.3, rx: 2.8, ry: 2.2, fill: "#c8915a" }, b);
+  el("path", { d: "M-17 -35.5 L-16.2 -40 L-14.6 -35 Z", fill: "#7d4c22" }, b);
+  el("circle", { cx: -20.3, cy: -32.2, r: 1, fill: "#1d140c" }, b);
+  el("path", { d: "M-15 -35 Q-11 -30 -8.5 -22 Q-11.5 -24.5 -12.5 -21.5 Q-13.5 -27 -17 -30 Z", fill: dark }, b);
+  leg(-11, "la"); leg(8, "lb");
+  if (!rider) return b;
+  el("path", { d: "M-5 -24 Q2 -26.5 8 -23 L7 -19 Q2 -21 -4 -20 Z", fill: "#c0392b" }, b);
+  el("path", { d: "M1.5 -25 L.5 -16.5 L-2.5 -15.5", stroke: "#2f4f8a", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round", fill: "none" }, b);
+  el("path", { d: "M-2 -25.5 Q-1.5 -36 3 -36 Q7.5 -36 6.5 -25.5 Z", fill: "#f08a24", stroke: "#b85a0c", "stroke-width": .5 }, b);
+  el("path", { d: "M-17.5 -31 L-9 -27.5", stroke: dark, "stroke-width": .8 }, b);
+  el("path", { d: "M1.5 -32 Q-3.5 -29 -9 -27.5", stroke: "#f08a24", "stroke-width": 2.6, "stroke-linecap": "round", fill: "none" }, b);
+  el("circle", { cx: -9, cy: -27.5, r: 1.4, fill: "#f2c9a0" }, b);
+  el("circle", { cx: 3, cy: -40, r: 4.6, fill: "#f6d2ac" }, b);
+  el("path", { d: "M-1.8 -41 A4.8 4.8 0 0 1 7.8 -41 Z", fill: "#ffd23f" }, b);
+  el("path", { d: "M-3.8 -41 h5.5", stroke: "#d9a400", "stroke-width": 1.6, "stroke-linecap": "round" }, b);
+  el("circle", { cx: .9, cy: -39.3, r: .6, fill: "#3a2312" }, b);
+  return b;
+}
 
-  // 고깃배 (북쪽 바다, 천천히 오가요)
-  const boat = el("g", {}, svg);
-  txt(boat, 640, 38, "⛵", { "font-size": 24 });
+/* 바다: 물결, 반짝이는 물빛, 배, 돌고래, 해녀 */
+function drawSea(svg) {
+  el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#seaG)" }, svg);
+  el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#waves)" }, svg);
+  for (let i = 0; i < 46; i++) {
+    const x = rnd() * 1000, y = rnd() * 500;
+    const s = el("path", { d: `M${x - 4} ${y} h8`, stroke: "#fff", "stroke-width": 1.6, "stroke-linecap": "round", opacity: 0 }, svg);
+    el("animate", { attributeName: "opacity", values: "0;.8;0", dur: `${2.5 + rnd() * 3}s`, begin: `${rnd() * 4}s`, repeatCount: "indefinite" }, s);
+  }
+  // 고깃배 · 여객선
+  const boat = el("g", {}, svg); drawBoat(boat, 650, 40, "#e2533d");
   anim(boat, { type: "translate", values: "0 0; 40 3; 0 0", dur: "16s" });
-  const ship = el("g", {}, svg);
-  txt(ship, 300, 60, "🚢", { "font-size": 26 });
+  const boat2 = el("g", {}, svg); drawBoat(boat2, 70, 180, "#3f7fc0");
+  anim(boat2, { type: "translate", values: "0 0; 0 18; 0 0", dur: "14s" });
+  const ship = el("g", {}, svg); drawFerry(ship, 300, 58);
   anim(ship, { type: "translate", values: "0 0; -30 2; 0 0", dur: "20s" });
 
   // 남방큰돌고래 (서남쪽 바다에서 폴짝)
-  const dol = el("g", {}, svg);
-  txt(dol, 170, 470, "🐬", { "font-size": 26 });
-  anim(dol, { type: "translate", values: "0 0; 14 -16; 28 0; 28 0; 0 0", keyTimes: "0;0.15;0.3;0.8;1", dur: "6s" });
+  const dolBox = el("g", { transform: "translate(170,466)" }, svg);
+  const jump = el("g", {}, dolBox);
+  anim(jump, { type: "translate", values: "0 0; 0 0; 15 -18; 30 2; 30 2", keyTimes: "0;0.5;0.65;0.8;1", dur: "5s" });
+  const dol = el("g", {}, jump);
+  anim(dol, { type: "rotate", values: "-35; -35; 0; 40; 40", keyTimes: "0;0.5;0.65;0.8;1", dur: "5s" });
+  el("animate", { attributeName: "opacity", values: "0;0;1;1;0;0", keyTimes: "0;0.48;0.52;0.78;0.82;1", dur: "5s", repeatCount: "indefinite" }, dol);
+  el("path", { d: "M-16 0 Q-6 -9 8 -6 Q14 -5 18 -2 L22 -1 L18 1 Q10 4 -2 3 Q-10 3 -14 2 L-20 6 L-19 0 L-22 -4 Z", fill: "#7491aa", stroke: "#3f5a70", "stroke-width": .8 }, dol);
+  el("path", { d: "M0 -7 Q2 -13 6 -14 Q4 -10 5 -6 Z", fill: "#5f7d96" }, dol);
+  el("path", { d: "M-6 2 Q4 4 15 0 Q6 1.5 -6 2 Z", fill: "#e3edf3" }, dol);
+  el("circle", { cx: 14, cy: -3, r: .9, fill: "#1d2a33" }, dol);
+  const splash = el("g", {}, dolBox);
+  el("animate", { attributeName: "opacity", values: "0;0;.9;0;0;.9;0", keyTimes: "0;0.49;0.53;0.6;0.79;0.82;1", dur: "5s", repeatCount: "indefinite" }, splash);
+  for (const sx of [0, 30]) el("path", { d: `M${sx - 7} 2 q3 -6 7 -2 q4 -4 7 2`, fill: "none", stroke: "#fff", "stroke-width": 1.6, "stroke-linecap": "round" }, splash);
 
-  // 해녀 테왁 (동쪽 바다에 동동)
-  for (const [x, y] of [[925, 250], [945, 262], [912, 272]]) {
+  // 해녀와 테왁 (동쪽 바다에 동동)
+  [[925, 250], [945, 262], [912, 274]].forEach(([x, y], i) => {
     const t = el("g", {}, svg);
-    el("circle", { cx: x, cy: y, r: 6, fill: "#f08a24", stroke: "#fff", "stroke-width": 1.5 }, t);
-    el("path", { d: `M${x - 6} ${y} h12 M${x} ${y - 6} v12`, stroke: "#fff", "stroke-width": 1, opacity: .7 }, t);
-    anim(t, { type: "translate", values: "0 0; 0 3; 0 0", dur: `${2 + Math.random()}s` });
-  }
-  txt(svg, 928, 292, "해녀 물질 중", { class: "tiny-label" });
+    const ring = el("ellipse", { cx: x, cy: y + 4, rx: 9, ry: 3, fill: "none", stroke: "#fff", "stroke-width": 1, opacity: .6 }, t);
+    el("animate", { attributeName: "rx", values: "7;13;7", dur: "3s", repeatCount: "indefinite" }, ring);
+    el("circle", { cx: x, cy: y, r: 6, fill: "url(#orangeG)", stroke: "#fff", "stroke-width": 1.2 }, t);
+    el("path", { d: `M${x - 5.5} ${y} h11 M${x} ${y - 5.5} v11 M${x - 4} ${y - 4} l8 8`, stroke: "#fff", "stroke-width": .8, opacity: .7 }, t);
+    if (i === 0) { // 물 위로 고개를 내민 해녀
+      el("circle", { cx: x + 10, cy: y + 2, r: 4, fill: "#2b2b30" }, t);
+      el("ellipse", { cx: x + 8.5, cy: y + 1.5, rx: 2.4, ry: 1.6, fill: "#9fd8ea", stroke: "#2b2b30", "stroke-width": .6 }, t);
+    }
+    anim(t, { type: "translate", values: "0 0; 0 3; 0 0", dur: `${2 + rnd()}s` });
+  });
+  txt(svg, 928, 294, "해녀 물질 중", { class: "tiny-label" });
 }
 
-/* 섬: 모래 테두리, 하얀 물거품, 손그림 해안선 */
+/* 섬: 옥빛 얕은 바다, 파도 거품, 현무암 절벽, 모래사장, 조각보 밭 */
 function drawIsland(svg) {
   const d = smoothClosed(COAST);
-  el("path", { d, fill: "none", stroke: "#ffffff", "stroke-width": 16, "stroke-opacity": .5, "stroke-dasharray": "3 9", "stroke-linecap": "round", filter: "url(#rough)" }, svg);
-  el("path", { d, fill: "#f1dfae", transform: "translate(0,5)", filter: "url(#rough)" }, svg);
-  el("path", { d, fill: "url(#landG)", stroke: "#f4e6bd", "stroke-width": 7, filter: "url(#rough)" }, svg);
-  el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-opacity": .55, filter: "url(#rough)" }, svg);
+  el("path", { d, fill: "none", stroke: "#a9efe6", "stroke-width": 50, "stroke-linejoin": "round", opacity: .7, filter: "url(#soft)" }, svg);
+  el("path", { d, fill: "none", stroke: "#d4fbf3", "stroke-width": 22, "stroke-linejoin": "round", opacity: .8, filter: "url(#soft)" }, svg);
+  el("path", { d, class: "foam", fill: "none", stroke: "#fff", "stroke-width": 13, "stroke-dasharray": "14 18", "stroke-linecap": "round", opacity: .65 }, svg);
+  // 섬의 두께: 검은 현무암 절벽
+  el("path", { d, fill: "url(#cliffG)", stroke: "#3a3632", "stroke-width": 8, "stroke-linejoin": "round", transform: "translate(0,10)" }, svg);
+  for (let i = 0; i < 70; i++) { // 절벽의 현무암 구멍
+    const c = COAST[Math.floor(rnd() * COAST.length)], n = COAST[(COAST.indexOf(c) + 1) % COAST.length], k = rnd();
+    const x = c.x + (n.x - c.x) * k, y = c.y + (n.y - c.y) * k;
+    if (y > 200) el("circle", { cx: x, cy: y + 10 + rnd() * 4, r: .8 + rnd(), fill: "#1f1c1a", opacity: .5 }, svg);
+  }
+  // 모래사장 + 초록 땅
+  el("path", { id: "landPath", d, fill: "url(#landG)", stroke: "#f3e2b0", "stroke-width": 10, "stroke-linejoin": "round" }, svg);
+  el("path", { d, fill: "none", stroke: "#fff", "stroke-width": 1.4, opacity: .5, transform: "translate(0,-1.5)" }, svg);
 
+  // 작은 섬들
   const isles = [["우도", geo(126.955, 33.503), 11], ["비양도", geo(126.228, 33.410), 8], ["범섬", geo(126.52, 33.218), 9]];
   for (const [name, p, r] of isles) {
-    el("ellipse", { cx: p.x, cy: p.y, rx: r * 1.4, ry: r, fill: "#a9cf83", stroke: "#f4e6bd", "stroke-width": 3, filter: "url(#rough)" }, svg);
-    el("ellipse", { cx: p.x, cy: p.y, rx: r * 1.4, ry: r, fill: "none", stroke: INK, "stroke-width": 1, "stroke-opacity": .5 }, svg);
+    el("ellipse", { cx: p.x, cy: p.y, rx: r * 1.4 + 10, ry: r + 9, fill: "#c9f7ee", opacity: .7, filter: "url(#soft)" }, svg);
+    el("ellipse", { cx: p.x, cy: p.y + 5, rx: r * 1.4, ry: r, fill: "url(#cliffG)" }, svg);
+    el("ellipse", { cx: p.x, cy: p.y, rx: r * 1.4, ry: r, fill: "#9fcf78", stroke: "#f3e2b0", "stroke-width": 3 }, svg);
+    el("ellipse", { cx: p.x - r * .4, cy: p.y - r * .3, rx: r * .6, ry: r * .35, fill: "#fff", opacity: .2 }, svg);
+    drawTree(svg, p.x + 2, p.y + 2, .55);
     const below = name !== "우도";   // 우도는 성산 표지판과 겹치지 않게 오른쪽 위에
-    txt(svg, below ? p.x : p.x + 24, below ? p.y + r + 13 : p.y - r - 4, name, { class: "tiny-label" });
+    txt(svg, below ? p.x : p.x + 24, below ? p.y + r + 15 : p.y - r - 4, name, { class: "tiny-label" });
   }
 }
 
-/* 한라산: 층층이 초록, 하얀 눈, 꼭대기 백록담 */
+/* 한라산: 넓은 산자락, 빛 받는 왼쪽·그늘진 오른쪽, 눈 덮인 꼭대기, 백록담 */
 function drawHalla(svg) {
   const h = el("g", { transform: `translate(${HALLA.x},${HALLA.y})` }, svg);
-  el("path", { d: "M-120 34 Q-60 -40 -10 -64 Q0 -68 10 -64 Q60 -40 120 34 Z", fill: "#9cc67a", filter: "url(#rough)" }, h);
-  el("path", { d: "M-88 34 Q-42 -34 -8 -56 Q0 -60 8 -56 Q42 -34 88 34 Z", fill: "url(#hallaG)", filter: "url(#rough)" }, h);
-  el("path", { d: "M0 -58 Q30 -36 88 34 L30 34 Q20 -10 0 -58 Z", fill: "#000", opacity: .08 }, h); // 그늘
-  el("path", { d: "M-26 -44 Q-12 -58 0 -60 Q12 -58 26 -44 Q18 -40 10 -44 Q4 -38 -2 -43 Q-10 -38 -16 -44 Q-20 -41 -26 -44 Z", fill: "#fff" }, h);
-  // 겨울엔 눈이 산허리까지 하얗게
-  el("path", { class: "seasonal s-winter", d: "M-52 -14 Q-30 -40 -8 -56 Q0 -60 8 -56 Q30 -40 52 -14 Q40 -6 30 -14 Q20 -4 10 -14 Q0 -4 -10 -14 Q-20 -4 -30 -14 Q-40 -6 -52 -14 Z", fill: "#fff", opacity: .95 }, h);
-  el("ellipse", { cx: 0, cy: -55, rx: 8, ry: 2.4, fill: "#8fd0e6" }, h); // 백록담
-  el("path", { d: "M-88 34 Q-42 -34 -8 -56 Q0 -60 8 -56 Q42 -34 88 34", fill: "none", stroke: INK, "stroke-width": 1.4, "stroke-opacity": .5 }, h);
-  // 숲 점점이
-  for (const [x, y] of [[-60, 14], [-40, -2], [45, 8], [62, 22], [-22, 22], [22, 26], [-75, 26], [80, 28]]) {
-    el("path", { d: `M${x} ${y - 11} L${x + 5} ${y} L${x - 5} ${y} Z`, fill: "#3f6e36", stroke: INK, "stroke-width": .5, "stroke-opacity": .4 }, h);
+  el("ellipse", { cx: 18, cy: 37, rx: 150, ry: 15, fill: "#1d3a12", opacity: .18 }, h);
+  el("path", { d: "M-150 36 Q-100 0 -55 -28 Q-20 -48 0 -50 Q20 -48 55 -28 Q100 0 150 36 Z", fill: "url(#hallaBaseG)" }, h);
+  el("path", { d: "M0 -50 Q20 -48 55 -28 Q100 0 150 36 L40 36 Q30 0 0 -50 Z", fill: "#1d3a12", opacity: .1 }, h);
+  for (const [x, y] of [[-92, 10], [-74, 16], [-60, 22], [84, 12], [100, 18], [66, 20], [-108, 22], [118, 24]]) drawPine(h, x, y, .75);
+  el("path", { d: "M-100 34 Q-62 -22 -22 -62 Q-8 -74 0 -75 Q8 -74 22 -62 Q62 -22 100 34 Z", fill: "url(#hallaG)", stroke: "#2f5f2a", "stroke-width": 1, "stroke-opacity": .4 }, h);
+  el("path", { d: "M0 -75 Q8 -74 22 -62 Q62 -22 100 34 L30 34 Q18 -20 0 -75 Z", fill: "#10300c", opacity: .14 }, h);
+  for (const d of ["M-6 -70 Q-20 -40 -46 12", "M6 -70 Q18 -36 38 16", "M-14 -66 Q-40 -30 -76 26", "M14 -66 Q44 -28 74 28", "M-1 -72 Q2 -30 -4 32"]) {
+    el("path", { d, fill: "none", stroke: "#2a5626", "stroke-width": 1.6, opacity: .3, "stroke-linecap": "round" }, h);
   }
-  txt(h, -4, -74, "한라산", { class: "place-label" });
+  el("path", { d: "M-28 -54 Q-14 -72 0 -75 Q14 -72 28 -54 Q20 -50 13 -55 Q6 -46 0 -53 Q-7 -46 -13 -55 Q-20 -49 -28 -54 Z", fill: "#fff" }, h);
+  el("path", { d: "M0 -75 Q14 -72 28 -54 Q20 -50 13 -55 Q6 -46 0 -53 Z", fill: "#cfe2ee" }, h);
+  // 겨울엔 눈이 산허리까지 하얗게
+  el("path", { class: "seasonal s-winter", d: "M-62 -20 Q-40 -46 -22 -62 Q-8 -74 0 -75 Q8 -74 22 -62 Q40 -46 62 -20 Q50 -12 40 -20 Q28 -8 16 -18 Q4 -6 -6 -18 Q-18 -8 -28 -19 Q-40 -9 -50 -18 Q-56 -12 -62 -20 Z", fill: "#fff", opacity: .96 }, h);
+  el("path", { class: "seasonal s-winter", d: "M0 -75 Q8 -74 22 -62 Q40 -46 62 -20 Q50 -12 40 -20 Q28 -8 16 -18 Q10 -40 0 -75 Z", fill: "#cfe2ee", opacity: .9 }, h);
+  el("ellipse", { cx: 0, cy: -71, rx: 10, ry: 3, fill: "#5fb6d8", stroke: "#eef6f9", "stroke-width": 1.4 }, h); // 백록담
+  // 앞쪽 숲
+  for (const [x, y, s] of [[-128, 32, .8], [-112, 30, .9], [-96, 33, .8], [-80, 30, .9], [-64, 34, .8], [4, 34, .8], [18, 31, .9], [34, 35, .8], [50, 31, .9], [66, 35, .8], [82, 31, .9], [98, 34, .8], [114, 30, .9], [130, 33, .8]]) {
+    drawTree(h, x, y, s, rnd() < .3 ? "url(#citrusG)" : "url(#treeG)");
+  }
+  txt(h, 58, -62, "한라산", { class: "place-label" });
 }
 
-/* 제주 풍경 소품 */
+/* 제주 풍경 소품 (계절마다 바뀌는 것도 있어요) */
+const PROP = {
+  orchards: [[395, 330], [560, 343], [650, 345], [725, 330]],
+  windmills: [[800, 287], [822, 274], [838, 296], [112, 320], [128, 338]],
+  harubang: [[612, 142], [872, 236]],
+  houses: [[[552, 122], "#e0663f"], [[566, 128], "#3f7fc0"], [[580, 120], "#e0663f"], [[570, 140], "#f2b134"],
+           [[548, 382], "#3f7fc0"], [[562, 376], "#e0663f"], [[576, 371], "#f2b134"],
+           [[160, 366], "#e0663f"], [[174, 372], "#3f7fc0"]],
+  lighthouses: [[[532, 78], "#e2533d"], [[606, 398], "#2f78c0"]],
+  pastures: [[648, 242], [362, 224]],
+  fields: [[318, 165], [346, 180], [590, 172], [616, 186], [672, 300], [700, 296], [205, 318], [232, 330], [790, 330], [420, 205]],
+  seasonSpots: [[612, 182], [852, 248], [196, 298], [700, 312]]
+};
+function drawOrchard(p, x, y) {
+  const g = el("g", { transform: `translate(${x},${y})` }, p);
+  el("rect", { x: -25, y: -15, width: 50, height: 30, rx: 5, fill: "#7fb35a", opacity: .55 }, g);
+  el("rect", { x: -25, y: -15, width: 50, height: 30, rx: 5, fill: "none", stroke: "#3d3a36", "stroke-width": 2.2, "stroke-dasharray": "2.6 2", "stroke-linecap": "round", opacity: .75 }, g);
+  const seasons = { "s-spring": "#fff", "s-summer": "#c4e07a", "s-autumn s-winter": "url(#orangeG)" };
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+    const tx = -14 + c * 14, ty = 1 + r * 11;
+    el("ellipse", { cx: tx + 2.5, cy: ty + .5, rx: 6, ry: 2, fill: "#1d3a12", opacity: .25 }, g);
+    el("circle", { cx: tx, cy: ty - 5, r: 5.6, fill: "url(#citrusG)" }, g);
+    for (const [cls, fill] of Object.entries(seasons)) {
+      const f = el("g", { class: `seasonal ${cls}` }, g);
+      for (const [fx, fy] of [[-2.2, -6.5], [2, -4.5], [-.5, -2.8]]) el("circle", { cx: tx + fx, cy: ty + fy, r: cls.includes("autumn") ? 1.8 : 1.1, fill }, f);
+    }
+  }
+}
+function drawField(p, x, y, i) {
+  const colors = ["#b5d887", "#cfe39b", "#a3cc78", "#dcd79a", "#c0e090"];
+  const w = 26 + (i % 3) * 4, h = 16 + (i % 2) * 3;
+  const g = el("g", { transform: `translate(${x},${y}) rotate(${(i % 4) * 5 - 8})` }, p);
+  el("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: 3, fill: colors[i % colors.length], opacity: .9 }, g);
+  for (let k = 1; k < 4; k++) el("line", { x1: -w / 2 + 3, y1: -h / 2 + k * h / 4, x2: w / 2 - 3, y2: -h / 2 + k * h / 4, stroke: "#2a4a1a", opacity: .1, "stroke-width": 1.2 }, g);
+  el("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: 3, fill: "none", stroke: "#3d3a36", "stroke-width": 2, "stroke-dasharray": "2.4 1.9", "stroke-linecap": "round", opacity: .7 }, g);
+}
+function drawPasture(p, x, y) {
+  const g = el("g", { transform: `translate(${x},${y})` }, p);
+  el("rect", { x: -26, y: -12, width: 52, height: 26, rx: 4, fill: "#b9dc8e", opacity: .7 }, g);
+  for (const yy of [-12, 14]) for (const dy of [-4, -1]) el("line", { x1: -26, y1: yy + dy, x2: 26, y2: yy + dy, stroke: "#8a5a2b", "stroke-width": 1 }, g);
+  for (let k = 0; k <= 4; k++) for (const yy of [-12, 14]) el("rect", { x: -27 + k * 13, y: yy - 7, width: 2, height: 7, fill: "#6b4423" }, g);
+  const h1 = el("g", { transform: "translate(-8,6) scale(.48)" }, g); drawHorseShape(h1);
+  const h2 = el("g", { transform: "translate(12,9) scale(-.44,.44)" }, g); drawHorseShape(h2);
+}
 function drawProps(svg) {
   const g = el("g", { class: "props" }, svg);
   const season = (cls) => el("g", { class: `seasonal ${cls}` }, g);
-  // 봄: 유채꽃밭
-  const spring = season("s-spring");
-  for (const [x, y, w] of [[868, 258, 46], [604, 166, 40], [172, 300, 36], [690, 168, 30]]) {
-    el("ellipse", { cx: x, cy: y, rx: w, ry: w * 0.42, fill: "#f6d84a", opacity: .75, filter: "url(#rough)" }, spring);
-    for (let i = 0; i < 5; i++) txt(spring, x - w * 0.6 + i * w * 0.3, y + (i % 2 ? 4 : -2), "🌼", { "font-size": 13 });
+  PROP.fields.forEach(([x, y], i) => drawField(g, x, y, i));
+  // 잔디 결
+  const land = $("landPath");
+  for (let i = 0; i < 140; i++) {
+    const x = 60 + rnd() * 880, y = 70 + rnd() * 350;
+    if (land.isPointInFill && !land.isPointInFill(new DOMPoint(x, y))) continue;
+    el("path", { d: `M${x} ${y} l1.5 -4 M${x + 2.5} ${y} l.5 -5 M${x + 4} ${y} l-1 -3.5`, stroke: "#3f7a30", "stroke-width": .9, opacity: .35, "stroke-linecap": "round" }, g);
   }
-  txt(spring, 250, 380, "🌸", { "font-size": 16 }); txt(spring, 470, 150, "🌸", { "font-size": 16 });
-  // 여름: 협재·함덕 바닷가 파라솔, 수국
-  const summer = season("s-summer");
-  for (const [lon, lat] of [[126.245, 33.398], [126.668, 33.54]]) { const p = geo(lon, lat); txt(summer, p.x, p.y + 6, "⛱️", { "font-size": 20 }); }
-  for (const [x, y] of [[610, 175], [860, 262], [200, 300]]) txt(summer, x, y, "💠", { "font-size": 15 });
-  // 가을: 단풍잎과 은빛 억새
-  const autumn = season("s-autumn");
-  for (const [x, y] of [[620, 180], [860, 262], [200, 300], [700, 325]]) txt(autumn, x, y, "🍂", { "font-size": 15 });
-  // 겨울: 빨간 동백꽃
-  const winter = season("s-winter");
-  for (const [x, y] of [[620, 395], [860, 262], [200, 300], [540, 175]]) txt(winter, x, y, "🌺", { "font-size": 15 });
-
-  // 감귤밭 (서귀포 쪽 따뜻한 남쪽) — 가을·겨울에는 노랗게 익어요
-  for (const [x, y] of [[588, 352], [385, 340], [700, 322], [628, 372]]) {
-    el("rect", { x: x - 28, y: y - 13, width: 56, height: 26, rx: 8, fill: "#7fae5a", opacity: .55, filter: "url(#rough)" }, g);
-    const leaf = el("g", { class: "seasonal s-spring s-summer" }, g);
-    const fruit = el("g", { class: "seasonal s-autumn s-winter" }, g);
-    for (let i = 0; i < 3; i++) {
-      el("circle", { cx: x - 17 + i * 17, cy: y, r: 6.5, fill: "#4f8a3c", stroke: INK, "stroke-width": .5, "stroke-opacity": .4 }, leaf);
-      txt(fruit, x - 17 + i * 17, y + 5, "🍊", { "font-size": 14 });
+  // 봄: 노란 유채꽃밭, 분홍 벚나무
+  const spring = season("s-spring");
+  for (const [x, y, w] of [[850, 248, 28], [604, 168, 32], [186, 288, 26], [682, 186, 22]]) {
+    el("ellipse", { cx: x + 2, cy: y + 3, rx: w, ry: w * .42, fill: "#8a7a10", opacity: .2 }, spring);
+    el("ellipse", { cx: x, cy: y, rx: w, ry: w * .42, fill: "#f7d64a", stroke: "#e2b800", "stroke-width": 1 }, spring);
+    for (let k = 0; k < w * 1.4; k++) {
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * .9;
+      el("circle", { cx: x + Math.cos(a) * w * r, cy: y + Math.sin(a) * w * .42 * r, r: 1.2, fill: rnd() < .5 ? "#fff38a" : "#e9b800" }, spring);
     }
   }
-  // 돌담 (구불구불 검은 돌 줄)
-  for (const d of ["M330 322 q12 -6 24 0 t24 0 t24 0", "M752 296 q10 -6 20 0 t20 0 t20 0", "M560 208 q10 -6 20 0 t20 0", "M170 250 q10 -6 20 0 t20 0"]) {
-    el("path", { d, fill: "none", stroke: "#4a4a48", "stroke-width": 4, "stroke-dasharray": "5 3", "stroke-linecap": "round", opacity: .75 }, g);
+  for (const [x, y] of [[250, 378], [482, 148], [700, 210]]) drawTree(spring, x, y, 1.25, "url(#cherryG)");
+  // 여름: 협재·함덕 파라솔, 수국
+  const summer = season("s-summer");
+  for (const [lon, lat] of [[126.245, 33.398], [126.668, 33.54]]) {
+    const p = geo(lon, lat), u = el("g", { transform: `translate(${p.x},${p.y + 4})` }, summer);
+    el("rect", { x: 2, y: -2, width: 9, height: 4, rx: 1, fill: "#ff8fb1" }, u);
+    el("line", { x1: 0, y1: 0, x2: 0, y2: -13, stroke: "#6b4a2a", "stroke-width": 1 }, u);
+    el("path", { d: "M-10 -12 Q0 -21 10 -12 Z", fill: "#fff", stroke: "#c0392b", "stroke-width": .6 }, u);
+    el("path", { d: "M-10 -12 Q-6 -18 -3.3 -18.6 L-3.3 -12 Z M3.3 -12 L3.3 -18.6 Q6 -18 10 -12 Z", fill: "#e2533d" }, u);
   }
-  // 돌하르방
-  txt(g, 560, 128, "🗿", { "font-size": 24 });
-  txt(g, 880, 200, "🗿", { "font-size": 22 });
-  // 풍력발전기 (동쪽 가시리 · 서쪽 해안, 날개가 빙글빙글)
-  for (const [x, y] of [[772, 262], [796, 250], [116, 318], [132, 334]]) {
-    const t = el("g", { transform: `translate(${x},${y})` }, g);
-    el("line", { x1: 0, y1: 0, x2: 0, y2: 22, stroke: "#fff", "stroke-width": 2.5 }, t);
-    el("line", { x1: 0, y1: 0, x2: 0, y2: 22, stroke: INK, "stroke-width": .8, opacity: .4 }, t);
-    const blades = el("g", {}, t);
-    for (const r of [0, 120, 240]) el("path", { d: "M0 0 L-1.8 -11 L0 -13 L1.8 -11 Z", fill: "#fff", stroke: INK, "stroke-width": .5, transform: `rotate(${r})` }, blades);
-    anim(blades, { type: "rotate", from: "0", to: "360", dur: `${3 + Math.random() * 2}s` });
+  for (const [x, y] of PROP.seasonSpots) {
+    const b = el("g", { transform: `translate(${x},${y})` }, summer);
+    el("ellipse", { cx: 2, cy: 1, rx: 9, ry: 2.5, fill: "#1d3a12", opacity: .25 }, b);
+    el("ellipse", { cx: 0, cy: -3, rx: 9, ry: 5, fill: "#3f7a35" }, b);
+    for (const [dx, dy, c] of [[-5, -5, "#7d9be8"], [0, -7, "#a68ee0"], [5, -5, "#8fb5f0"], [-2, -3, "#b3a2f0"], [3, -2.5, "#6f8fe0"]]) el("circle", { cx: dx, cy: dy, r: 3.2, fill: c, stroke: "#fff", "stroke-width": .5 }, b);
   }
-  // 말 목장 (중산간)
-  txt(g, 640, 250, "🐎", { "font-size": 18, opacity: .9 });
-  txt(g, 340, 215, "🐎", { "font-size": 17, opacity: .9 });
+  // 가을: 은빛 억새밭, 단풍나무
+  const autumn = season("s-autumn");
+  for (const [x, y] of PROP.seasonSpots) {
+    const b = el("g", { transform: `translate(${x},${y})` }, autumn);
+    el("ellipse", { cx: 0, cy: 0, rx: 14, ry: 5, fill: "#cdb878", opacity: .6 }, b);
+    for (let k = -5; k <= 5; k++) el("path", { d: `M${k * 2.4} 1 q${k * .4} -7 ${1.5 + k * .6} -11`, stroke: "#f6ead0", "stroke-width": 1.3, fill: "none", "stroke-linecap": "round" }, b);
+  }
+  for (const [x, y] of [[250, 378], [482, 148], [700, 210], [640, 290]]) drawTree(autumn, x, y, 1.15, "url(#mapleG)");
+  // 겨울: 빨간 동백꽃
+  const winter = season("s-winter");
+  for (const [x, y] of [...PROP.seasonSpots, [545, 178]]) {
+    const b = el("g", { transform: `translate(${x},${y})` }, winter);
+    el("ellipse", { cx: 2.5, cy: .5, rx: 8, ry: 2.4, fill: "#1d3a12", opacity: .25 }, b);
+    el("circle", { cx: 0, cy: -6, r: 7, fill: "url(#camelliaG)" }, b);
+    for (const [dx, dy] of [[-3, -8], [3, -6], [-1, -3], [2.5, -10.5]]) {
+      el("circle", { cx: dx, cy: dy, r: 1.9, fill: "#e0303a" }, b);
+      el("circle", { cx: dx, cy: dy, r: .6, fill: "#ffd23f" }, b);
+    }
+  }
+  PROP.orchards.forEach(([x, y]) => drawOrchard(g, x, y));
+  PROP.pastures.forEach(([x, y]) => drawPasture(g, x, y));
+  PROP.houses.forEach(([[x, y], c]) => drawHouse(g, x, y, c));
+  PROP.lighthouses.forEach(([[x, y], c]) => drawLighthouse(g, x, y, c));
+  PROP.windmills.forEach(([x, y]) => drawWindmill(g, x, y));
+  PROP.harubang.forEach(([x, y]) => drawHarubang(g, x, y));
+
+  // 여기저기 숲 (오름·표지판·소품을 피해서)
+  const busy = [];
+  for (const o of Object.values(OREUM_POS)) busy.push([o.x, o.y - 10, 44], [o.x, o.y + 26, 42], [o.x, o.y - 60, 24]);
+  for (const s of Object.values(START_POS)) busy.push([s.x, s.y - 10, 26], [s.x, s.y + 16, 44]);
+  for (const list of [PROP.orchards, PROP.pastures, PROP.fields, PROP.windmills, PROP.harubang, PROP.seasonSpots]) for (const [x, y] of list) busy.push([x, y, 26]);
+  for (const [[x, y]] of PROP.houses) busy.push([x, y, 14]);
+  const trees = [];
+  for (let i = 0; i < 400 && trees.length < 48; i++) {
+    const x = 70 + rnd() * 860, y = 80 + rnd() * 330;
+    if (((x - HALLA.x) / 175) ** 2 + ((y - HALLA.y + 10) / 62) ** 2 < 1) continue;
+    if (busy.some(([bx, by, r]) => Math.hypot(x - bx, y - by) < r)) continue;
+    if (trees.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 11)) continue;
+    if (land.isPointInFill && [[0, 0], [14, 0], [-14, 0], [0, 12], [0, -16]].some(([dx, dy]) => !land.isPointInFill(new DOMPoint(x + dx, y + dy)))) continue;
+    trees.push([x, y, rnd()]);
+  }
+  trees.sort((a, b) => a[1] - b[1]).forEach(([x, y, k]) => k < .35 ? drawPine(g, x, y, .8 + k) : drawTree(g, x, y, .75 + k * .4));
 }
 
 /* 지역 이름 · 나침반 */
 function drawGuides(svg) {
   const g = el("g", { class: "guides" }, svg);
   txt(g, 360, 30, "제주시 쪽 (북쪽 바다)", { class: "region-label" });
-  txt(g, 560, 470, "서귀포시 쪽 (남쪽 바다)", { class: "region-label" });
+  txt(g, 560, 472, "서귀포시 쪽 (남쪽 바다)", { class: "region-label" });
   txt(g, 945, 340, "동쪽", { class: "region-label" });
   txt(g, 52, 225, "서쪽", { class: "region-label" });
-  // 나침반
-  const c = el("g", { transform: "translate(955,452)" }, g);
-  el("circle", { r: 24, fill: "#fffaf0", stroke: INK, "stroke-width": 1.5, opacity: .95 }, c);
-  el("path", { d: "M0 -18 L6 0 L0 4 L-6 0 Z", fill: "#e0533d" }, c);
-  el("path", { d: "M0 18 L6 0 L0 -4 L-6 0 Z", fill: "#b8ad98" }, c);
-  txt(c, 0, -27, "북", { class: "compass-label" });
+  const c = el("g", { transform: "translate(955,450)", filter: "url(#shadow)" }, g);
+  el("circle", { r: 25, fill: "#fffaf0", stroke: "#8a6a3a", "stroke-width": 3 }, c);
+  el("circle", { r: 19, fill: "none", stroke: "#d9c49a", "stroke-width": 1 }, c);
+  el("path", { d: "M0 -19 L5 0 L0 3 Z", fill: "#e0533d" }, c);
+  el("path", { d: "M0 -19 L-5 0 L0 3 Z", fill: "#b33a28" }, c);
+  el("path", { d: "M0 19 L5 0 L0 -3 Z", fill: "#cfc5af" }, c);
+  el("path", { d: "M0 19 L-5 0 L0 -3 Z", fill: "#a69a80" }, c);
+  el("circle", { r: 2.5, fill: "#5b4a36" }, c);
+  txt(c, 0, -30, "북", { class: "compass-label" });
 }
 
-/* 흘러가는 구름 */
+/* 흘러가는 구름 (바다에 그림자가 져요) */
 function drawClouds(svg) {
   const g = el("g", { class: "clouds", "pointer-events": "none" }, svg);
   [[70, 70, -10], [140, 90, -32], [30, 110, -55], [230, 80, -18]].forEach(([y, w, begin]) => {
-    const c = el("g", { opacity: .85 }, g);
-    el("ellipse", { cx: 0, cy: y, rx: w * 0.5, ry: 14, fill: "#fff" }, c);
-    el("ellipse", { cx: -w * 0.22, cy: y - 9, rx: w * 0.25, ry: 13, fill: "#fff" }, c);
-    el("ellipse", { cx: w * 0.15, cy: y - 12, rx: w * 0.22, ry: 14, fill: "#fff" }, c);
+    const c = el("g", { opacity: .95 }, g);
+    el("ellipse", { cx: 22, cy: y + 48, rx: w * .48, ry: 10, fill: "#0d3a52", opacity: .08 }, c);
+    el("ellipse", { cx: 0, cy: y + 3, rx: w * .5, ry: 12, fill: "#d3e2ee" }, c);
+    el("ellipse", { cx: -w * .22, cy: y - 8, rx: w * .25, ry: 13, fill: "#fff" }, c);
+    el("ellipse", { cx: w * .15, cy: y - 11, rx: w * .22, ry: 15, fill: "#fff" }, c);
+    el("ellipse", { cx: 0, cy: y - 1, rx: w * .42, ry: 10, fill: "#fff" }, c);
     anim(c, { type: "translate", from: "-150 0", to: "1150 0", dur: "70s", begin: `${begin}s` });
   });
 }
 
 /* 오름마다 다른 생김새 (가운데 아래가 0,0) */
 const SHAPES = {
-  dodubong:  { d: "M-20 2 Q-12 -18 0 -19 Q12 -18 20 2 Z" },
-  sarabong:  { d: "M-26 2 Q-16 -24 0 -25 Q16 -24 26 2 Z", extra: "pavilion" },
+  dodubong:  { d: "M-20 2 Q-12 -18 0 -19 Q12 -18 20 2 Z", trees: [[-9, -3], [8, -2]] },
+  sarabong:  { d: "M-26 2 Q-16 -24 0 -25 Q16 -24 26 2 Z", extra: "pavilion", trees: [[-14, -2], [13, -3], [3, 0]] },
   saebyeol:  { d: "M-30 2 Q-18 -28 0 -29 Q18 -28 30 2 Z", fill: "#b6c46a", extra: "grass" },
-  geumoreum: { d: "M-28 2 Q-20 -22 -10 -25 L10 -25 Q20 -22 28 2 Z", crater: "#7cc4e0" },
-  seongsan:  { d: "M-32 2 L-27 -14 L-23 -20 L-18 -16 L-13 -25 L-8 -19 L-3 -27 L2 -19 L7 -26 L12 -18 L17 -24 L22 -15 L27 -12 L32 2 Z", fill: "#a3b56b", crater: "#6f8f4a" },
+  geumoreum: { d: "M-28 2 Q-20 -22 -10 -25 L10 -25 Q20 -22 28 2 Z", crater: "#5fb6d8" },
+  seongsan:  { d: "M-32 2 L-27 -14 L-23 -20 L-18 -16 L-13 -25 L-8 -19 L-3 -27 L2 -19 L7 -26 L12 -18 L17 -24 L22 -15 L27 -12 L32 2 Z", fill: "#a3b56b", crater: "#6f8f4a",
+               ridges: ["M-23 -20 L-25 0", "M-13 -25 L-15 0", "M-3 -27 L-4 0", "M7 -26 L8 0", "M17 -24 L19 0"] },
   ttarabi:   { d: "M-32 2 Q-28 -15 -20 -17 Q-14 -24 -7 -17 Q0 -25 7 -17 Q14 -24 20 -17 Q28 -15 32 2 Z", fill: "#bcc77a", extra: "grass" },
-  gogeunsan: { d: "M-30 2 Q-22 -26 -10 -29 L10 -29 Q22 -26 30 2 Z", crater: "#6f9a58" },
-  gunsan:    { d: "M-28 2 Q-22 -20 -12 -23 Q-6 -16 0 -18 Q8 -28 14 -24 Q24 -18 28 2 Z" }
+  gogeunsan: { d: "M-30 2 Q-22 -26 -10 -29 L10 -29 Q22 -26 30 2 Z", crater: "#6f9a58", trees: [[-18, -2], [18, -1]] },
+  gunsan:    { d: "M-28 2 Q-22 -20 -12 -23 Q-6 -16 0 -18 Q8 -28 14 -24 Q24 -18 28 2 Z", trees: [[-10, -1], [9, 0], [-1, -4]] }
+};
+/* 오름 배지 속 그림 (흰 그림) */
+const ICONS = {
+  dodubong: `<path d="M0 -8.5 Q1.6 -8 1.6 -3 L8 1 L8 3.2 L1.6 1.6 L1.2 5.5 L3.2 7.2 L3.2 8.6 L0 7.6 L-3.2 8.6 L-3.2 7.2 L-1.2 5.5 L-1.6 1.6 L-8 3.2 L-8 1 L-1.6 -3 Q-1.6 -8 0 -8.5 Z" fill="#fff"/>`,
+  sarabong: `<path d="M-6.5 2 A6.5 6.5 0 0 1 6.5 2 Z" fill="#ffe27a"/><path d="M-9 4.8 H9 M-6 7.8 H6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`,
+  saebyeol: `<polygon points="${starPts(8.5, 3.8)}" fill="#fff6b0" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>`,
+  geumoreum: `<path d="M0 -8.5 C4 -2.5 6.2 .5 6.2 3.2 A6.2 6.2 0 0 1 -6.2 3.2 C-6.2 .5 -4 -2.5 0 -8.5 Z" fill="#fff"/><path d="M-2.8 2.5 A3 3 0 0 0 0 5.6" stroke="#6fb8f0" stroke-width="1.3" fill="none" stroke-linecap="round"/>`,
+  seongsan: `<circle cx="0" cy="-2" r="4" fill="#ffe27a"/><path d="M0 -10 V-8 M-6.5 -6.5 L-5 -5 M6.5 -6.5 L5 -5" stroke="#ffe27a" stroke-width="1.5" stroke-linecap="round"/><path d="M-9 7 L-6.5 1 L-4 3.5 L-1.5 -.5 L1.5 3.5 L4 0 L6.5 3 L9 7 Z" fill="#fff"/>`,
+  ttarabi: `<path d="M-4 8 Q-4.5 0 -7.5 -6 M0 8 Q0 -1 1 -8.5 M4 8 Q5 0 8 -5" stroke="#fff" stroke-width="1.9" fill="none" stroke-linecap="round"/><circle cx="-7.5" cy="-6" r="1.7" fill="#fff6d0"/><circle cx="1" cy="-8.5" r="1.7" fill="#fff6d0"/><circle cx="8" cy="-5" r="1.7" fill="#fff6d0"/>`,
+  gogeunsan: `<path d="M-9 -1 q2.2 -3.5 4.5 0 t4.5 0 t4.5 0 t4.5 0 M-9 4.5 q2.2 -3.5 4.5 0 t4.5 0 t4.5 0 t4.5 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  gunsan: `<circle r="8.2" fill="#ffd27a"/><circle r="5.2" fill="#fff3d6"/><circle cx="-1.9" cy="-1.2" r=".95" fill="#5a3519"/><circle cx="1.9" cy="-1.2" r=".95" fill="#5a3519"/><path d="M-1.3 1.2 L1.3 1.2 L0 2.8 Z" fill="#5a3519"/>`
 };
 
 /* 가까이 붙은 오름은 이름표를 양옆으로 벌려요 */
@@ -684,30 +976,54 @@ function drawOreum(o) {
   const p = OREUM_POS[o.id], s = SHAPES[o.id];
   const g = el("g", { class: "oreum", id: `o-${o.id}`, transform: `translate(${p.x},${p.y}) scale(1.2)`, tabindex: 0, role: "button", "aria-label": o.name }, $("map"));
   el("ellipse", { class: "ring", cx: 0, cy: -10, rx: 40, ry: 28 }, g);
-  el("ellipse", { cx: 2, cy: 4, rx: 32, ry: 7, fill: "rgba(60,50,30,.18)" }, g);
-  el("path", { class: "mound", d: s.d, fill: s.fill || "#86b863", filter: "url(#rough)" }, g);
-  el("path", { d: s.d, fill: "#000", opacity: .1, "clip-path": "url(#rightHalf)" }, g); // 오른쪽 그늘
-  el("path", { d: s.d, fill: "none", stroke: INK, "stroke-width": 1.3, "stroke-opacity": .6, "stroke-linejoin": "round" }, g);
+  el("ellipse", { cx: 7, cy: 3, rx: 36, ry: 7.5, fill: "#1d3a12", opacity: .24 }, g);
+  const cid = `oc-${o.id}`;
+  el("path", { d: s.d }, el("clipPath", { id: cid }, g));
+  el("path", { class: "mound", d: s.d, fill: s.fill || "#86b863" }, g);
+  const lit = el("g", { "clip-path": `url(#${cid})`, "pointer-events": "none" }, g);
+  el("ellipse", { cx: -14, cy: -16, rx: 18, ry: 14, fill: "#fff", opacity: .25 }, lit);
+  el("ellipse", { cx: 26, cy: 0, rx: 22, ry: 34, fill: "#10300c", opacity: .24 }, lit);
+  el("rect", { x: -40, y: -3, width: 80, height: 6, fill: "#10300c", opacity: .14 }, lit);
+  for (const d of s.ridges || []) el("path", { d, stroke: "#4f5f2a", "stroke-width": 1.4, opacity: .45, fill: "none" }, lit);
+  el("path", { d: s.d, fill: "none", stroke: "#2e4a1f", "stroke-width": 1.2, "stroke-opacity": .55, "stroke-linejoin": "round" }, g);
   if (s.crater) {
     const top = Math.min(...s.d.match(/-?\d+(\.\d+)?/g).map(Number).filter((n, i) => i % 2 === 1));
-    el("ellipse", { cx: 0, cy: top + 2, rx: 9, ry: 2.6, fill: s.crater, stroke: INK, "stroke-width": .6, "stroke-opacity": .5 }, g);
+    el("ellipse", { cx: 0, cy: top + 2.6, rx: 10.5, ry: 3.4, fill: "#e9f0c8", opacity: .55 }, g);
+    el("ellipse", { cx: 0, cy: top + 2.2, rx: 9, ry: 2.6, fill: s.crater, stroke: "#2e4a1f", "stroke-width": .6, "stroke-opacity": .5 }, g);
+    el("ellipse", { cx: -1.5, cy: top + 1.5, rx: 4.5, ry: 1, fill: "#000", opacity: .15 }, g);
   }
   if (s.extra === "grass") {
-    for (let i = -3; i <= 3; i++) el("path", { d: `M${i * 6} ${-14 + Math.abs(i) * 2} q2 -7 5 -9`, stroke: "#e8d27a", "stroke-width": 1.6, fill: "none", "stroke-linecap": "round" }, g);
+    for (let i = -4; i <= 4; i++) el("path", { d: `M${i * 5.5} ${-13 + Math.abs(i) * 2.4} q2 -6 5 -8`, stroke: "#f2e2a0", "stroke-width": 1.5, fill: "none", "stroke-linecap": "round" }, g);
+    for (let i = -3; i <= 3; i++) el("path", { d: `M${i * 6 + 2} ${-5 + Math.abs(i) * 1.4} q2 -6 5 -8`, stroke: "#e8d27a", "stroke-width": 1.4, fill: "none", "stroke-linecap": "round" }, g);
   }
+  for (const [x, y] of s.trees || []) drawTree(g, x, y, .55);
   if (s.extra === "pavilion") {
-    el("path", { d: "M-7 -27 L0 -33 L7 -27 Z", fill: "#b5523b" }, g);
-    el("rect", { x: -5, y: -27, width: 10, height: 4, fill: "#f3e3b5" }, g);
+    el("rect", { x: -5.5, y: -30, width: 1.4, height: 5, fill: "#7a2e1f" }, g);
+    el("rect", { x: 4.1, y: -30, width: 1.4, height: 5, fill: "#7a2e1f" }, g);
+    el("path", { d: "M-9 -29.5 Q0 -32 9 -29.5 L6 -34 L-6 -34 Z", fill: "#b5523b", stroke: "#7a2e1f", "stroke-width": .6 }, g);
+    el("path", { d: "M-6 -34 L0 -37 L6 -34 Z", fill: "#c96a4d" }, g);
   }
-  // 오름 표지판 (동그란 그림 + 이름 띠)
-  const ic = el("g", { transform: `translate(0,${-48})` }, g);
-  el("circle", { r: 13, fill: "#fffaf0", stroke: INK, "stroke-width": 1.2 }, ic);
-  txt(ic, 0, 5.5, o.emoji, { "font-size": 15 });
-  const w = o.name.length * 14 + 14, lx = LABEL_SHIFT[o.id] || 0;
-  el("rect", { class: "label-bg", x: lx - w / 2, y: 9, width: w, height: 20, rx: 10 }, g);
-  txt(g, lx, 24, o.name, { class: "label" });
-  txt(g, 26, -26, "🏅", { class: "flag", "font-size": 17 });
-  txt(g, -28, -26, "⭐", { class: "star", "font-size": 17 });
+  // 오름 배지 (지역 색 + 그림)
+  const ic = el("g", { transform: "translate(0,-52)", filter: "url(#shadow)" }, g);
+  const bf = `url(#badge-${BADGE_ID[o.region] || "J"})`;
+  el("path", { d: "M-5 11 L0 18 L5 11 Z", fill: bf }, ic);
+  el("circle", { r: 14, fill: bf, stroke: "#fff", "stroke-width": 2.4 }, ic);
+  el("ellipse", { cx: -4, cy: -7, rx: 6, ry: 3, fill: "#fff", opacity: .25 }, ic);
+  el("g", {}, ic).innerHTML = ICONS[o.id] || "";
+  // 나무 표지판 이름표
+  const w = o.name.length * 14 + 16, lx = LABEL_SHIFT[o.id] || 0;
+  const sign = el("g", { filter: "url(#shadow)" }, g);
+  el("rect", { class: "label-bg", x: lx - w / 2, y: 9, width: w, height: 21, rx: 5 }, sign);
+  el("line", { x1: lx - w / 2 + 4, y1: 11.6, x2: lx + w / 2 - 4, y2: 11.6, stroke: "#f6cf9a", "stroke-width": 1.2, opacity: .8, "stroke-linecap": "round" }, sign);
+  for (const nx of [lx - w / 2 + 4.5, lx + w / 2 - 4.5]) el("circle", { cx: nx, cy: 19.5, r: 1.2, fill: "#5a3519" }, sign);
+  txt(g, lx, 24.5, o.name, { class: "label" });
+  // 탐험 배지(메달)와 진짜 방문 별
+  const medal = el("g", { class: "flag", transform: "translate(27,-30)", filter: "url(#shadow)" }, g);
+  el("path", { d: "M-6 -10 L-2 -10 L1 -1 L-3 -1 Z", fill: "#e2533d" }, medal);
+  el("path", { d: "M6 -10 L2 -10 L-1 -1 L3 -1 Z", fill: "#3f7fc0" }, medal);
+  el("circle", { cx: 0, cy: 3, r: 6.5, fill: "url(#goldG)", stroke: "#a87400", "stroke-width": 1 }, medal);
+  el("polygon", { points: starPts(3.4, 1.5), transform: "translate(0,3)", fill: "#fff8d0" }, medal);
+  el("polygon", { class: "star", points: starPts(9, 4), transform: "translate(-29,-30)", fill: "url(#goldG)", stroke: "#a87400", "stroke-width": 1, "stroke-linejoin": "round", filter: "url(#shadow)" }, g);
   g.addEventListener("click", (e) => { e.stopPropagation(); showTip(o); });
   g.addEventListener("keydown", (e) => { if (e.key === "Enter") showTip(o); });
 }
@@ -724,15 +1040,14 @@ function drawMap() {
   el("g", { id: "startLayer" }, svg);
   OREUMS.forEach(drawOreum);
   el("g", { id: "fxLayer", "pointer-events": "none" }, svg);
-  const horse = el("text", { id: "horse", "text-anchor": "middle", opacity: 0 }, svg);
-  horse.textContent = "🏇";
+  const horse = el("g", { id: "horse", opacity: 0, "pointer-events": "none" }, svg);
+  drawHorseShape(el("g", { transform: "scale(1.25)" }, horse), true);
   drawClouds(svg);
   // 시간대: 해와 하늘빛
   const sun = el("g", { id: "sun", "pointer-events": "none" }, svg);
   el("circle", { r: 46, fill: "url(#sunG)" }, sun);
   el("circle", { r: 15, fill: "#ffd44f", stroke: "#f6a623", "stroke-width": 2 }, sun);
   el("rect", { id: "tint", x: -100, y: -100, width: 1200, height: 700, fill: "none", opacity: 0, "pointer-events": "none", style: "mix-blend-mode:multiply;transition:opacity .8s" }, svg);
-  el("rect", { x: -100, y: -100, width: 1200, height: 700, filter: "url(#paper)", opacity: .5, "pointer-events": "none", style: "mix-blend-mode:multiply" }, svg);
   svg.addEventListener("click", () => hideTip());
 }
 
@@ -868,7 +1183,7 @@ function sparkle(p) {
   const g = el("g", { transform: `translate(${p.x},${p.y - 20})` }, $("fxLayer"));
   for (let i = 0; i < 10; i++) {
     const a = (Math.PI * 2 * i) / 10;
-    const s = txt(g, 0, 0, i % 2 ? "✨" : "⭐", { class: "spark", "font-size": 16 });
+    const s = el("polygon", { class: "spark", points: i % 2 ? starPts(5, 1.6, 4) : starPts(8, 3.4), fill: i % 2 ? "#fff" : "url(#goldG)", stroke: "#c08800", "stroke-width": .6 }, g);
     s.style.setProperty("--dx", `${Math.cos(a) * 55}px`);
     s.style.setProperty("--dy", `${Math.sin(a) * 40}px`);
   }
@@ -881,7 +1196,7 @@ function puff(p) {
   const now = performance.now();
   if (now - lastPuff < 140) return;
   lastPuff = now;
-  const t = txt($("fxLayer"), p.x, p.y + 8, "💨", { class: "puff", "font-size": 12 });
+  const t = el("circle", { class: "puff", cx: p.x + (Math.random() - .5) * 8, cy: p.y + 5, r: 3.5, fill: "#efe3c6" }, $("fxLayer"));
   setTimeout(() => t.remove(), 700);
 }
 
@@ -889,14 +1204,19 @@ function drawStart() {
   const layer = $("startLayer");
   layer.innerHTML = "";
   const s = START_POS[state.input.start];
-  const pin = el("text", { x: s.x, y: s.y, "text-anchor": "middle", class: "start-pin" }, layer); pin.textContent = "🏠";
+  const pin = el("g", { class: "start-pin", transform: `translate(${s.x},${s.y + 2})` }, layer);
+  el("ellipse", { cx: 2, cy: 0, rx: 9, ry: 3, fill: "#000", opacity: .25 }, pin);
+  const bob = el("g", { class: "bob", filter: "url(#shadow)" }, pin);
+  el("path", { d: "M0 0 C-3 -7 -12 -12 -12 -22 A12 12 0 0 1 12 -22 C12 -12 3 -7 0 0 Z", fill: "url(#pinG)", stroke: "#fff", "stroke-width": 2 }, bob);
+  el("circle", { cx: 0, cy: -22, r: 7.5, fill: "#fff" }, bob);
+  el("path", { d: "M-4.6 -21 L0 -25.6 L4.6 -21 V-17.4 H-4.6 Z", fill: "#d63b26" }, bob);
+  el("rect", { x: -1.1, y: -20.2, width: 2.2, height: 2.8, fill: "#fff" }, bob);
   const lb = el("text", { x: s.x, y: s.y + 18, "text-anchor": "middle", class: "start-label" }, layer); lb.textContent = `출발: ${s.label}`;
 }
 
 function setHorse(p, flip = false) {
   const h = $("horse");
-  h.setAttribute("x", p.x); h.setAttribute("y", p.y + 6);
-  h.setAttribute("transform", flip ? `scale(-1,1) translate(${-2 * p.x},0)` : "");
+  h.setAttribute("transform", `translate(${p.x},${p.y + 6})${flip ? " scale(-1,1)" : ""}`);
   h.setAttribute("opacity", 1);
   state.pos = { x: p.x, y: p.y };
 }
@@ -1116,6 +1436,7 @@ function rideAlong(pathEl) {
     const dur = Math.min(3200, Math.max(1400, len * 6));
     const t0 = performance.now();
     let last = pathEl.getPointAtLength(0);
+    $("horse").classList.add("running");
     const step = (now) => {
       const k = Math.min(1, (now - t0) / dur);
       const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -1129,7 +1450,7 @@ function rideAlong(pathEl) {
         clampView(); applyView();
       }
       last = p;
-      if (k < 1) requestAnimationFrame(step); else resolve();
+      if (k < 1) requestAnimationFrame(step); else { $("horse").classList.remove("running"); resolve(); }
     };
     requestAnimationFrame(step);
   });
