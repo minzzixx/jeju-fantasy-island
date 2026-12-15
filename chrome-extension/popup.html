@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { width: 340px; margin: 0; padding: 16px; font: 14px/1.5 -apple-system, "Malgun Gothic", sans-serif; color: #2b2f33; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-size: 16px; margin: 0 0 4px; color: #0a4a62; }
+  #ver { font-size: 11px; color: #6b7378; }
+  p.sub { margin: 0 0 12px; color: #6b7378; font-size: 12px; }
+  .step { font-size: 12px; font-weight: 700; color: #d9710a; margin: 10px 0 4px; }
+  a.tpl { display: block; text-align: center; padding: 8px; border: 2px solid #0f6e8c; border-radius: 10px; color: #0f6e8c; font-weight: 700; text-decoration: none; font-size: 13px; }
+  a.tpl:hover { background: #d9eff5; }
+  input[type=file] { width: 100%; }
+  label.opt { display: flex; gap: 6px; align-items: center; margin: 4px 0; font-size: 13px; }
+  #preview { background: #f6fbfc; border: 1px solid #cfe3e9; border-radius: 8px; padding: 8px 10px; margin: 10px 0; font-size: 12px; max-height: 130px; overflow: auto; display: none; }
+  #issues { margin: 8px 0; font-size: 12px; display: none; }
+  #issues .e { color: #c0392b; } #issues .w { color: #b9770e; }
+  button { width: 100%; padding: 10px; border: 0; border-radius: 10px; background: #f28a1e; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+  button:disabled { background: #c9d4d8; cursor: not-allowed; }
+  #msg { margin-top: 10px; font-size: 12px; min-height: 16px; }
+  .err { color: #c0392b; } .ok { color: #2e8b57; }
+</style>
+</head>
+<body>
+  <div class="head"><h1>🍊 설문 엑셀 → 구글 폼</h1><span id="ver"></span></div>
+  <p class="sub">열려 있는 구글 폼 편집 화면에 문항을 자동으로 입력합니다.</p>
+
+  <div class="step">① 엑셀 양식 내려받아 작성</div>
+  <a class="tpl" id="tpl" href="templates/survey_template.xlsx" download="설문_양식.xlsx">📥 엑셀 양식 다운로드</a>
+
+  <div class="step">② 작성한 파일 올리기 (.xlsx · .md)</div>
+  <input type="file" id="file" accept=".xlsx,.md,.markdown,.txt">
+  <div id="issues"></div>
+  <div id="preview"></div>
+
+  <div class="step">③ 구글 폼 편집 화면에서 실행</div>
+  <label class="opt"><input type="checkbox" id="header" checked> 폼 제목·설명도 입력</label>
+  <label class="opt" id="reqRow"><input type="checkbox" id="required" checked> 객관식 문항을 필수 응답으로 (md 파일만)</label>
+  <div style="height:8px"></div>
+  <button id="run" disabled>폼에 자동 입력하기</button>
+  <div id="msg"></div>
+  <script src="xlsx.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

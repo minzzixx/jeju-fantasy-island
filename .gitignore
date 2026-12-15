@@ -15,3 +15,6 @@ desktop.ini
 .vscode/
 *.log
 node_modules/
+
+# extension build output
+dist/
