@@ -1,0 +1,17 @@
+# 비밀 정보 (API 키 등) — 절대 올리지 않기
+.env
+.env.*
+*.key
+secrets*
+config.local.*
+
+# Claude Code 개인 설정
+.claude/settings.local.json
+
+# 운영체제·편집기 파일
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+*.log
+node_modules/

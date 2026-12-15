@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>설문대할망 오름 탐험대 — 제주 지도 게임</title>
+<style>
+  :root {
+    --basalt: #2f3437;
+    --oreum: #5c8a4a;
+    --oreum-light: #e6efdc;
+    --canola: #f4c430;
+    --canola-light: #fff6d6;
+    --sea: #2f7fa3;
+    --sea-light: #e1f0f6;
+    --tangerine: #f08a24;
+    --paper: #fffdf7;
+    --line: #e7e1d3;
+    --muted: #6f6a60;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    color: var(--basalt);
+    background: #bfe0ec;
+    overflow: hidden;
+  }
+  button { font: inherit; }
+
+  /* ===== 전체 배치 ===== */
+  .game { display: flex; flex-direction: column; height: 100vh; }
+  .hud {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 18px; background: var(--oreum); color: #fff;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15); z-index: 5;
+  }
+  .hud .title { font-weight: 800; font-size: 17px; }
+  .hud .spacer { flex: 1; }
+  .hud .pill { background: rgba(255,255,255,.18); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 700; }
+  .hud button { background: rgba(255,255,255,.22); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  .stage { flex: 1; display: flex; min-height: 0; }
+  .map-wrap { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+  #map { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; }
+  #map.grabbing { cursor: grabbing; }
+  .zoom-ctl { position: absolute; left: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+  .zoom-ctl button {
+    min-width: 44px; height: 40px; padding: 0 10px; border-radius: 12px; cursor: pointer;
+    background: #fffaf0; border: 1.5px solid #5b4a36; color: #4a3b2a; font-size: 15px; font-weight: 800;
+    box-shadow: 0 3px 0 rgba(91,74,54,.35);
+  }
+  .zoom-ctl button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(91,74,54,.35); }
+  .zoom-ctl #zIn, .zoom-ctl #zOut { font-size: 22px; line-height: 1; }
+  .zoom-ctl #zFollow.on { background: var(--canola); }
+  /* 계절 소품: 고른 계절 것만 보여요 */
+  #map .seasonal { display: none; }
+  #map[data-season="봄"] .s-spring, #map[data-season="여름"] .s-summer,
+  #map[data-season="가을"] .s-autumn, #map[data-season="겨울"] .s-winter { display: inline; }
+  #map[data-season="여름"] .oreum .mound { fill: #6fae52; }
+  #map[data-season="가을"] .oreum .mound { fill: #c6b56c; }
+  #map[data-season="겨울"] .oreum .mound { fill: #9db592; }
+  #map[data-season] .oreum.excluded .mound { fill: #a7a294; }
+  #map[data-season] .oreum.visited .mound { fill: #3f7d33; }
+  .panel {
+    width: 340px; flex: 0 0 340px; background: var(--paper);
+    border-left: 3px solid var(--line); overflow-y: auto; padding: 18px 16px 24px;
+  }
+  @media (max-width: 860px) {
+    .stage { flex-direction: column; }
+    .map-wrap { flex: 0 0 52vh; }
+    .panel { width: 100%; flex: 1; border-left: 0; border-top: 3px solid var(--line); }
+  }
+
+  /* ===== 지도 ===== */
+  .oreum { cursor: pointer; transition: opacity .4s; }
+  .oreum .mound { transition: fill .4s; }
+  .oreum .label { font-size: 14px; font-weight: 800; fill: #4a3b2a; }
+  .oreum .label-bg { fill: #fffaf0; stroke: #5b4a36; stroke-width: 1.2; transition: fill .3s; }
+  .oreum.rec .label-bg { fill: #fff1b8; stroke: #c99a00; stroke-width: 2; }
+  .oreum.visited .label-bg { fill: #e3f0d6; }
+  .oreum:hover .label-bg { fill: #fff6d6; }
+  .tiny-label { font-size: 13px; font-weight: 700; fill: #4a3b2a; paint-order: stroke; stroke: #fffaf0; stroke-width: 3px; }
+  .place-label { font-size: 19px; font-weight: 800; fill: #3e5a2e; paint-order: stroke; stroke: #f4f0dc; stroke-width: 4px; letter-spacing: 2px; }
+  .region-label { font-size: 16px; font-weight: 800; fill: #2c6a85; opacity: .8; letter-spacing: 1px; font-style: italic; paint-order: stroke; stroke: rgba(255,255,255,.6); stroke-width: 3px; }
+  .compass-label { font-size: 13px; font-weight: 800; fill: #5b4a36; }
+  .spark { animation: spark 1.2s ease-out forwards; }
+  @keyframes spark { from { transform: translate(0,0) scale(.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
+  .puff { animation: puff .7s ease-out forwards; }
+  @keyframes puff { to { opacity: 0; transform: translateY(-6px) scale(1.6); } }
+  .legend { position: absolute; right: 12px; top: 12px; background: rgba(255,250,240,.93); border: 1.5px solid #5b4a36; border-radius: 12px; padding: 8px 11px; font-size: 12px; line-height: 1.7; box-shadow: 0 3px 8px rgba(0,0,0,.12); pointer-events: none; }
+  .legend b { font-size: 12.5px; }
+  .legend .sw { display: inline-block; width: 22px; vertical-align: middle; }
+  @media (max-width: 860px) { .legend { display: none; } }
+  .oreum.excluded { opacity: .38; }
+  .oreum.excluded .mound { fill: #a7a294; }
+  .oreum.rec .ring { display: block; }
+  .oreum .ring { display: none; fill: none; stroke: var(--canola); stroke-width: 4; animation: pulse 1.4s ease-in-out infinite; transform-origin: 0 -8px; }
+  @keyframes pulse { 0%,100% { opacity: .9; transform: scale(1); } 50% { opacity: .3; transform: scale(1.25); } }
+  .oreum.visited .mound { fill: #3f7d33; }
+  .oreum .flag { display: none; }
+  .oreum.visited .flag { display: block; }
+  .oreum.real .star { display: block; }
+  .oreum .star { display: none; }
+  .oreum:hover .label { fill: var(--sea); }
+
+  .route { fill: none; stroke: var(--canola); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 2 16; animation: march 0.9s linear infinite; filter: drop-shadow(0 0 6px rgba(244,196,48,.9)); }
+  .route.done { stroke: #ffffff; opacity: .55; animation: none; filter: none; }
+  @keyframes march { to { stroke-dashoffset: -18; } }
+  .route-label { font-size: 16px; font-weight: 800; fill: #8a6400; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+  .start-pin { font-size: 30px; }
+  .start-label { font-size: 15px; font-weight: 800; fill: var(--basalt); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+  #horse { font-size: 44px; transition: opacity .3s; }
+
+  /* 날씨 효과 */
+  .fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .drop { position: absolute; top: -20px; width: 2px; height: 16px; background: rgba(47,127,163,.55); border-radius: 2px; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(110vh); } }
+  .leaf { position: absolute; font-size: 22px; animation: blow linear infinite; }
+  @keyframes blow { from { transform: translateX(-60px) rotate(0); } to { transform: translateX(110vw) rotate(720deg); } }
+
+  /* 지도 위 할망 */
+  .halmang-float {
+    position: absolute; left: 16px; bottom: 16px; max-width: min(520px, 70%);
+    display: flex; gap: 10px; align-items: flex-end; pointer-events: none;
+  }
+  .face {
+    flex: 0 0 70px; height: 70px; border-radius: 50%; overflow: hidden;
+    background: radial-gradient(circle at 50% 40%, #fffbe6, var(--canola-light));
+    border: 3px solid var(--canola);
+    display: grid; place-items: center; font-size: 32px;
+    box-shadow: 0 4px 10px rgba(0,0,0,.15);
+  }
+  .face svg { width: 100%; height: 100%; display: block; }
+  .face.talk svg { animation: nod .4s ease-in-out 4; transform-origin: 50% 90%; }
+  @keyframes nod { 50% { transform: rotate(-4deg) translateY(-2px); } }
+  .bubble {
+    background: #fff; border: 2px solid var(--line); border-radius: 18px 18px 18px 4px;
+    padding: 10px 14px; font-size: 15px; line-height: 1.55; box-shadow: 0 4px 12px rgba(0,0,0,.1);
+  }
+
+  /* 오름 정보 말풍선 */
+  .tip {
+    position: absolute; display: none; width: 250px; background: #fff; border-radius: 14px;
+    border: 2px solid var(--line); padding: 12px; font-size: 13.5px; line-height: 1.5;
+    box-shadow: 0 8px 22px rgba(0,0,0,.18); z-index: 4;
+  }
+  .tip b.name { font-size: 16px; }
+  .tip .why { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--canola-light); }
+  .tip .why.no { background: #eeebe3; }
+  .tip .x { position: absolute; right: 8px; top: 6px; border: 0; background: none; cursor: pointer; font-size: 16px; }
+
+  /* ===== 오른쪽 패널 ===== */
+  .panel h2 { font-size: 19px; margin: 2px 0 12px; }
+  .panel h3 { font-size: 15px; margin: 16px 0 8px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  label.field { display: block; font-weight: 700; margin: 12px 0 7px; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 11px; font-size: 13px; cursor: pointer; }
+  .chip.on { border-color: var(--oreum); background: var(--oreum-light); font-weight: 700; }
+  input[type=range] { width: 100%; accent-color: var(--oreum); }
+  .age-value { font-size: 20px; font-weight: 800; color: var(--oreum); }
+  .demo-box { margin-top: 12px; padding: 10px; border-radius: 12px; background: var(--sea-light); border: 1px dashed var(--sea); font-size: 12.5px; }
+  .btn {
+    display: block; width: 100%; border: 0; cursor: pointer; margin-top: 12px;
+    padding: 14px; border-radius: 14px; font-size: 16px; font-weight: 800;
+    background: var(--tangerine); color: #fff; box-shadow: 0 4px 0 #c96d14;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #c96d14; }
+  .btn.secondary { background: #fff; color: var(--basalt); border: 2px solid var(--line); box-shadow: none; }
+  .btn.small { padding: 9px; font-size: 13.5px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; }
+  .row .btn { flex: 1; }
+  .log { display: flex; flex-direction: column; gap: 7px; }
+  .log-item { border-radius: 10px; padding: 8px 10px; font-size: 13px; line-height: 1.5; animation: fade .3s ease; }
+  .log-item.tool { background: var(--sea-light); }
+  .log-item.think { background: var(--canola-light); }
+  .log-item.make { background: var(--oreum-light); }
+  .log-item .kind { font-size: 10.5px; font-weight: 800; display: block; margin-bottom: 1px; }
+  .log-item.tool .kind { color: var(--sea); }
+  .log-item.think .kind { color: #a57d00; }
+  .log-item.make .kind { color: var(--oreum); }
+  .log-item code { font-family: Consolas, monospace; font-size: 12px; background: rgba(255,255,255,.7); padding: 1px 4px; border-radius: 4px; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .stop {
+    display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 14px;
+    border: 2px solid var(--line); background: #fff; margin-bottom: 8px;
+  }
+  .stop.now { border-color: var(--canola); background: var(--canola-light); }
+  .stop.done { border-color: var(--oreum); background: var(--oreum-light); }
+  .stop.skipped { opacity: .45; text-decoration: line-through; }
+  .stop .em { font-size: 26px; }
+  .stop .nm { font-weight: 800; }
+  .stop .mt { font-size: 12px; color: var(--muted); }
+  .reasons { background: var(--canola-light); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+  .reasons ul { margin: 4px 0 0; padding-left: 18px; }
+  .reasons li { margin-bottom: 3px; }
+  .hidden { display: none !important; }
+
+  /* ===== 이야기·퀴즈 창 ===== */
+  .modal-bg { position: fixed; inset: 0; background: rgba(30,40,30,.45); display: none; align-items: center; justify-content: center; z-index: 20; padding: 16px; }
+  .modal-bg.show { display: flex; }
+  .modal {
+    width: min(620px, 100%); max-height: 92vh; overflow-y: auto; background: var(--paper);
+    border-radius: 24px; padding: 22px 24px; box-shadow: 0 20px 50px rgba(0,0,0,.3);
+    animation: pop .35s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+  .m-head { display: flex; align-items: center; gap: 12px; }
+  .m-head .big { font-size: 44px; }
+  .m-head h2 { margin: 0; font-size: 22px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; background: var(--line); color: var(--muted); }
+  .story-text { white-space: pre-line; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; font-size: 16px; line-height: 1.8; margin: 12px 0; }
+  .missions { background: var(--sea-light); border-radius: 14px; padding: 10px 14px; font-size: 14px; margin-bottom: 8px; }
+  .missions ul { margin: 6px 0 0; padding-left: 18px; }
+  .quiz-progress { display: flex; gap: 6px; margin: 6px 0 12px; }
+  .quiz-progress span { flex: 1; height: 8px; border-radius: 4px; background: var(--line); }
+  .quiz-progress span.on { background: var(--canola); }
+  .question { font-size: 20px; font-weight: 800; line-height: 1.5; margin: 8px 0 16px; }
+  .ox { display: flex; gap: 12px; }
+  .ox button { flex: 1; font-size: 46px; font-weight: 900; padding: 14px 0; border-radius: 18px; border: 3px solid var(--line); background: #fff; cursor: pointer; }
+  .ox .o { color: var(--sea); }
+  .ox .x { color: #d0453a; }
+  .ox button:disabled { opacity: .55; cursor: default; }
+  .feedback { margin-top: 12px; padding: 10px 14px; border-radius: 12px; font-size: 15px; display: none; }
+  .feedback.good { display: block; background: var(--oreum-light); }
+  .feedback.bad { display: block; background: #fde5e2; }
+  .badge-big {
+    margin: 10px auto 6px; width: 130px; height: 130px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3b8, var(--canola));
+    border: 6px solid #fff; box-shadow: 0 0 0 4px var(--canola), 0 10px 25px rgba(0,0,0,.15);
+    display: grid; place-items: center; font-size: 58px; animation: pop .6s cubic-bezier(.2,1.6,.4,1);
+  }
+  .badge-big.real { box-shadow: 0 0 0 4px var(--tangerine), 0 0 30px 8px rgba(244,196,48,.8); }
+  .center { text-align: center; }
+  .note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 6px; }
+
+  /* ===== 시작 화면 ===== */
+  .intro { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(191,224,236,.82); backdrop-filter: blur(3px); }
+  .intro-card { width: min(560px, 92vw); background: var(--paper); border-radius: 28px; padding: 28px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .intro-card h1 { margin: 8px 0; font-size: 28px; }
+  .intro-card .face { margin: 0 auto; width: 110px; height: 110px; }
+  .intro-card .bubble { margin: 14px 0; border-radius: 18px; text-align: left; }
+
+  /* ===== 첫 장면: 흙빛 섬 → 지진 → 초록 섬 ===== */
+  .genesis { position: fixed; inset: 0; z-index: 40; background: linear-gradient(#bfe3ea, #8cc4d4); overflow: hidden; transition: opacity .9s; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .genesis.bye { opacity: 0; pointer-events: none; }
+  .genesis > svg { position: absolute; left: 0; right: 0; top: 30px; bottom: 118px; width: 100%; height: calc(100% - 148px); }
+  .g-flash { position: absolute; inset: 0; background: #fffbe6; opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .g-talk { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(760px, 94vw); display: flex; gap: 12px; align-items: flex-end; }
+  .g-talk .face { flex: 0 0 84px; height: 84px; }
+  .g-talk .bubble { flex: 1; font-size: 18px; }
+  .g-talk .btn { margin-top: 10px; font-size: 18px; }
+  .g-gauge { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: min(440px, 64vw); height: 28px; background: #fffaf0; border: 3px solid #7a4a25; border-radius: 16px; overflow: hidden; display: none; }
+  .g-gauge.on { display: block; }
+  .g-gauge i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b97a3e, #f4a340, #7cc35a); }
+  .g-gauge span { position: absolute; inset: 0; text-align: center; font-size: 14px; font-weight: 800; line-height: 22px; color: #4a2e16; }
+  .g-hint { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); background: #fff8e1; border: 3px solid #f4c430; border-radius: 22px; padding: 10px 20px; font-size: 22px; font-weight: 800; display: none; align-items: center; gap: 12px; box-shadow: 0 8px 20px rgba(0,0,0,.18); white-space: nowrap; }
+  .g-hint.on { display: flex; animation: hintPop .5s cubic-bezier(.2,1.6,.4,1); }
+  .g-hint small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .g-hint .phone { display: inline-block; font-size: 40px; animation: wiggle .18s infinite alternate; }
+  @keyframes wiggle { from { transform: rotate(-20deg) translateX(-3px); } to { transform: rotate(20deg) translateX(3px); } }
+  @keyframes hintPop { from { transform: translateX(-50%) scale(.6); } to { transform: translateX(-50%) scale(1); } }
+  .g-skip { position: absolute; top: 14px; right: 14px; border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px; font-size: 13px; cursor: pointer; }
+  .g-rotate { display: none; position: absolute; inset: 0; z-index: 2; background: rgba(60,40,22,.9); color: #fff; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 22px; text-align: center; padding: 24px; }
+  .g-rotate .ph { font-size: 70px; animation: turn 1.8s ease-in-out infinite; }
+  .g-rotate .btn { width: auto; padding: 10px 18px; }
+  @keyframes turn { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
+  @media (orientation: portrait) and (max-width: 820px) { .genesis:not(.portrait-ok) .g-rotate { display: flex; } }
+  .g-pop { transform-box: fill-box; transform-origin: 50% 100%; animation: gpop .7s cubic-bezier(.2,1.7,.4,1) both; }
+  @keyframes gpop { from { transform: scale(0); } to { transform: scale(1); } }
+</style>
+</head>
+<body>
+<div class="game">
+  <header class="hud">
+    <span class="title">🏔️ 설문대할망 오름 탐험대</span>
+    <span class="spacer"></span>
+    <span class="pill" id="badgeCount" title="탐험 배지">🏅 0 / 8</span>
+    <span class="pill" id="realCount" title="실제로 다녀온 오름">⭐ 진짜 방문 0</span>
+    <button id="resetBtn" type="button">새 탐험</button>
+  </header>
+
+  <div class="stage">
+    <div class="map-wrap" id="mapWrap">
+      <svg id="map" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" aria-label="제주 지도"></svg>
+      <div class="fx" id="fx"></div>
+      <div class="tip" id="tip"></div>
+      <div class="zoom-ctl">
+        <button id="zIn" type="button" title="크게 보기" aria-label="크게 보기">＋</button>
+        <button id="zOut" type="button" title="작게 보기" aria-label="작게 보기">－</button>
+        <button id="zAll" type="button" title="제주 전체 보기">🗺️ 전체</button>
+        <button id="zFollow" type="button" title="말을 따라 지도가 움직여요">🏇 따라가기</button>
+      </div>
+      <div class="legend">
+        <b>📖 지도 보는 법</b><br>
+        <span class="sw" style="border-top:4px dotted #f4c430"></span> 할망이 빛내 준 길<br>
+        <span class="sw">⛰️</span> 반짝이는 오름 = 오늘 갈 곳<br>
+        <span class="sw" style="opacity:.4">⛰️</span> 흐린 오름 = 오늘은 쉬어요<br>
+        <span class="sw">🏅</span> 탐험 배지 · <span>⭐</span> 진짜 방문
+      </div>
+      <div class="halmang-float">
+        <div class="face">👵</div>
+        <div class="bubble" id="say">안녕하우꽈~ 반갑수다! 오른쪽에서 탐험 준비를 하면, 할망이 지도에 길을 빛내 주마.</div>
+      </div>
+    </div>
+
+    <aside class="panel">
+      <!-- 1. 탐험 준비 -->
+      <section id="p-setup">
+        <h2>🧭 탐험 준비</h2>
+        <label class="field">📍 어디서 출발하나요?</label>
+        <div class="chips" data-group="start">
+          <button class="chip on" data-value="제주시" type="button">제주시</button>
+          <button class="chip" data-value="서귀포시" type="button">서귀포시</button>
+          <button class="chip" data-value="동부" type="button">동쪽 마을</button>
+          <button class="chip" data-value="서부" type="button">서쪽 마을</button>
+        </div>
+        <label class="field">🧒 탐험대원 나이: <span class="age-value" id="ageLabel">9</span>살</label>
+        <input type="range" id="age" min="5" max="13" value="9">
+        <label class="field">💪 체력은 어때요?</label>
+        <div class="chips" data-group="stamina">
+          <button class="chip" data-value="낮음" type="button">금방 지쳐요</button>
+          <button class="chip on" data-value="보통" type="button">보통이에요</button>
+          <button class="chip" data-value="높음" type="button">쌩쌩해요</button>
+        </div>
+        <div class="demo-box">
+          <b>시연용 날씨</b> · 실제 서비스는 기상청 예보를 가져와요.
+          <div class="chips" data-group="weather" style="margin-top:7px">
+            <button class="chip on" data-value="맑음" type="button">☀️ 맑음</button>
+            <button class="chip" data-value="비" type="button">🌧️ 오후 비</button>
+            <button class="chip" data-value="강풍" type="button">🌬️ 강풍</button>
+          </div>
+          <div style="margin-top:9px"><b>시간대</b></div>
+          <div class="chips" data-group="time" style="margin-top:5px">
+            <button class="chip" data-value="아침" type="button">🌄 아침</button>
+            <button class="chip on" data-value="낮" type="button">☀️ 낮</button>
+            <button class="chip" data-value="노을" type="button">🌇 노을</button>
+          </div>
+          <div style="margin-top:9px"><b>계절</b> · 처음엔 오늘 날짜에 맞춰져요</div>
+          <div class="chips" data-group="season" style="margin-top:5px">
+            <button class="chip" data-value="봄" type="button">🌼 봄</button>
+            <button class="chip" data-value="여름" type="button">🏖️ 여름</button>
+            <button class="chip" data-value="가을" type="button">🍂 가을</button>
+            <button class="chip" data-value="겨울" type="button">❄️ 겨울</button>
+          </div>
+        </div>
+        <button class="btn" id="askBtn" type="button">👵 할망, 길을 알려 주세요!</button>
+      </section>
+
+      <!-- 2. 할망이 살펴보는 중 -->
+      <section id="p-agent" class="hidden">
+        <h2>👵 할망이 살펴보는 중</h2>
+        <div class="log" id="log"></div>
+        <button class="btn hidden" id="goBtn" type="button">🏇 출발!</button>
+      </section>
+
+      <!-- 3. 탐험 중 -->
+      <section id="p-journey" class="hidden">
+        <h2 id="jTitle">🏇 탐험 중</h2>
+        <div id="stops"></div>
+        <button class="btn hidden" id="nextBtn" type="button">🏇 다음 오름으로!</button>
+        <button class="btn hidden" id="homeBtn" type="button">🏠 집으로 돌아가기</button>
+        <div class="row" id="eventRow">
+          <button class="btn secondary small" id="tiredBtn" type="button">😮‍💨 힘들어요</button>
+          <button class="btn secondary small" id="rainBtn" type="button">🌧️ 비가 와요</button>
+        </div>
+        <h3>👵 할망이 이렇게 판단했어요</h3>
+        <div class="reasons" id="reasons"></div>
+        <p class="muted" style="margin-top:12px">💡 지도의 다른 오름을 누르면, 할망이 오늘 왜 고르지 않았는지 알려줘요.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- 이야기 · 퀴즈 · 배지 창 -->
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+
+<!-- 첫 장면: 흙빛 섬이 흔들리다가 초록 섬이 되고 한라산이 솟아요 -->
+<div class="genesis" id="genesis">
+  <svg id="gsvg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" aria-label="제주섬이 생겨나는 장면"></svg>
+  <div class="g-flash" id="gFlash"></div>
+  <div class="g-gauge" id="gGauge"><i id="gBar"></i><span id="gGaugeText">땅의 힘 0%</span></div>
+  <div class="g-hint" id="gHint"><span class="phone">📱</span><span><span id="gHintText">핸드폰을 흔들흔들!</span><small id="gHintSub">세게 흔들수록 땅이 빨리 깨어나요</small></span></div>
+  <button class="g-skip" id="gSkip" type="button">건너뛰기 ⏭</button>
+  <div class="g-talk">
+    <div class="face">👵</div>
+    <div class="bubble">
+      <span id="gSay">아주 먼 옛날, 제주는 아직 풀 한 포기 없는 <b>흙빛 땅</b>이었단다. 그런디 땅속 깊은 데서 뭔가 꿈틀꿈틀하는구나…</span>
+      <button class="btn" id="gBtn" type="button">🌋 땅을 깨워 보자!</button>
+    </div>
+  </div>
+  <div class="g-rotate">
+    <div class="ph">📱</div>
+    <p>핸드폰을 <b>가로로</b> 돌려 주세요!<br><small>제주섬은 옆으로 길쭉하거든요.</small></p>
+    <button class="btn secondary" id="gRotateOk" type="button">그냥 세로로 볼래요</button>
+  </div>
+</div>
+
+<!-- 시작 화면 -->
+<div class="intro" id="intro">
+  <div class="intro-card">
+    <div class="face">👵</div>
+    <h1>설문대할망 오름 탐험대</h1>
+    <div class="bubble">우리 손지 왔구나게! 할망이 치마로 흙을 날라 만든 제주 오름들이 지도에 숨어 있단다. 할망이 오늘 날씨랑 우리 손지 몸 상태를 보고 <b>길을 빛내 줄 테니</b>, 제주마를 타고 따라가 보라. 오름에 닿으면 할망 이야기가 기다리고 있주.</div>
+    <button class="btn" id="introBtn" type="button">🏇 탐험 시작하기</button>
+    <p class="note">오름 8곳 · 동화 · 정상 미션 · OX 퀴즈 · 탐험 배지</p>
+  </div>
+</div>
+
+<script src="oreum-data.js"></script>
+<script>
+/* =========================================================
+   지도 좌표: 실제 경도·위도를 가로형 지도(1000×500)로 바꿔요
+   ========================================================= */
+const geo = (lon, lat) => ({ x: (lon - 126.12) * 1105.9 + 30, y: (33.58 - lat) * 1100 + 30 });
+
+const OREUM_POS = {
+  dodubong:  geo(126.466, 33.507),
+  sarabong:  geo(126.540, 33.518),
+  saebyeol:  geo(126.357, 33.366),
+  geumoreum: geo(126.306, 33.354),
+  seongsan:  geo(126.942, 33.459),
+  ttarabi:   geo(126.751, 33.394),
+  gogeunsan: geo(126.506, 33.262),
+  gunsan:    geo(126.380, 33.246)
+};
+const START_POS = {
+  "제주시":   { ...geo(126.49, 33.455), label: "제주시" },
+  "서귀포시": { ...geo(126.560, 33.253), label: "서귀포시" },
+  "동부":     { ...geo(126.850, 33.430), label: "동쪽 마을" },
+  "서부":     { ...geo(126.300, 33.405), label: "서쪽 마을" }
+};
+const HALLA = geo(126.533, 33.362);
+
+/* 제주 해안선 (대략) */
+const COAST = [
+  [126.163, 33.29], [126.19, 33.35], [126.25, 33.40], [126.32, 33.47], [126.42, 33.49],
+  [126.50, 33.515], [126.60, 33.53], [126.70, 33.545], [126.80, 33.56], [126.86, 33.535],
+  [126.92, 33.50], [126.955, 33.455], [126.90, 33.42], [126.85, 33.33], [126.75, 33.28],
+  [126.62, 33.255], [126.56, 33.24], [126.45, 33.235], [126.37, 33.225], [126.30, 33.20],
+  [126.24, 33.225], [126.18, 33.26]
+].map(([lon, lat]) => geo(lon, lat));
+
+/* =========================================================
+   상태
+   ========================================================= */
+const state = {
+  input: { day: "토요일", start: "제주시", age: 9, stamina: "보통", weather: "맑음", time: "낮", season: "봄" },
+  course: [],     // [{ oreum, status: todo | done | skipped }]
+  reasons: [],
+  judge: {},      // 오름 id → { ok, why, chosen }
+  pos: null,      // 말이 서 있는 곳 {x, y}
+  badges: new Set(),
+  real: new Set(),
+  current: null, quizIdx: 0, quizScore: 0,
+  moving: false,
+  follow: true    // 말을 따라 지도가 움직일지
+};
+
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const SVG = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => {
+  const n = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+};
+
+/* =========================================================
+   지도 그리기
+   ========================================================= */
+function smoothClosed(pts) {
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 0; i < pts.length; i++) {
+    const p0 = pts[(i - 1 + pts.length) % pts.length], p1 = pts[i];
+    const p2 = pts[(i + 1) % pts.length], p3 = pts[(i + 2) % pts.length];
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += ` C${c1.x},${c1.y} ${c2.x},${c2.y} ${p2.x},${p2.y}`;
+  }
+  return d + "Z";
+}
+
+/* ---------- 동화책 지도 재료 ---------- */
+const INK = "#5b4a36";           // 손그림 선 색
+const anim = (parent, attrs) => el("animateTransform", { attributeName: "transform", repeatCount: "indefinite", ...attrs }, parent);
+const txt = (parent, x, y, s, attrs = {}) => { const t = el("text", { x, y, "text-anchor": "middle", ...attrs }, parent); t.textContent = s; return t; };
+
+function drawDefs(svg) {
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#bfe3ea"/><stop offset="100%" stop-color="#93cad8"/>
+      </linearGradient>
+      <radialGradient id="landG" cx="50%" cy="58%" r="62%">
+        <stop id="land0" offset="0%" stop-color="#8fbf6c"/><stop id="land1" offset="55%" stop-color="#a9cf83"/><stop id="land2" offset="100%" stop-color="#cfe2a0"/>
+      </radialGradient>
+      <linearGradient id="hallaG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#5f8f4b"/><stop offset="100%" stop-color="#7aa85e"/>
+      </linearGradient>
+      <!-- 손으로 그린 듯 살짝 울퉁불퉁한 선 -->
+      <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/>
+        <feDisplacementMap in="SourceGraphic" scale="5"/>
+      </filter>
+      <!-- 종이 질감 -->
+      <filter id="paper">
+        <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="2"/>
+        <feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.28  0 0 0 0 0.2  0 0 0 0.35 0"/>
+      </filter>
+      <linearGradient id="duskG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff9a5c"/><stop offset="60%" stop-color="#f6b98a"/><stop offset="100%" stop-color="#c98bb8"/>
+      </linearGradient>
+      <radialGradient id="sunG"><stop offset="0%" stop-color="#fff3b0"/><stop offset="45%" stop-color="#ffc94a"/><stop offset="100%" stop-color="#ffc94a" stop-opacity="0"/></radialGradient>
+      <clipPath id="rightHalf"><rect x="0" y="-70" width="70" height="80"/></clipPath>
+      <pattern id="waves" width="80" height="34" patternUnits="userSpaceOnUse">
+        <path d="M6 17 q8 -7 16 0 M46 6 q8 -7 16 0 M50 28 q8 -7 16 0" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+        <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="80 0" dur="14s" repeatCount="indefinite"/>
+      </pattern>
+    </defs>`;
+}
+
+/* 바다: 물결, 배, 돌고래, 해녀 테왁 */
+function drawSea(svg) {
+  el("rect", { width: 1000, height: 500, fill: "url(#seaG)" }, svg);
+  el("rect", { width: 1000, height: 500, fill: "url(#waves)" }, svg);
+
+  // 고깃배 (북쪽 바다, 천천히 오가요)
+  const boat = el("g", {}, svg);
+  txt(boat, 640, 38, "⛵", { "font-size": 24 });
+  anim(boat, { type: "translate", values: "0 0; 40 3; 0 0", dur: "16s" });
+  const ship = el("g", {}, svg);
+  txt(ship, 300, 60, "🚢", { "font-size": 26 });
+  anim(ship, { type: "translate", values: "0 0; -30 2; 0 0", dur: "20s" });
+
+  // 남방큰돌고래 (서남쪽 바다에서 폴짝)
+  const dol = el("g", {}, svg);
+  txt(dol, 170, 470, "🐬", { "font-size": 26 });
+  anim(dol, { type: "translate", values: "0 0; 14 -16; 28 0; 28 0; 0 0", keyTimes: "0;0.15;0.3;0.8;1", dur: "6s" });
+
+  // 해녀 테왁 (동쪽 바다에 동동)
+  for (const [x, y] of [[925, 250], [945, 262], [912, 272]]) {
+    const t = el("g", {}, svg);
+    el("circle", { cx: x, cy: y, r: 6, fill: "#f08a24", stroke: "#fff", "stroke-width": 1.5 }, t);
+    el("path", { d: `M${x - 6} ${y} h12 M${x} ${y - 6} v12`, stroke: "#fff", "stroke-width": 1, opacity: .7 }, t);
+    anim(t, { type: "translate", values: "0 0; 0 3; 0 0", dur: `${2 + Math.random()}s` });
+  }
+  txt(svg, 928, 292, "해녀 물질 중", { class: "tiny-label" });
+}
+
+/* 섬: 모래 테두리, 하얀 물거품, 손그림 해안선 */
+function drawIsland(svg) {
+  const d = smoothClosed(COAST);
+  el("path", { d, fill: "none", stroke: "#ffffff", "stroke-width": 16, "stroke-opacity": .5, "stroke-dasharray": "3 9", "stroke-linecap": "round", filter: "url(#rough)" }, svg);
+  el("path", { d, fill: "#f1dfae", transform: "translate(0,5)", filter: "url(#rough)" }, svg);
+  el("path", { d, fill: "url(#landG)", stroke: "#f4e6bd", "stroke-width": 7, filter: "url(#rough)" }, svg);
+  el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-opacity": .55, filter: "url(#rough)" }, svg);
+
+  const isles = [["우도", geo(126.955, 33.503), 11], ["비양도", geo(126.228, 33.410), 8], ["범섬", geo(126.52, 33.218), 9]];
+  for (const [name, p, r] of isles) {
+    el("ellipse", { cx: p.x, cy: p.y, rx: r * 1.4, ry: r, fill: "#a9cf83", stroke: "#f4e6bd", "stroke-width": 3, filter: "url(#rough)" }, svg);
+    el("ellipse", { cx: p.x, cy: p.y, rx: r * 1.4, ry: r, fill: "none", stroke: INK, "stroke-width": 1, "stroke-opacity": .5 }, svg);
+    const below = name !== "우도";   // 우도는 성산 표지판과 겹치지 않게 오른쪽 위에
+    txt(svg, below ? p.x : p.x + 24, below ? p.y + r + 13 : p.y - r - 4, name, { class: "tiny-label" });
+  }
+}
+
+/* 한라산: 층층이 초록, 하얀 눈, 꼭대기 백록담 */
+function drawHalla(svg) {
+  const h = el("g", { transform: `translate(${HALLA.x},${HALLA.y})` }, svg);
+  el("path", { d: "M-120 34 Q-60 -40 -10 -64 Q0 -68 10 -64 Q60 -40 120 34 Z", fill: "#9cc67a", filter: "url(#rough)" }, h);
+  el("path", { d: "M-88 34 Q-42 -34 -8 -56 Q0 -60 8 -56 Q42 -34 88 34 Z", fill: "url(#hallaG)", filter: "url(#rough)" }, h);
+  el("path", { d: "M0 -58 Q30 -36 88 34 L30 34 Q20 -10 0 -58 Z", fill: "#000", opacity: .08 }, h); // 그늘
+  el("path", { d: "M-26 -44 Q-12 -58 0 -60 Q12 -58 26 -44 Q18 -40 10 -44 Q4 -38 -2 -43 Q-10 -38 -16 -44 Q-20 -41 -26 -44 Z", fill: "#fff" }, h);
+  // 겨울엔 눈이 산허리까지 하얗게
+  el("path", { class: "seasonal s-winter", d: "M-52 -14 Q-30 -40 -8 -56 Q0 -60 8 -56 Q30 -40 52 -14 Q40 -6 30 -14 Q20 -4 10 -14 Q0 -4 -10 -14 Q-20 -4 -30 -14 Q-40 -6 -52 -14 Z", fill: "#fff", opacity: .95 }, h);
+  el("ellipse", { cx: 0, cy: -55, rx: 8, ry: 2.4, fill: "#8fd0e6" }, h); // 백록담
+  el("path", { d: "M-88 34 Q-42 -34 -8 -56 Q0 -60 8 -56 Q42 -34 88 34", fill: "none", stroke: INK, "stroke-width": 1.4, "stroke-opacity": .5 }, h);
+  // 숲 점점이
+  for (const [x, y] of [[-60, 14], [-40, -2], [45, 8], [62, 22], [-22, 22], [22, 26], [-75, 26], [80, 28]]) {
+    el("path", { d: `M${x} ${y - 11} L${x + 5} ${y} L${x - 5} ${y} Z`, fill: "#3f6e36", stroke: INK, "stroke-width": .5, "stroke-opacity": .4 }, h);
+  }
+  txt(h, -4, -74, "한라산", { class: "place-label" });
+}
+
+/* 제주 풍경 소품 */
+function drawProps(svg) {
+  const g = el("g", { class: "props" }, svg);
+  const season = (cls) => el("g", { class: `seasonal ${cls}` }, g);
+  // 봄: 유채꽃밭
+  const spring = season("s-spring");
+  for (const [x, y, w] of [[868, 258, 46], [604, 166, 40], [172, 300, 36], [690, 168, 30]]) {
+    el("ellipse", { cx: x, cy: y, rx: w, ry: w * 0.42, fill: "#f6d84a", opacity: .75, filter: "url(#rough)" }, spring);
+    for (let i = 0; i < 5; i++) txt(spring, x - w * 0.6 + i * w * 0.3, y + (i % 2 ? 4 : -2), "🌼", { "font-size": 13 });
+  }
+  txt(spring, 250, 380, "🌸", { "font-size": 16 }); txt(spring, 470, 150, "🌸", { "font-size": 16 });
+  // 여름: 협재·함덕 바닷가 파라솔, 수국
+  const summer = season("s-summer");
+  for (const [lon, lat] of [[126.245, 33.398], [126.668, 33.54]]) { const p = geo(lon, lat); txt(summer, p.x, p.y + 6, "⛱️", { "font-size": 20 }); }
+  for (const [x, y] of [[610, 175], [860, 262], [200, 300]]) txt(summer, x, y, "💠", { "font-size": 15 });
+  // 가을: 단풍잎과 은빛 억새
+  const autumn = season("s-autumn");
+  for (const [x, y] of [[620, 180], [860, 262], [200, 300], [700, 325]]) txt(autumn, x, y, "🍂", { "font-size": 15 });
+  // 겨울: 빨간 동백꽃
+  const winter = season("s-winter");
+  for (const [x, y] of [[620, 395], [860, 262], [200, 300], [540, 175]]) txt(winter, x, y, "🌺", { "font-size": 15 });
+
+  // 감귤밭 (서귀포 쪽 따뜻한 남쪽) — 가을·겨울에는 노랗게 익어요
+  for (const [x, y] of [[588, 352], [385, 340], [700, 322], [628, 372]]) {
+    el("rect", { x: x - 28, y: y - 13, width: 56, height: 26, rx: 8, fill: "#7fae5a", opacity: .55, filter: "url(#rough)" }, g);
+    const leaf = el("g", { class: "seasonal s-spring s-summer" }, g);
+    const fruit = el("g", { class: "seasonal s-autumn s-winter" }, g);
+    for (let i = 0; i < 3; i++) {
+      el("circle", { cx: x - 17 + i * 17, cy: y, r: 6.5, fill: "#4f8a3c", stroke: INK, "stroke-width": .5, "stroke-opacity": .4 }, leaf);
+      txt(fruit, x - 17 + i * 17, y + 5, "🍊", { "font-size": 14 });
+    }
+  }
+  // 돌담 (구불구불 검은 돌 줄)
+  for (const d of ["M330 322 q12 -6 24 0 t24 0 t24 0", "M752 296 q10 -6 20 0 t20 0 t20 0", "M560 208 q10 -6 20 0 t20 0", "M170 250 q10 -6 20 0 t20 0"]) {
+    el("path", { d, fill: "none", stroke: "#4a4a48", "stroke-width": 4, "stroke-dasharray": "5 3", "stroke-linecap": "round", opacity: .75 }, g);
+  }
+  // 돌하르방
+  txt(g, 560, 128, "🗿", { "font-size": 24 });
+  txt(g, 880, 200, "🗿", { "font-size": 22 });
+  // 풍력발전기 (동쪽 가시리 · 서쪽 해안, 날개가 빙글빙글)
+  for (const [x, y] of [[772, 262], [796, 250], [116, 318], [132, 334]]) {
+    const t = el("g", { transform: `translate(${x},${y})` }, g);
+    el("line", { x1: 0, y1: 0, x2: 0, y2: 22, stroke: "#fff", "stroke-width": 2.5 }, t);
+    el("line", { x1: 0, y1: 0, x2: 0, y2: 22, stroke: INK, "stroke-width": .8, opacity: .4 }, t);
+    const blades = el("g", {}, t);
+    for (const r of [0, 120, 240]) el("path", { d: "M0 0 L-1.8 -11 L0 -13 L1.8 -11 Z", fill: "#fff", stroke: INK, "stroke-width": .5, transform: `rotate(${r})` }, blades);
+    anim(blades, { type: "rotate", from: "0", to: "360", dur: `${3 + Math.random() * 2}s` });
+  }
+  // 말 목장 (중산간)
+  txt(g, 640, 250, "🐎", { "font-size": 18, opacity: .9 });
+  txt(g, 340, 215, "🐎", { "font-size": 17, opacity: .9 });
+}
+
+/* 지역 이름 · 나침반 */
+function drawGuides(svg) {
+  const g = el("g", { class: "guides" }, svg);
+  txt(g, 360, 30, "제주시 쪽 (북쪽 바다)", { class: "region-label" });
+  txt(g, 560, 470, "서귀포시 쪽 (남쪽 바다)", { class: "region-label" });
+  txt(g, 945, 340, "동쪽", { class: "region-label" });
+  txt(g, 52, 225, "서쪽", { class: "region-label" });
+  // 나침반
+  const c = el("g", { transform: "translate(955,452)" }, g);
+  el("circle", { r: 24, fill: "#fffaf0", stroke: INK, "stroke-width": 1.5, opacity: .95 }, c);
+  el("path", { d: "M0 -18 L6 0 L0 4 L-6 0 Z", fill: "#e0533d" }, c);
+  el("path", { d: "M0 18 L6 0 L0 -4 L-6 0 Z", fill: "#b8ad98" }, c);
+  txt(c, 0, -27, "북", { class: "compass-label" });
+}
+
+/* 흘러가는 구름 */
+function drawClouds(svg) {
+  const g = el("g", { class: "clouds", "pointer-events": "none" }, svg);
+  [[70, 70, -10], [140, 90, -32], [30, 110, -55], [230, 80, -18]].forEach(([y, w, begin]) => {
+    const c = el("g", { opacity: .85 }, g);
+    el("ellipse", { cx: 0, cy: y, rx: w * 0.5, ry: 14, fill: "#fff" }, c);
+    el("ellipse", { cx: -w * 0.22, cy: y - 9, rx: w * 0.25, ry: 13, fill: "#fff" }, c);
+    el("ellipse", { cx: w * 0.15, cy: y - 12, rx: w * 0.22, ry: 14, fill: "#fff" }, c);
+    anim(c, { type: "translate", from: "-150 0", to: "1150 0", dur: "70s", begin: `${begin}s` });
+  });
+}
+
+/* 오름마다 다른 생김새 (가운데 아래가 0,0) */
+const SHAPES = {
+  dodubong:  { d: "M-20 2 Q-12 -18 0 -19 Q12 -18 20 2 Z" },
+  sarabong:  { d: "M-26 2 Q-16 -24 0 -25 Q16 -24 26 2 Z", extra: "pavilion" },
+  saebyeol:  { d: "M-30 2 Q-18 -28 0 -29 Q18 -28 30 2 Z", fill: "#b6c46a", extra: "grass" },
+  geumoreum: { d: "M-28 2 Q-20 -22 -10 -25 L10 -25 Q20 -22 28 2 Z", crater: "#7cc4e0" },
+  seongsan:  { d: "M-32 2 L-27 -14 L-23 -20 L-18 -16 L-13 -25 L-8 -19 L-3 -27 L2 -19 L7 -26 L12 -18 L17 -24 L22 -15 L27 -12 L32 2 Z", fill: "#a3b56b", crater: "#6f8f4a" },
+  ttarabi:   { d: "M-32 2 Q-28 -15 -20 -17 Q-14 -24 -7 -17 Q0 -25 7 -17 Q14 -24 20 -17 Q28 -15 32 2 Z", fill: "#bcc77a", extra: "grass" },
+  gogeunsan: { d: "M-30 2 Q-22 -26 -10 -29 L10 -29 Q22 -26 30 2 Z", crater: "#6f9a58" },
+  gunsan:    { d: "M-28 2 Q-22 -20 -12 -23 Q-6 -16 0 -18 Q8 -28 14 -24 Q24 -18 28 2 Z" }
+};
+
+/* 가까이 붙은 오름은 이름표를 양옆으로 벌려요 */
+const LABEL_SHIFT = { saebyeol: 22, geumoreum: -22 };
+
+function drawOreum(o) {
+  const p = OREUM_POS[o.id], s = SHAPES[o.id];
+  const g = el("g", { class: "oreum", id: `o-${o.id}`, transform: `translate(${p.x},${p.y}) scale(1.2)`, tabindex: 0, role: "button", "aria-label": o.name }, $("map"));
+  el("ellipse", { class: "ring", cx: 0, cy: -10, rx: 40, ry: 28 }, g);
+  el("ellipse", { cx: 2, cy: 4, rx: 32, ry: 7, fill: "rgba(60,50,30,.18)" }, g);
+  el("path", { class: "mound", d: s.d, fill: s.fill || "#86b863", filter: "url(#rough)" }, g);
+  el("path", { d: s.d, fill: "#000", opacity: .1, "clip-path": "url(#rightHalf)" }, g); // 오른쪽 그늘
+  el("path", { d: s.d, fill: "none", stroke: INK, "stroke-width": 1.3, "stroke-opacity": .6, "stroke-linejoin": "round" }, g);
+  if (s.crater) {
+    const top = Math.min(...s.d.match(/-?\d+(\.\d+)?/g).map(Number).filter((n, i) => i % 2 === 1));
+    el("ellipse", { cx: 0, cy: top + 2, rx: 9, ry: 2.6, fill: s.crater, stroke: INK, "stroke-width": .6, "stroke-opacity": .5 }, g);
+  }
+  if (s.extra === "grass") {
+    for (let i = -3; i <= 3; i++) el("path", { d: `M${i * 6} ${-14 + Math.abs(i) * 2} q2 -7 5 -9`, stroke: "#e8d27a", "stroke-width": 1.6, fill: "none", "stroke-linecap": "round" }, g);
+  }
+  if (s.extra === "pavilion") {
+    el("path", { d: "M-7 -27 L0 -33 L7 -27 Z", fill: "#b5523b" }, g);
+    el("rect", { x: -5, y: -27, width: 10, height: 4, fill: "#f3e3b5" }, g);
+  }
+  // 오름 표지판 (동그란 그림 + 이름 띠)
+  const ic = el("g", { transform: `translate(0,${-48})` }, g);
+  el("circle", { r: 13, fill: "#fffaf0", stroke: INK, "stroke-width": 1.2 }, ic);
+  txt(ic, 0, 5.5, o.emoji, { "font-size": 15 });
+  const w = o.name.length * 14 + 14, lx = LABEL_SHIFT[o.id] || 0;
+  el("rect", { class: "label-bg", x: lx - w / 2, y: 9, width: w, height: 20, rx: 10 }, g);
+  txt(g, lx, 24, o.name, { class: "label" });
+  txt(g, 26, -26, "🏅", { class: "flag", "font-size": 17 });
+  txt(g, -28, -26, "⭐", { class: "star", "font-size": 17 });
+  g.addEventListener("click", (e) => { e.stopPropagation(); showTip(o); });
+  g.addEventListener("keydown", (e) => { if (e.key === "Enter") showTip(o); });
+}
+
+function drawMap() {
+  const svg = $("map");
+  drawDefs(svg);
+  drawSea(svg);
+  drawIsland(svg);
+  drawProps(svg);
+  drawHalla(svg);
+  drawGuides(svg);
+  el("g", { id: "routes" }, svg);
+  el("g", { id: "startLayer" }, svg);
+  OREUMS.forEach(drawOreum);
+  el("g", { id: "fxLayer", "pointer-events": "none" }, svg);
+  const horse = el("text", { id: "horse", "text-anchor": "middle", opacity: 0 }, svg);
+  horse.textContent = "🏇";
+  drawClouds(svg);
+  // 시간대: 해와 하늘빛
+  const sun = el("g", { id: "sun", "pointer-events": "none" }, svg);
+  el("circle", { r: 46, fill: "url(#sunG)" }, sun);
+  el("circle", { r: 15, fill: "#ffd44f", stroke: "#f6a623", "stroke-width": 2 }, sun);
+  el("rect", { id: "tint", x: -100, y: -100, width: 1200, height: 700, fill: "none", opacity: 0, "pointer-events": "none", style: "mix-blend-mode:multiply;transition:opacity .8s" }, svg);
+  el("rect", { x: -100, y: -100, width: 1200, height: 700, filter: "url(#paper)", opacity: .5, "pointer-events": "none", style: "mix-blend-mode:multiply" }, svg);
+  svg.addEventListener("click", () => hideTip());
+}
+
+/* =========================================================
+   시간대 · 계절
+   ========================================================= */
+const TIMES = {
+  "아침": { sun: [930, 70], fill: "#ffd8a8", op: .22, bg: "#cfe6ee", line: "아침 공기가 차분하구나. 오름은 선선할 때 오르는 게 제일이여." },
+  "낮":   { sun: [800, 22], fill: "none", op: 0, bg: "#bfe0ec", line: "해가 쨍쨍하구나. 모자 쓰고 물 챙기라게." },
+  "노을": { sun: [70, 90],  fill: "url(#duskG)", op: .42, bg: "#e9c3a8", line: "노을이 붉게 물들었구나. 해 지기 전에 내려와야 한다이." }
+};
+const SEASONS = {
+  "봄":   { land: ["#8fbf6c", "#a9cf83", "#cfe2a0"], line: "봄이로구나! 유채꽃이 노랗게 피고 벚꽃도 날린다게." },
+  "여름": { land: ["#66a84b", "#84bf62", "#b5d887"], line: "여름이여! 바닷가에 파라솔이 피었구나. 더우니 물 하영 마셔라." },
+  "가을": { land: ["#a7b566", "#c1c07a", "#ddd3a0"], line: "가을이 왔구나. 오름마다 억새가 은빛으로 출렁인다게." },
+  "겨울": { land: ["#a3bb9a", "#c2d2b9", "#e4eadc"], line: "겨울이여! 한라산에 눈이 하얗고 감귤이 노랗게 익었구나. 손 시렵다, 장갑 껴라." }
+};
+function applyTime(t, talk = true) {
+  const T = TIMES[t];
+  $("sun").setAttribute("transform", `translate(${T.sun[0]},${T.sun[1]})`);
+  $("sun").style.opacity = t === "낮" ? .9 : 1;
+  $("tint").setAttribute("fill", T.fill);
+  $("tint").setAttribute("opacity", T.op);
+  document.body.style.background = T.bg;
+  if (talk) say(T.line);
+}
+function applySeason(s, talk = true) {
+  $("map").dataset.season = s;
+  SEASONS[s].land.forEach((c, i) => $(`land${i}`).setAttribute("stop-color", c));
+  if (talk) say(SEASONS[s].line);
+}
+function seasonOfToday() {
+  const m = new Date().getMonth() + 1;
+  return m >= 3 && m <= 5 ? "봄" : m >= 6 && m <= 8 ? "여름" : m >= 9 && m <= 11 ? "가을" : "겨울";
+}
+
+/* =========================================================
+   지도 확대 · 이동 (휠, 끌기, 두 손가락)
+   ========================================================= */
+const view = { x: 0, y: 0, w: 1000, h: 500 };
+let viewAnim = null;
+function applyView() { $("map").setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`); }
+function clampView() {
+  view.w = Math.max(240, Math.min(1000, view.w)); view.h = view.w / 2;
+  view.x = Math.max(-40, Math.min(1040 - view.w, view.x));
+  view.y = Math.max(-20, Math.min(520 - view.h, view.y));
+}
+function toSvg(clientX, clientY) {
+  const svg = $("map"), pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+function zoomAt(cx, cy, factor) {
+  const nw = Math.max(240, Math.min(1000, view.w * factor)), k = nw / view.w;
+  view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.w = nw;
+  clampView(); applyView();
+}
+function animateView(target, ms = 700) {
+  cancelAnimationFrame(viewAnim);
+  const from = { ...view }, t0 = performance.now();
+  const to = { ...target, h: target.w / 2 };
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    for (const key of ["x", "y", "w"]) view[key] = from[key] + (to[key] - from[key]) * e;
+    clampView(); applyView();
+    if (k < 1) viewAnim = requestAnimationFrame(step);
+  };
+  viewAnim = requestAnimationFrame(step);
+}
+const centerOn = (p, w) => ({ x: p.x - w / 2, y: p.y - w / 4, w });
+/* 여러 지점이 다 보이게 맞추기 */
+function fitTo(points, pad = 110) {
+  const xs = points.map(p => p.x), ys = points.map(p => p.y);
+  const minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad;
+  const minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad * .6;
+  const w = Math.max(420, maxX - minX, (maxY - minY) * 2);
+  animateView({ x: (minX + maxX) / 2 - w / 2, y: (minY + maxY) / 2 - w / 4, w });
+}
+const showAll = () => animateView({ x: 0, y: 0, w: 1000 });
+
+function setupPanZoom() {
+  const svg = $("map"), pts = new Map();
+  let dragged = false, startDist = 0, lastMid = null;
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault(); cancelAnimationFrame(viewAnim);
+    const p = toSvg(e.clientX, e.clientY);
+    zoomAt(p.x, p.y, e.deltaY > 0 ? 1.15 : 1 / 1.15);
+  }, { passive: false });
+  svg.addEventListener("pointerdown", (e) => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+    dragged = false;
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; startDist = Math.hypot(a.x - b.x, a.y - b.y); }
+  });
+  window.addEventListener("pointermove", (e) => {
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    const unit = 1 / svg.getScreenCTM().a;   // 화면 1픽셀 = 지도 몇 칸
+    if (pts.size === 1) {
+      if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) { dragged = true; hideTip(); svg.classList.add("grabbing"); state.follow = false; renderFollow(); }
+      if (dragged) {
+        cancelAnimationFrame(viewAnim);
+        view.x -= (e.clientX - p.x) * unit; view.y -= (e.clientY - p.y) * unit;
+        clampView(); applyView();
+      }
+    }
+    p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 2) {
+      dragged = true;
+      const [a, b] = [...pts.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const mid = toSvg((a.x + b.x) / 2, (a.y + b.y) / 2);
+      if (startDist) zoomAt(mid.x, mid.y, startDist / dist);
+      startDist = dist; lastMid = mid;
+    }
+  });
+  const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) startDist = 0; if (!pts.size) svg.classList.remove("grabbing"); };
+  window.addEventListener("pointerup", end);
+  window.addEventListener("pointercancel", end);
+  // 끌었을 때는 오름 클릭으로 치지 않아요
+  svg.addEventListener("click", (e) => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+
+  $("zIn").onclick = () => { cancelAnimationFrame(viewAnim); zoomAt(view.x + view.w / 2, view.y + view.h / 2, 1 / 1.4); };
+  $("zOut").onclick = () => { cancelAnimationFrame(viewAnim); zoomAt(view.x + view.w / 2, view.y + view.h / 2, 1.4); };
+  $("zAll").onclick = () => { state.follow = false; renderFollow(); showAll(); };
+  $("zFollow").onclick = () => {
+    state.follow = !state.follow; renderFollow();
+    if (state.follow && state.pos) animateView(centerOn(state.pos, 460));
+  };
+}
+function renderFollow() { $("zFollow").classList.toggle("on", state.follow); }
+
+/* 도착하면 반짝반짝 */
+function sparkle(p) {
+  const g = el("g", { transform: `translate(${p.x},${p.y - 20})` }, $("fxLayer"));
+  for (let i = 0; i < 10; i++) {
+    const a = (Math.PI * 2 * i) / 10;
+    const s = txt(g, 0, 0, i % 2 ? "✨" : "⭐", { class: "spark", "font-size": 16 });
+    s.style.setProperty("--dx", `${Math.cos(a) * 55}px`);
+    s.style.setProperty("--dy", `${Math.sin(a) * 40}px`);
+  }
+  setTimeout(() => g.remove(), 1300);
+}
+
+/* 달릴 때 뒤에 생기는 흙먼지 */
+let lastPuff = 0;
+function puff(p) {
+  const now = performance.now();
+  if (now - lastPuff < 140) return;
+  lastPuff = now;
+  const t = txt($("fxLayer"), p.x, p.y + 8, "💨", { class: "puff", "font-size": 12 });
+  setTimeout(() => t.remove(), 700);
+}
+
+function drawStart() {
+  const layer = $("startLayer");
+  layer.innerHTML = "";
+  const s = START_POS[state.input.start];
+  const pin = el("text", { x: s.x, y: s.y, "text-anchor": "middle", class: "start-pin" }, layer); pin.textContent = "🏠";
+  const lb = el("text", { x: s.x, y: s.y + 18, "text-anchor": "middle", class: "start-label" }, layer); lb.textContent = `출발: ${s.label}`;
+}
+
+function setHorse(p, flip = false) {
+  const h = $("horse");
+  h.setAttribute("x", p.x); h.setAttribute("y", p.y + 6);
+  h.setAttribute("transform", flip ? `scale(-1,1) translate(${-2 * p.x},0)` : "");
+  h.setAttribute("opacity", 1);
+  state.pos = { x: p.x, y: p.y };
+}
+
+/* 출발점 → 도착점 길 (살짝 휘어진 곡선) */
+function legPath(a, b) {
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+  const bend = Math.min(40, len * 0.18);
+  // 섬 가운데(한라산) 쪽으로 휘게
+  const nx = -dy / len, ny = dx / len;
+  const sign = ((HALLA.x - mx) * nx + (HALLA.y - my) * ny) > 0 ? 1 : -1;
+  return `M${a.x},${a.y} Q${mx + nx * bend * sign},${my + ny * bend * sign} ${b.x},${b.y}`;
+}
+
+function drawRoutes() {
+  const layer = $("routes");
+  layer.innerHTML = "";
+  let from = state.pos || START_POS[state.input.start];
+  const todo = state.course.filter(c => c.status === "todo");
+  todo.forEach((c, i) => {
+    const to = OREUM_POS[c.oreum.id];
+    const d = legPath(from, to);
+    el("path", { d, class: "route", id: `route-${i}` }, layer);
+    if (i === 0) {
+      const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - 12 };
+      const drive = i === 0 && from === START_POS[state.input.start] ? TRAVEL[state.input.start][c.oreum.region] : null;
+      const t = el("text", { x: mid.x, y: mid.y, "text-anchor": "middle", class: "route-label" }, layer);
+      t.textContent = drive ? `🚗 차로 약 ${drive}분` : "🏇 이쪽으로!";
+    }
+    from = to;
+  });
+}
+
+/* 오름 모양 바꾸기 */
+function paintOreums() {
+  for (const o of OREUMS) {
+    const g = $(`o-${o.id}`);
+    const j = state.judge[o.id];
+    const inCourse = state.course.find(c => c.oreum.id === o.id);
+    g.classList.toggle("excluded", !!j && !j.ok && !inCourse);
+    g.classList.toggle("rec", !!inCourse && inCourse.status === "todo");
+    g.classList.toggle("visited", state.badges.has(o.id));
+    g.classList.toggle("real", state.real.has(o.id));
+  }
+}
+
+/* =========================================================
+   날씨 효과
+   ========================================================= */
+function setWeatherFx(w) {
+  const fx = $("fx");
+  fx.innerHTML = "";
+  if (w === "비") {
+    for (let i = 0; i < 70; i++) {
+      const d = document.createElement("div");
+      d.className = "drop";
+      d.style.left = Math.random() * 100 + "%";
+      d.style.animationDuration = 0.6 + Math.random() * 0.6 + "s";
+      d.style.animationDelay = -Math.random() * 2 + "s";
+      fx.appendChild(d);
+    }
+  } else if (w === "강풍") {
+    for (let i = 0; i < 9; i++) {
+      const l = document.createElement("div");
+      l.className = "leaf";
+      l.textContent = i % 2 ? "🍃" : "🌬️";
+      l.style.top = 8 + Math.random() * 80 + "%";
+      l.style.animationDuration = 3 + Math.random() * 3 + "s";
+      l.style.animationDelay = -Math.random() * 5 + "s";
+      fx.appendChild(l);
+    }
+  }
+}
+
+/* =========================================================
+   오름 정보 말풍선
+   ========================================================= */
+function showTip(o) {
+  const tip = $("tip");
+  const j = state.judge[o.id];
+  const inCourse = state.course.find(c => c.oreum.id === o.id);
+  let why = "";
+  if (inCourse && inCourse.status === "todo") why = `<div class="why">✨ 할망이 오늘 고른 오름이에요! 빛나는 길을 따라가 보세요.</div>`;
+  else if (inCourse && inCourse.status === "skipped") why = `<div class="why no">↩️ 상황이 바뀌어서 할망이 코스에서 뺐어요.</div>`;
+  else if (j && !j.ok) why = `<div class="why no">${j.why}</div>`;
+  else if (j && j.ok) why = `<div class="why no">🚗 갈 수는 있지만 오늘은 더 가까운 오름을 골랐어요.</div>`;
+  const visited = state.badges.has(o.id) ? `<div style="margin-top:6px">🏅 탐험 배지 받음${state.real.has(o.id) ? " · ⭐ 진짜 방문" : ""}</div>` : "";
+  tip.innerHTML = `<button class="x" type="button" aria-label="닫기">✕</button>
+    <b class="name">${o.emoji} ${o.name}</b><div class="muted">${o.region} · 아이 왕복 약 ${o.minutes}분</div>
+    <div style="margin-top:4px">${o.feature}</div><div style="margin-top:4px">📜 ${o.mythTitle}</div>${why}${visited}`;
+  tip.querySelector(".x").onclick = hideTip;
+
+  // 지도 좌표 → 화면 좌표
+  const svg = $("map"), wrap = $("mapWrap").getBoundingClientRect();
+  const pt = svg.createSVGPoint(); const p = OREUM_POS[o.id]; pt.x = p.x; pt.y = p.y;
+  const sp = pt.matrixTransform(svg.getScreenCTM());
+  let left = sp.x - wrap.left + 20, top = sp.y - wrap.top - 40;
+  if (left + 260 > wrap.width) left = sp.x - wrap.left - 270;
+  top = Math.max(8, Math.min(top, wrap.height - 200));
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+  tip.style.display = "block";
+}
+function hideTip() { $("tip").style.display = "none"; }
+
+/* =========================================================
+   할망 말 · 패널
+   ========================================================= */
+let talkTimer;
+const say = (html) => {
+  $("say").innerHTML = html;
+  const face = document.querySelector(".halmang-float .face");
+  face.classList.remove("talk"); void face.offsetWidth; face.classList.add("talk");
+  clearTimeout(talkTimer); talkTimer = setTimeout(() => face.classList.remove("talk"), 1600);
+};
+
+/* 직접 그린 설문대할망: 갈옷, 하얀 머릿수건, 웃는 눈 */
+const HALMANG = `<svg viewBox="0 0 100 100" aria-hidden="true">
+  <path d="M10 104 Q14 74 50 71 Q86 74 90 104 Z" fill="#b86b3c"/>
+  <path d="M10 104 Q14 74 50 71 Q86 74 90 104" fill="none" stroke="#8a4a24" stroke-width="1.5"/>
+  <path d="M41 73 L50 86 L59 73 Z" fill="#f3e3c8"/>
+  <path d="M30 92 q6 -4 12 0 M58 92 q6 -4 12 0" stroke="#8a4a24" stroke-width="1.2" fill="none" opacity=".6"/>
+  <ellipse cx="50" cy="47" rx="27" ry="27" fill="#cfcac2"/>
+  <ellipse cx="50" cy="53" rx="21.5" ry="22.5" fill="#f5d0ac"/>
+  <path d="M28 44 Q30 52 29.5 59 M72 44 Q70 52 70.5 59" stroke="#b8b1a6" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="M23 45 Q24 17 50 15 Q76 17 77 45 Q67 34 50 34 Q33 34 23 45 Z" fill="#f6f1e4" stroke="#cfc4ad" stroke-width="1.3"/>
+  <path d="M30 31 Q50 24 70 31" stroke="#d9cfb8" stroke-width="1.2" fill="none"/>
+  <ellipse cx="79" cy="40" rx="6.5" ry="4.5" fill="#f6f1e4" stroke="#cfc4ad" stroke-width="1.2"/>
+  <path d="M82 43 Q88 50 85 56 M79 44 Q82 52 78 57" stroke="#cfc4ad" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M43 40 Q50 38 57 40" stroke="#dcae8c" stroke-width="1.2" fill="none"/>
+  <path d="M37 51 Q41.5 46.5 46 51 M54 51 Q58.5 46.5 63 51" stroke="#5b4a36" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  <path d="M33 51 l-3 -1.5 M33 53 l-3 1 M67 51 l3 -1.5 M67 53 l3 1" stroke="#c9967a" stroke-width="1" stroke-linecap="round"/>
+  <circle cx="36" cy="59" r="5" fill="#f2998a" opacity=".55"/><circle cx="64" cy="59" r="5" fill="#f2998a" opacity=".55"/>
+  <path d="M50 52 Q47.5 57.5 51 58.5" stroke="#c99a7c" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <path d="M42 63.5 Q50 70.5 58 63.5" stroke="#8a4b3a" stroke-width="2.4" stroke-linecap="round" fill="#c96a5a" fill-opacity=".35"/>
+</svg>`;
+function showPanel(id) {
+  ["p-setup", "p-agent", "p-journey"].forEach(p => $(p).classList.toggle("hidden", p !== id));
+}
+function addLog(kind, html) {
+  const labels = { tool: "🔎 찾기 · 도구 꺼내기", think: "🧠 고민하기", make: "✨ 준비하기" };
+  const d = document.createElement("div");
+  d.className = `log-item ${kind}`;
+  d.innerHTML = `<span class="kind">${labels[kind]}</span>${html}`;
+  $("log").appendChild(d);
+  d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function renderBadges() {
+  $("badgeCount").textContent = `🏅 ${state.badges.size} / ${OREUMS.length}`;
+  $("realCount").textContent = `⭐ 진짜 방문 ${state.real.size}`;
+}
+
+/* =========================================================
+   할망 에이전트: 찾기 → 고민하기 → 준비하기
+   ========================================================= */
+async function runAgent() {
+  const input = state.input;
+  hideTip();
+  showPanel("p-agent");
+  $("log").innerHTML = "";
+  $("goBtn").classList.add("hidden");
+  state.course = []; state.judge = {}; state.pos = null;
+  $("routes").innerHTML = "";
+  $("horse").setAttribute("opacity", 0);
+  drawStart();
+  paintOreums();
+  say("어디 보자… 할망이 하늘부터 살펴보마.");
+
+  // 🔎 날씨
+  const w = WEATHER[input.weather];
+  await sleep(700);
+  addLog("tool", `<code>get_weather("${input.day}", "${input.start}")</code><br>→ ${w.icon} ${w.text} · 강수확률 ${w.rain}%`);
+  setWeatherFx(input.weather);
+  if (input.weather === "비") say("아이고, 오후에 비가 온다는구나. 짧게 다녀와야겠다.");
+  if (input.weather === "강풍") say("바람이 하영 부는구나. 탁 트인 오름은 위험하겠다.");
+  await sleep(1000);
+
+  // 🔎 오름 찾기 → 지도에서 안 되는 오름은 흐려짐
+  const { picks, reasons, max } = planCourse(input);
+  for (const o of OREUMS) state.judge[o.id] = judgeOreum(o, input, max);
+  const okCount = OREUMS.filter(o => state.judge[o.id].ok).length;
+  addLog("tool", `<code>search_oreum(max_minutes=${max}, age=${input.age})</code><br>→ 오름 ${OREUMS.length}곳 중 갈 수 있는 곳 ${okCount}곳 (지도에서 흐린 곳은 오늘 어려워요)`);
+  paintOreums();
+  say(`우리 손지 다리로 갈 만한 오름은 <b>${okCount}곳</b>이로구나. 흐린 오름은 오늘은 쉬자.`);
+  await sleep(1100);
+
+  // 🧠 고민하기
+  for (const r of reasons) { addLog("think", r); await sleep(700); }
+
+  // 🔎 이야기 찾기
+  for (const o of picks) {
+    addLog("tool", `<code>get_myth("${o.name}")</code><br>→ 「${o.mythTitle}」`);
+    await sleep(600);
+  }
+
+  // ✨ 준비하기 → 길이 빛남
+  const qCount = input.age <= 8 ? 3 : 4;
+  addLog("make", `${input.age <= 8 ? "쉬운 버전" : "자세한 버전"} 동화 ${picks.length}편, 정상 미션 ${picks.length * 3}개, OX 퀴즈 ${picks.length * qCount}개를 준비했어요.`);
+  state.course = picks.map(o => ({ oreum: o, status: "todo" }));
+  state.reasons = reasons;
+  paintOreums();
+  drawRoutes();
+  const s = START_POS[input.start];
+  setHorse({ x: s.x - 30, y: s.y });  // 출발 표시 옆에서 기다려요
+  state.pos = null;                   // 첫 길은 출발 표시(🏠)에서 시작
+  fitTo([s, ...picks.map(o => OREUM_POS[o.id])]);   // 길 전체가 보이게 맞춰요
+  say(`다 됐다게! 할망이 <b>빛나는 길</b>을 깔아 놨다. ${picks.map(o => o.name).join(" → ")}까지 제주마 타고 가 보자꾸나!`);
+  $("goBtn").classList.remove("hidden");
+}
+
+/* =========================================================
+   이동: 말이 빛나는 길을 따라 달려요
+   ========================================================= */
+function rideAlong(pathEl) {
+  return new Promise(resolve => {
+    const len = pathEl.getTotalLength();
+    const dur = Math.min(3200, Math.max(1400, len * 6));
+    const t0 = performance.now();
+    let last = pathEl.getPointAtLength(0);
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const p = pathEl.getPointAtLength(len * e);
+      setHorse(p, p.x > last.x + 0.01); // 오른쪽으로 갈 땐 말이 오른쪽을 보도록
+      puff(p);
+      if (state.follow) {   // 지도가 말을 따라 움직여요
+        cancelAnimationFrame(viewAnim);
+        view.x += (p.x - view.w / 2 - view.x) * 0.12;
+        view.y += (p.y - view.h / 2 - view.y) * 0.12;
+        clampView(); applyView();
+      }
+      last = p;
+      if (k < 1) requestAnimationFrame(step); else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+async function goNext() {
+  if (state.moving) return;
+  const next = state.course.find(c => c.status === "todo");
+  if (!next) return;
+  state.moving = true;
+  showPanel("p-journey");
+  renderJourney();
+  hideTip();
+  say(`이랴! <b>${next.oreum.name}</b>(으)로 출발이여!`);
+  const path = $("route-0");
+  if (state.follow) {   // 말 가까이로 확대한 뒤 출발
+    animateView(centerOn(path.getPointAtLength(0), Math.min(view.w, 460)), 600);
+    await sleep(650);
+  }
+  await rideAlong(path);
+  path.classList.add("done");
+  state.moving = false;
+  sparkle(OREUM_POS[next.oreum.id]);
+  await sleep(700);
+  say(`<b>${next.oreum.name}</b>에 도착했구나! 꼭대기에서 할망 이야기 들어 보라.`);
+  openStory(next.oreum);
+}
+
+/* 다시 고민하기: 힘들어요 / 비가 와요 */
+function replan(event) {
+  if (state.moving) return;
+  const remaining = state.course.filter(c => c.status === "todo");
+  if (!remaining.length) { say("벌써 코스를 다 돌았구나! 오늘 탐험은 대성공이여 👏"); return; }
+  const done = state.course.filter(c => c.status === "done").map(c => c.oreum.id);
+  const newInput = { ...state.input };
+  let reason, max;
+  if (event === "tired") {
+    reason = "😮‍💨 대원이 힘들다고 해서 <b>남은 코스를 다시 살펴봤어요.</b> 30분 안에 다녀올 수 있는 곳만 남겼어요.";
+    max = 30;
+  } else {
+    newInput.weather = "비"; state.input.weather = "비";
+    reason = "🌧️ 비가 와서 <b>미끄러운 길과 긴 코스는 뺐어요.</b>";
+    max = maxWalkMinutes(newInput);
+    setWeatherFx("비");
+  }
+  const region = remaining[0].oreum.region;
+  const skipped = state.course.filter(c => c.status === "skipped").map(c => c.oreum.id);
+  const candidates = OREUMS
+    .filter(o => !done.includes(o.id) && !skipped.includes(o.id) && o.region === region)
+    .filter(o => o.minAge <= newInput.age && o.minutes <= max)
+    .sort((a, b) => a.minutes - b.minutes);
+  const pick = candidates[0];
+  remaining.forEach(r => r.status = "skipped");
+  if (pick) {
+    const existing = remaining.find(r => r.oreum.id === pick.id);
+    if (existing) existing.status = "todo"; else state.course.push({ oreum: pick, status: "todo" });
+    state.reasons = [reason, existing
+      ? `<b>${pick.name}</b>(왕복 ${pick.minutes}분)은 짧으니 여기만 들르자꾸나.`
+      : `대신 가까운 <b>${pick.name}</b>(왕복 ${pick.minutes}분)에 다녀오자꾸나.`];
+    say(`길을 바꿨다게. <b>${pick.name}</b>(으)로 가자꾸나.`);
+  } else {
+    state.reasons = [reason, "오늘은 여기까지 하자꾸나. 오름은 도망 안 간다."];
+    say("아이고, 오늘은 여기까지 하자. 오름은 도망 안 가니 다음에 또 오라.");
+  }
+  drawRoutes(); paintOreums(); renderJourney();
+}
+
+function renderJourney() {
+  const todo = state.course.some(c => c.status === "todo");
+  const doneAny = state.course.some(c => c.status === "done");
+  $("jTitle").textContent = todo ? "🏇 탐험 중" : "🎉 오늘의 탐험 끝!";
+  const firstTodo = state.course.find(c => c.status === "todo");
+  $("stops").innerHTML = state.course.map(c => {
+    const o = c.oreum;
+    const cls = c.status === "done" ? "done" : c.status === "skipped" ? "skipped" : c === firstTodo ? "now" : "";
+    const tag = c.status === "done" ? "🏅 완료" : c.status === "skipped" ? "코스에서 뺌" : c === firstTodo ? "▶ 다음 목적지" : "대기";
+    return `<div class="stop ${cls}"><span class="em">${o.emoji}</span><div><div class="nm">${o.name}</div><div class="mt">왕복 약 ${o.minutes}분 · ${tag}</div></div></div>`;
+  }).join("");
+  $("reasons").innerHTML = `<ul>${state.reasons.map(r => `<li>${r}</li>`).join("")}</ul>`;
+  $("nextBtn").classList.toggle("hidden", !todo || state.moving);
+  $("nextBtn").textContent = doneAny ? "🏇 다음 오름으로!" : "🏇 출발!";
+  $("homeBtn").classList.toggle("hidden", todo);
+  $("eventRow").classList.toggle("hidden", !todo);
+}
+
+async function goHome() {
+  const layer = $("routes");
+  layer.innerHTML = "";
+  const home = START_POS[state.input.start];
+  const path = el("path", { d: legPath(state.pos, home), class: "route", id: "route-home" }, layer);
+  say("수고했다, 우리 손지. 이제 집에 가서 푹 쉬자꾸나.");
+  await rideAlong(path);
+  path.classList.add("done");
+  say(`오늘 모은 배지: ${[...state.badges].map(id => OREUMS.find(o => o.id === id).emoji).join(" ") || "없음"} · 다음엔 어느 오름에 갈까? <b>새 탐험</b>을 눌러 보라.`);
+  $("homeBtn").classList.add("hidden");
+}
+
+/* =========================================================
+   이야기 → 퀴즈 → 배지 (창)
+   ========================================================= */
+const modal = $("modal");
+const openModal = (html) => { modal.innerHTML = html; $("modalBg").classList.add("show"); modal.scrollTop = 0; };
+const closeModal = () => $("modalBg").classList.remove("show");
+
+function openStory(o) {
+  state.current = o;
+  const level = state.input.age <= 8 ? "young" : "old";
+  openModal(`
+    <div class="m-head"><span class="big">${o.emoji}</span><div><h2>${o.name}</h2>
+      <span class="tag">${state.input.age}살 맞춤 · ${level === "young" ? "쉬운 말" : "자세한 이야기"}</span></div></div>
+    <div class="story-text">👵 ${o.story[level]}</div>
+    <div class="missions"><b>🗺️ 정상에서 찾아보기</b><ul>${o.missions.map(m => `<li>${m}</li>`).join("")}</ul></div>
+    <p class="muted">📚 ${o.source}</p>
+    <button class="btn" id="mQuiz" type="button">❓ 퀴즈 풀고 배지 받기</button>`);
+  $("mQuiz").onclick = startQuiz;
+}
+
+const quizList = () => state.input.age <= 8 ? state.current.quiz : [...state.current.quiz, state.current.extraQuiz];
+function startQuiz() { state.quizIdx = 0; state.quizScore = 0; renderQuestion(); }
+function renderQuestion() {
+  const list = quizList(), q = list[state.quizIdx];
+  openModal(`
+    <div class="quiz-progress">${list.map((_, i) => `<span class="${i < state.quizIdx ? "on" : ""}"></span>`).join("")}</div>
+    <p class="muted">${state.current.emoji} ${state.current.name} 퀴즈 ${state.quizIdx + 1} / ${list.length}</p>
+    <div class="question">${q[0]}</div>
+    <div class="ox"><button class="o" id="oBtn" type="button" aria-label="맞아요">O</button><button class="x" id="xBtn" type="button" aria-label="틀려요">X</button></div>
+    <div class="feedback" id="fb"></div>
+    <button class="btn hidden" id="mNext" type="button">다음</button>`);
+  $("oBtn").onclick = () => answer(true);
+  $("xBtn").onclick = () => answer(false);
+}
+function answer(choice) {
+  const list = quizList(), q = list[state.quizIdx];
+  const ok = choice === q[1];
+  if (ok) state.quizScore++;
+  $("fb").className = `feedback ${ok ? "good" : "bad"}`;
+  $("fb").textContent = (ok ? "⭕ " : "❌ ") + q[2];
+  $("oBtn").disabled = $("xBtn").disabled = true;
+  const last = state.quizIdx === list.length - 1;
+  $("mNext").textContent = last ? "결과 보기" : "다음 문제";
+  $("mNext").classList.remove("hidden");
+  $("mNext").onclick = () => { if (last) finishQuiz(); else { state.quizIdx++; renderQuestion(); } };
+}
+function finishQuiz() {
+  const o = state.current, total = quizList().length;
+  const item = state.course.find(c => c.oreum.id === o.id);
+  if (item) item.status = "done";
+  state.badges.add(o.id);
+  wakeOnIsland(o.id);
+  renderBadges(); paintOreums();
+  const msg = state.quizScore === total
+    ? `${total}문제를 다 맞혔구나게! 할망 이야기를 아주 잘 들었구나. 아꼽다, 우리 손지.`
+    : `${state.quizScore}문제를 맞혔구나. 틀려도 괜찮다. 오름은 도망 안 가니 다음에 또 오라.`;
+  openModal(`
+    <div class="badge-big" id="bIcon">${o.emoji}</div>
+    <h2 class="center">${o.name} 탐험 배지 획득!</h2>
+    <div class="m-head" style="align-items:flex-start;margin:10px 0"><div class="face" style="width:56px;height:56px;flex-basis:56px">${HALMANG}</div>
+      <div class="bubble" style="flex:1">${msg}</div></div>
+    <button class="btn secondary" id="mReal" type="button">📍 지금 진짜 ${o.name}에 와 있어요!</button>
+    <p class="note">진짜로 다녀오면 반짝이는 ⭐ 진짜 방문 배지를 받아요. (시연용 버튼 · 실제 서비스는 위치로 확인)</p>
+    <button class="btn" id="mClose" type="button">🗺️ 지도로 돌아가기</button>`);
+  $("mReal").onclick = () => {
+    state.real.add(o.id); renderBadges(); paintOreums();
+    $("bIcon").classList.add("real");
+    $("mReal").disabled = true; $("mReal").textContent = "⭐ 진짜 방문 배지를 받았어요!";
+  };
+  $("mClose").onclick = () => {
+    closeModal();
+    renderJourney();
+    const left = state.course.some(c => c.status === "todo");
+    drawRoutes();
+    say(left ? "잘했다! 다음 오름으로 가는 길도 빛내 놨다게." : "오늘 탐험 끝! 집으로 돌아가자꾸나.");
+  };
+}
+
+/* 할망섬(island.html)과 진행 공유 — 할망섬에 있는 오름만 */
+const ISLAND_REWARDS = {
+  dodubong: { "🐚": 2 }, sarabong: { "🌼": 2 }, geumoreum: { "🪨": 2 },
+  saebyeol: { "🌾": 3 }, seongsan: { "🐚": 2, "🪨": 1 }
+};
+function wakeOnIsland(id) {
+  if (!ISLAND_REWARDS[id]) return;
+  let s;
+  try { s = JSON.parse(localStorage.getItem("halmangIsland")); } catch (e) {}
+  if (!s || !Array.isArray(s.awake)) s = { awake: [], materials: { "🌾": 1, "🪨": 1, "🌼": 1, "🐚": 1, "🍊": 2 }, decor: [], partyShown: false };
+  if (s.awake.includes(id)) return;
+  s.awake.push(id);
+  for (const [k, v] of Object.entries(ISLAND_REWARDS[id])) s.materials[k] = (s.materials[k] || 0) + v;
+  try { localStorage.setItem("halmangIsland", JSON.stringify(s)); } catch (e) {}
+}
+
+/* =========================================================
+   입력 · 버튼 연결
+   ========================================================= */
+document.querySelectorAll(".chips").forEach(group => {
+  group.addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    group.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+    chip.classList.add("on");
+    state.input[group.dataset.group] = chip.dataset.value;
+    if (group.dataset.group === "start") drawStart();
+    if (group.dataset.group === "weather") setWeatherFx(chip.dataset.value);
+    if (group.dataset.group === "time") applyTime(chip.dataset.value);
+    if (group.dataset.group === "season") applySeason(chip.dataset.value);
+  });
+});
+$("age").addEventListener("input", (e) => { state.input.age = Number(e.target.value); $("ageLabel").textContent = e.target.value; });
+$("introBtn").onclick = () => { $("intro").style.display = "none"; };
+$("askBtn").onclick = runAgent;
+$("goBtn").onclick = goNext;
+$("nextBtn").onclick = goNext;
+$("homeBtn").onclick = goHome;
+$("tiredBtn").onclick = () => replan("tired");
+$("rainBtn").onclick = () => replan("rain");
+$("resetBtn").onclick = () => {
+  closeModal(); hideTip();
+  state.course = []; state.judge = {}; state.pos = null; state.reasons = [];
+  $("routes").innerHTML = ""; $("horse").setAttribute("opacity", 0);
+  paintOreums(); drawStart(); setWeatherFx(state.input.weather);
+  showPanel("p-setup");
+  say("새 탐험이여! 오른쪽에서 탐험 준비를 하면 할망이 길을 빛내 주마.");
+  showAll();
+};
+
+/* =========================================================
+   첫 장면: 흙빛 섬 → 지진(핸드폰 흔들기) → 초록 섬 + 한라산
+   ========================================================= */
+const G = { phase: "ready", power: 0, boost: 0, settle: 0, last: 0, lastShake: 0, prev: null, raf: 0, said: 0, phone: false };
+// 한라산에서 사방으로 갈라지는 땅의 금
+const CRACKS = [
+  "487,270 455,252 425,262 390,240 345,252 300,238 255,250",
+  "487,270 520,244 560,252 600,226 650,234 700,214 745,222",
+  "487,270 472,302 500,330 478,362 500,392",
+  "487,270 540,292 592,286 640,312 700,300 750,284 790,290",
+  "487,270 432,296 382,290 332,312 270,302 215,318",
+  "487,270 495,232 470,198 498,160 485,120"
+];
+function buildGenesis() {
+  const svg = $("gsvg");
+  svg.innerHTML = `<defs>
+    <radialGradient id="dirtG" cx="50%" cy="58%" r="62%">
+      <stop offset="0%" stop-color="#7d4f2a"/><stop offset="60%" stop-color="#9e6a3a"/><stop offset="100%" stop-color="#c49560"/>
+    </radialGradient>
+    <radialGradient id="greenG" cx="50%" cy="58%" r="62%">
+      <stop offset="0%" stop-color="#6fae52"/><stop offset="55%" stop-color="#8fc46c"/><stop offset="100%" stop-color="#c3df98"/>
+    </radialGradient>
+    <clipPath id="greenClip"><circle id="greenCircle" cx="${HALLA.x}" cy="${HALLA.y}" r="0"/></clipPath>
+  </defs>`;
+  el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#seaG)" }, svg);
+  el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#waves)" }, svg);
+  const shake = el("g", { id: "gShake" }, svg);
+  const d = smoothClosed(COAST);
+  el("path", { d, fill: "#d8b888", transform: "translate(0,5)", filter: "url(#rough)" }, shake);
+  el("path", { d, fill: "url(#dirtG)", stroke: "#e8d1a6", "stroke-width": 7, filter: "url(#rough)" }, shake);
+  // 흙빛 땅의 돌멩이
+  for (let i = 0; i < 26; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
+    const x = 490 + Math.cos(a) * r * 330, y = 262 + Math.sin(a) * r * 95;
+    el("ellipse", { cx: x, cy: y, rx: 3 + Math.random() * 5, ry: 2 + Math.random() * 3, fill: "#5e3b1f", opacity: .35 }, shake);
+  }
+  // 갈라지는 금 (지진이 셀수록 길어져요)
+  const cracks = el("g", { id: "gCracks", style: "transition: opacity .6s" }, shake);
+  for (const pts of CRACKS) {
+    el("polyline", { points: pts, pathLength: 1, "stroke-dasharray": "1 1", "stroke-dashoffset": 1, fill: "none", stroke: "#ffb04a", "stroke-width": 7, opacity: .45, "stroke-linejoin": "round", "stroke-linecap": "round" }, cracks);
+    el("polyline", { points: pts, pathLength: 1, "stroke-dasharray": "1 1", "stroke-dashoffset": 1, fill: "none", stroke: "#e2541e", "stroke-width": 2.6, "stroke-linejoin": "round", "stroke-linecap": "round" }, cracks);
+  }
+  // 초록 섬 (한라산에서부터 동그랗게 퍼져요)
+  const green = el("g", { "clip-path": "url(#greenClip)" }, shake);
+  el("path", { d, fill: "#f1dfae", transform: "translate(0,5)", filter: "url(#rough)" }, green);
+  el("path", { d, fill: "url(#greenG)", stroke: "#f4e6bd", "stroke-width": 7, filter: "url(#rough)" }, green);
+  el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-opacity": .55, filter: "url(#rough)" }, shake);
+  el("g", { id: "gOreums" }, shake);
+  // 한라산 (땅속에 숨어 있다가 쑥 솟아요)
+  const hw = el("g", { id: "gHalla", style: `transform-origin:${HALLA.x}px ${HALLA.y + 34}px; transform: scale(.3,0); transition: transform 1.8s cubic-bezier(.2,1.45,.4,1)` }, shake);
+  drawHalla(hw);
+  el("g", { id: "gDust", "pointer-events": "none" }, svg);
+  el("text", { id: "gTitle", x: 500, y: 42, "text-anchor": "middle", class: "place-label", "font-size": 34, opacity: 0, style: "transition: opacity 1s" }, svg).textContent = "제주섬이 태어났어요!";
+}
+function gSay(html) {
+  $("gSay").innerHTML = html;
+  const f = document.querySelector(".g-talk .face");
+  f.classList.remove("talk"); void f.offsetWidth; f.classList.add("talk");
+}
+// 흙먼지 한 줌
+function gDust(x, y, big = false) {
+  const g = el("g", {}, $("gDust"));
+  const r = big ? 10 + Math.random() * 10 : 5 + Math.random() * 6;
+  const c = el("circle", { cx: x, cy: y, r, fill: big ? "#e8d1a6" : "#b98a57", opacity: .8 }, g);
+  const dx = (Math.random() - .5) * (big ? 120 : 40), dy = -10 - Math.random() * (big ? 60 : 25);
+  c.animate([{ transform: "translate(0,0) scale(.6)", opacity: .85 }, { transform: `translate(${dx}px,${dy}px) scale(1.6)`, opacity: 0 }], { duration: big ? 1400 : 900, easing: "ease-out" });
+  setTimeout(() => g.remove(), big ? 1400 : 900);
+}
+function gLoop(t) {
+  const dt = G.last ? Math.min(.05, (t - G.last) / 1000) : 0; G.last = t;
+  const sh = $("gShake");
+  if (G.phase === "quake") {
+    // 가만히 있어도 천천히, 흔들면 훨씬 빨리 힘이 모여요
+    G.power = Math.min(100, G.power + dt * (3.5 + G.boost * 1.1));
+    G.boost = Math.max(0, G.boost - dt * 5);
+    const amp = 2.5 + G.power * .05 + G.boost * 1.3;
+    const j = () => (Math.random() - .5) * 2 * amp;
+    sh.setAttribute("transform", `translate(${j()},${j() * .6}) rotate(${j() * .08} 500 250)`);
+    document.querySelector(".g-talk").style.translate = `${j() * .25}px ${j() * .2}px`;
+    $("gBar").style.width = G.power + "%";
+    $("gGaugeText").textContent = `땅의 힘 ${Math.floor(G.power)}%`;
+    const off = Math.max(0, 1 - G.power / 85);
+    $("gCracks").querySelectorAll("polyline").forEach(p => p.setAttribute("stroke-dashoffset", off));
+    if (Math.random() < dt * (3 + G.boost * 2)) {
+      const p = COAST[Math.floor(Math.random() * COAST.length)];
+      gDust(p.x, p.y);
+    }
+    if (G.power > 35 && G.said < 1) { G.said = 1; gSay("우르릉 쾅쾅! <b>더 세게 흔들어라</b>, 손지야! 할망이 땅속 불기운을 끌어올리고 있다게."); }
+    if (G.power > 72 && G.said < 2) { G.said = 2; gSay("옳지옳지, 거의 다 됐다! <b>조금만 더!</b>"); }
+    if (G.power >= 100) gBurst();
+  } else if (G.phase === "rise") {
+    G.settle = Math.max(0, G.settle - dt * 6);
+    const j = () => (Math.random() - .5) * 2 * G.settle;
+    sh.setAttribute("transform", `translate(${j()},${j() * .6})`);
+    document.querySelector(".g-talk").style.translate = "";
+  }
+  G.raf = requestAnimationFrame(gLoop);
+}
+// 핸드폰을 한 번 흔들 때마다
+function gShakeHit(fromPhone) {
+  if (G.phase !== "quake") return;
+  G.power = Math.min(100, G.power + (fromPhone ? 4 : 3));
+  G.boost = Math.min(14, G.boost + 3);
+  if (fromPhone && !G.phone) { G.phone = true; $("gHintText").textContent = "잘한다! 계속 흔들흔들!"; }
+  if (navigator.vibrate) navigator.vibrate(35);
+}
+function gMotion(e) {
+  const a = e.accelerationIncludingGravity || e.acceleration;
+  if (!a || a.x == null) return;
+  const now = performance.now();
+  if (G.prev) {
+    const diff = Math.abs(a.x - G.prev.x) + Math.abs(a.y - G.prev.y) + Math.abs((a.z || 0) - G.prev.z);
+    if (diff > 16 && now - G.lastShake > 140) { G.lastShake = now; gShakeHit(true); }
+  }
+  G.prev = { x: a.x, y: a.y, z: a.z || 0 };
+}
+async function gStart() {
+  // 아이폰은 흔들기 감지를 쓰려면 먼저 허락을 받아야 해요
+  if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+    try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
+  }
+  window.addEventListener("devicemotion", gMotion);
+  try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
+  G.phase = "quake";
+  $("gBtn").style.display = "none";
+  $("gGauge").classList.add("on");
+  $("gHint").classList.add("on");
+  const touch = matchMedia("(pointer: coarse)").matches;
+  $("gHintSub").textContent = touch ? "세게 흔들수록 땅이 빨리 깨어나요" : "컴퓨터에서는 화면을 톡톡 빠르게 눌러요";
+  gSay("어이쿠, <b>땅이 흔들린다!</b> 할망 혼자선 힘들구나. 우리 손지가 핸드폰을 흔들어서 할망을 도와주라!");
+  if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+}
+function gBurst() {
+  G.phase = "rise"; G.settle = 14;
+  window.removeEventListener("devicemotion", gMotion);
+  $("gHint").classList.remove("on");
+  $("gGauge").classList.remove("on");
+  $("gFlash").style.opacity = .9;
+  setTimeout(() => ($("gFlash").style.opacity = 0), 260);
+  if (navigator.vibrate) navigator.vibrate([400, 60, 150]);
+  $("gCracks").style.opacity = 0;
+  // 초록빛이 한라산 자리에서부터 퍼져 나가요
+  const circle = $("greenCircle"), t0 = performance.now();
+  const grow = (t) => {
+    const k = Math.min(1, (t - t0) / 1700), e = 1 - Math.pow(1 - k, 3);
+    circle.setAttribute("r", e * 620);
+    if (k < 1) requestAnimationFrame(grow);
+  };
+  requestAnimationFrame(grow);
+  gSay("우르르르 <b>쾅!</b>");
+  // 한라산이 쑥!
+  setTimeout(() => {
+    $("gHalla").style.transform = "scale(1,1)";
+    for (let i = 0; i < 18; i++) setTimeout(() => gDust(HALLA.x + (Math.random() - .5) * 220, HALLA.y + 30, true), i * 50);
+    G.settle = 10;
+  }, 450);
+  // 할망이 흙을 날라 만든 오름들이 퐁퐁
+  Object.values(OREUM_POS).forEach((p, i) => setTimeout(() => {
+    const m = el("path", { class: "g-pop", d: `M${p.x - 16} ${p.y + 8} Q${p.x - 8} ${p.y - 14} ${p.x} ${p.y - 15} Q${p.x + 8} ${p.y - 14} ${p.x + 16} ${p.y + 8} Z`, fill: "#5f9a45", stroke: INK, "stroke-width": 1, "stroke-opacity": .5 }, $("gOreums"));
+    gDust(p.x, p.y + 6);
+  }, 1500 + i * 160));
+  setTimeout(() => {
+    $("gTitle").setAttribute("opacity", 1);
+    gSay("봐라! <b>한라산이 쑥 솟아올랐구나.</b> 할망이 치마폭에 흙을 담아 날라다 놓으니, 흙빛 땅이 이렇게 초록 섬이 되고 오름들도 퐁퐁 생겨났주.");
+    const b = $("gBtn"); b.textContent = "🏇 이 섬으로 탐험 떠나기"; b.style.display = "block"; b.onclick = gEnd;
+  }, 3000);
+}
+function gEnd() {
+  if (G.phase === "done") return;
+  G.phase = "done";
+  window.removeEventListener("devicemotion", gMotion);
+  $("genesis").classList.add("bye");
+  setTimeout(() => { cancelAnimationFrame(G.raf); $("genesis").remove(); }, 950);
+}
+function setupGenesis() {
+  buildGenesis();
+  $("gBtn").onclick = gStart;
+  $("gSkip").onclick = gEnd;
+  $("gRotateOk").onclick = () => $("genesis").classList.add("portrait-ok");
+  // 컴퓨터나 흔들기가 안 되는 폰은 화면을 톡톡 눌러도 돼요
+  $("genesis").addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) gShakeHit(false); });
+  G.raf = requestAnimationFrame(gLoop);
+}
+
+drawMap();
+setupGenesis();
+drawStart();
+renderBadges();
+setupPanZoom();
+document.querySelectorAll(".face").forEach(f => f.innerHTML = HALMANG);
+// 계절은 오늘 날짜로 먼저 맞춰 둬요
+state.input.season = seasonOfToday();
+document.querySelectorAll('[data-group="season"] .chip').forEach(c => c.classList.toggle("on", c.dataset.value === state.input.season));
+applySeason(state.input.season, false);
+applyTime(state.input.time, false);
+renderFollow();
+</script>
+</body>
+</html>

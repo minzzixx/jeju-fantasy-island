@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>설문대할망 오름 탐험대 — 프로토타입</title>
+<style>
+  :root {
+    --basalt: #2f3437;
+    --oreum: #5c8a4a;
+    --oreum-light: #e6efdc;
+    --canola: #f4c430;
+    --canola-light: #fff6d6;
+    --sea: #2f7fa3;
+    --sea-light: #e1f0f6;
+    --tangerine: #f08a24;
+    --paper: #fffdf7;
+    --line: #e7e1d3;
+    --muted: #6f6a60;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: linear-gradient(180deg, #cfe6ef 0%, #e9f1df 100%);
+    color: var(--basalt);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px;
+  }
+  .app {
+    width: 100%;
+    max-width: 420px;
+    background: var(--paper);
+    border-radius: 28px;
+    box-shadow: 0 12px 40px rgba(40, 60, 40, .18);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 760px;
+  }
+  header.bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    background: var(--oreum);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  header.bar button {
+    background: rgba(255,255,255,.2); color: #fff; border: 0;
+    border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+  .badges-strip { font-size: 18px; letter-spacing: 2px; }
+  main { flex: 1; padding: 22px 20px 26px; display: flex; flex-direction: column; }
+  .screen { display: none; flex-direction: column; flex: 1; animation: fade .35s ease; }
+  .screen.active { display: flex; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  h1 { font-size: 26px; margin: 8px 0 6px; line-height: 1.3; }
+  h2 { font-size: 20px; margin: 4px 0 14px; }
+  p { line-height: 1.65; margin: 0 0 10px; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  .btn {
+    display: block; width: 100%; border: 0; cursor: pointer;
+    padding: 16px; border-radius: 16px; font-size: 17px; font-weight: 700;
+    background: var(--tangerine); color: #fff; margin-top: 10px;
+    box-shadow: 0 4px 0 #c96d14;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #c96d14; }
+  .btn.secondary { background: #fff; color: var(--basalt); border: 2px solid var(--line); box-shadow: none; }
+  .btn.small { padding: 10px; font-size: 14px; }
+  .row { display: flex; gap: 8px; }
+  .row .btn { flex: 1; }
+
+  /* 할망 캐릭터 */
+  .halmang { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 16px; }
+  .halmang-face {
+    flex: 0 0 64px; height: 64px; border-radius: 50%;
+    background: var(--canola-light); border: 3px solid var(--canola);
+    display: grid; place-items: center; font-size: 34px;
+  }
+  .bubble {
+    background: #fff; border: 2px solid var(--line); border-radius: 4px 18px 18px 18px;
+    padding: 12px 14px; font-size: 15px; line-height: 1.6;
+  }
+  .hero-art { margin: 6px -20px 10px; }
+  .hero-art svg { display: block; width: 100%; height: auto; }
+
+  /* 입력 */
+  label.field { display: block; font-weight: 700; margin: 14px 0 8px; font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 2px solid var(--line); background: #fff; border-radius: 999px;
+    padding: 9px 14px; font-size: 14px; cursor: pointer; color: var(--basalt);
+  }
+  .chip.on { border-color: var(--oreum); background: var(--oreum-light); font-weight: 700; }
+  input[type=range] { width: 100%; accent-color: var(--oreum); }
+  .age-value { font-size: 22px; font-weight: 800; color: var(--oreum); }
+  .demo-box {
+    margin-top: 16px; padding: 12px; border-radius: 14px;
+    background: var(--sea-light); border: 1px dashed var(--sea); font-size: 13px;
+  }
+  .demo-box b { color: var(--sea); }
+
+  /* Agent 작업 로그 */
+  .log { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .log-item {
+    border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5;
+    animation: fade .3s ease;
+  }
+  .log-item.tool { background: var(--sea-light); }
+  .log-item.think { background: var(--canola-light); }
+  .log-item.make { background: var(--oreum-light); }
+  .log-item .kind { font-size: 11px; font-weight: 800; letter-spacing: .5px; display: block; margin-bottom: 2px; }
+  .log-item.tool .kind { color: var(--sea); }
+  .log-item.think .kind { color: #a57d00; }
+  .log-item.make .kind { color: var(--oreum); }
+  .log-item code { font-family: Consolas, monospace; font-size: 12.5px; background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 5px; }
+  .dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
+  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+  /* 결과 */
+  .weather-card {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--sea-light); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+  }
+  .weather-card .w-icon { font-size: 34px; }
+  .reasons { background: var(--canola-light); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+  .reasons ul { margin: 6px 0 0; padding-left: 18px; }
+  .reasons li { margin-bottom: 3px; }
+  .course { display: flex; flex-direction: column; gap: 10px; }
+  .oreum-card {
+    display: flex; gap: 12px; align-items: center; text-align: left;
+    background: #fff; border: 2px solid var(--line); border-radius: var(--radius);
+    padding: 12px; cursor: pointer; width: 100%; font: inherit; color: inherit;
+  }
+  .oreum-card:hover { border-color: var(--oreum); }
+  .oreum-card.done { background: var(--oreum-light); border-color: var(--oreum); }
+  .oreum-card.skipped { opacity: .45; text-decoration: line-through; }
+  .step-no {
+    flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--oreum); color: #fff;
+    display: grid; place-items: center; font-weight: 800;
+  }
+  .oreum-card .info { flex: 1; }
+  .oreum-card .name { font-weight: 800; font-size: 16px; }
+  .oreum-card .meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .oreum-card .myth { font-size: 13px; margin-top: 4px; color: var(--sea); font-weight: 700; }
+  .oreum-card .go { font-size: 22px; }
+  .event-box { margin-top: 16px; padding-top: 14px; border-top: 2px dashed var(--line); }
+  .event-box .muted { margin-bottom: 4px; }
+  .notice { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
+
+  /* 이야기 */
+  .story-title { display: flex; align-items: center; gap: 10px; }
+  .story-title .big { font-size: 40px; }
+  .story-text {
+    background: #fff; border: 2px solid var(--line); border-radius: var(--radius);
+    padding: 16px; font-size: 16px; line-height: 1.85; margin: 12px 0;
+  }
+  .story-text { white-space: pre-line; }
+  .missions { background: var(--sea-light); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; font-size: 14px; }
+  .missions ul { margin: 6px 0 0; padding-left: 18px; }
+  .missions li { margin-bottom: 3px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; background: var(--line); color: var(--muted); }
+
+  /* 퀴즈 */
+  .quiz-progress { display: flex; gap: 6px; margin-bottom: 14px; }
+  .quiz-progress span { flex: 1; height: 8px; border-radius: 4px; background: var(--line); }
+  .quiz-progress span.on { background: var(--canola); }
+  .question { font-size: 19px; font-weight: 800; line-height: 1.5; margin: 10px 0 18px; }
+  .ox { display: flex; gap: 12px; }
+  .ox button {
+    flex: 1; font-size: 48px; font-weight: 900; padding: 18px 0; border-radius: 20px;
+    border: 3px solid var(--line); background: #fff; cursor: pointer;
+  }
+  .ox button.o { color: var(--sea); }
+  .ox button.x { color: #d0453a; }
+  .ox button:disabled { cursor: default; opacity: .6; }
+  .feedback { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 15px; display: none; }
+  .feedback.good { display: block; background: var(--oreum-light); }
+  .feedback.bad { display: block; background: #fde5e2; }
+
+  /* 배지 */
+  .badge-big {
+    margin: 20px auto 8px; width: 150px; height: 150px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3b8, var(--canola));
+    border: 6px solid #fff; box-shadow: 0 0 0 4px var(--canola), 0 10px 25px rgba(0,0,0,.15);
+    display: grid; place-items: center; font-size: 64px;
+    animation: pop .6s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes pop { from { transform: scale(.2) rotate(-30deg); } to { transform: scale(1) rotate(0); } }
+  .center { text-align: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <span>🏔️ 설문대할망 오름 탐험대</span>
+    <span class="badges-strip" id="badgeStrip" title="모은 배지"></span>
+    <button id="homeBtn" type="button">처음으로</button>
+  </header>
+
+  <main>
+    <!-- ① 시작 -->
+    <section class="screen active" id="s-start">
+      <div class="hero-art">
+        <svg viewBox="0 0 420 200" aria-hidden="true">
+          <rect width="420" height="200" fill="#dff0f6"/>
+          <circle cx="340" cy="52" r="26" fill="#f4c430"/>
+          <path d="M0 200 L0 150 Q60 95 120 140 Q170 70 240 135 Q300 85 360 130 Q395 115 420 125 L420 200 Z" fill="#7fae63"/>
+          <path d="M0 200 L0 175 Q80 140 160 170 Q240 135 320 168 Q380 150 420 160 L420 200 Z" fill="#5c8a4a"/>
+          <path d="M150 120 Q200 30 260 118" fill="none" stroke="#2f3437" stroke-width="0" />
+        </svg>
+      </div>
+      <div class="halmang">
+        <div class="halmang-face">👵</div>
+        <div class="bubble">안녕하우꽈~ 반갑수다! 나는 제주 땅과 오름을 만든 <b>설문대할망</b>이란다. 오늘 날씨랑 네 몸 상태를 보고, 딱 맞는 오름 탐험길을 할망이 골라 주마.</div>
+      </div>
+      <h1>오름마다 숨은<br>할망 이야기를 찾아 떠나요!</h1>
+      <p class="muted">코스 추천 → 오름 이야기 → 퀴즈 → 탐험 배지</p>
+      <div style="flex:1"></div>
+      <button class="btn" id="startBtn" type="button">탐험 시작하기</button>
+    </section>
+
+    <!-- ② 정보 입력 -->
+    <section class="screen" id="s-input">
+      <h2>탐험 준비를 해 볼까?</h2>
+
+      <label class="field">📅 언제 가나요?</label>
+      <div class="chips" data-group="day">
+        <button class="chip on" data-value="토요일" type="button">이번 토요일</button>
+        <button class="chip" data-value="일요일" type="button">이번 일요일</button>
+        <button class="chip" data-value="오늘" type="button">오늘</button>
+      </div>
+
+      <label class="field">📍 어디서 출발하나요?</label>
+      <div class="chips" data-group="start">
+        <button class="chip on" data-value="제주시" type="button">제주시</button>
+        <button class="chip" data-value="서귀포시" type="button">서귀포시</button>
+        <button class="chip" data-value="동부" type="button">동쪽 (성산·구좌)</button>
+        <button class="chip" data-value="서부" type="button">서쪽 (한림·애월)</button>
+      </div>
+
+      <label class="field">🧒 탐험대원 나이: <span class="age-value" id="ageLabel">9</span>살</label>
+      <input type="range" id="age" min="5" max="13" value="9">
+
+      <label class="field">💪 체력은 어때요?</label>
+      <div class="chips" data-group="stamina">
+        <button class="chip" data-value="낮음" type="button">금방 지쳐요</button>
+        <button class="chip on" data-value="보통" type="button">보통이에요</button>
+        <button class="chip" data-value="높음" type="button">쌩쌩해요</button>
+      </div>
+
+      <div class="demo-box">
+        <b>시연용 날씨 설정</b> · 실제 서비스에서는 기상청 예보 API로 자동 조회해요.
+        <div class="chips" data-group="weather" style="margin-top:8px">
+          <button class="chip on" data-value="맑음" type="button">☀️ 맑음</button>
+          <button class="chip" data-value="비" type="button">🌧️ 오후 비</button>
+          <button class="chip" data-value="강풍" type="button">🌬️ 강풍</button>
+        </div>
+      </div>
+
+      <div style="flex:1"></div>
+      <button class="btn" id="askBtn" type="button">할망, 코스 짜 주세요!</button>
+    </section>
+
+    <!-- ③ Agent 작업 중 -->
+    <section class="screen" id="s-working">
+      <div class="halmang">
+        <div class="halmang-face">👵</div>
+        <div class="bubble" id="workingBubble"><span class="dots">어디 보자, 할망이 살펴보는 중이란다</span></div>
+      </div>
+      <div class="log" id="log"></div>
+      <div style="flex:1"></div>
+      <button class="btn" id="toResultBtn" type="button" style="display:none">탐험 코스 보기</button>
+    </section>
+
+    <!-- ④ 코스 결과 -->
+    <section class="screen" id="s-result">
+      <h2 id="resultTitle">오늘의 탐험 코스</h2>
+      <div class="weather-card" id="weatherCard"></div>
+      <div class="reasons" id="reasons"></div>
+      <div class="course" id="course"></div>
+
+      <div class="event-box">
+        <p class="muted">탐험 중에 상황이 바뀌었나요? 할망이 다시 판단해 줄게요.</p>
+        <div class="row">
+          <button class="btn secondary small" id="tiredBtn" type="button">😮‍💨 힘들어요</button>
+          <button class="btn secondary small" id="rainBtn" type="button">🌧️ 비가 와요</button>
+        </div>
+      </div>
+      <p class="notice">※ 프로토타입용 예시 데이터예요. 소요 시간은 아이 걸음 기준 대략값이고, 실제 서비스에서는 공공데이터와 출처가 있는 신화 자료로 바꿀 예정이에요. 휴식년제(출입 통제) 오름은 추천에서 빼요.</p>
+    </section>
+
+    <!-- ⑤ 오름 이야기 -->
+    <section class="screen" id="s-story">
+      <div class="story-title">
+        <span class="big" id="storyEmoji"></span>
+        <div>
+          <h2 id="storyName" style="margin:0"></h2>
+          <span class="tag" id="storyTag"></span>
+        </div>
+      </div>
+      <div class="story-text" id="storyText"></div>
+      <div class="missions" id="storyMissions"></div>
+      <p class="muted" id="storySource"></p>
+      <div style="flex:1"></div>
+      <button class="btn" id="quizStartBtn" type="button">퀴즈 풀고 배지 받기</button>
+      <button class="btn secondary" id="backCourseBtn" type="button">코스로 돌아가기</button>
+    </section>
+
+    <!-- ⑥ 퀴즈 -->
+    <section class="screen" id="s-quiz">
+      <div class="quiz-progress" id="quizProgress"><span></span><span></span><span></span></div>
+      <p class="muted" id="quizCount"></p>
+      <div class="question" id="question"></div>
+      <div class="ox">
+        <button class="o" id="oBtn" type="button" aria-label="맞아요">O</button>
+        <button class="x" id="xBtn" type="button" aria-label="틀려요">X</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <div style="flex:1"></div>
+      <button class="btn" id="nextQBtn" type="button" style="display:none">다음</button>
+    </section>
+
+    <!-- ⑥-2 배지 -->
+    <section class="screen" id="s-badge">
+      <div class="badge-big" id="badgeIcon"></div>
+      <h2 class="center" id="badgeTitle"></h2>
+      <div class="halmang">
+        <div class="halmang-face">👵</div>
+        <div class="bubble" id="badgeMsg"></div>
+      </div>
+      <div style="flex:1"></div>
+      <button class="btn" id="badgeNextBtn" type="button">다음 오름으로</button>
+      <a class="btn secondary" href="island.html" style="text-align:center;text-decoration:none">🏝️ 환상의 섬에서 깨어난 오름 보기</a>
+    </section>
+  </main>
+</div>
+
+<script src="oreum-data.js"></script>
+<script>
+/* 오름 자료(OREUMS·TRAVEL·WEATHER)와 할망의 판단 규칙(maxWalkMinutes·planCourse)은 oreum-data.js에 있어요 */
+
+/* ========== 상태 ========== */
+const state = {
+  input: { day: "토요일", start: "제주시", age: 9, stamina: "보통", weather: "맑음" },
+  course: [],       // [{oreum, status: 'todo'|'done'|'skipped'}]
+  reasons: [],
+  badges: [],
+  current: null,    // 현재 보고 있는 오름
+  quizIdx: 0, quizScore: 0
+};
+
+const $ = (id) => document.getElementById(id);
+const show = (id) => {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo({ top: 0 });
+};
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+/* ========== 입력 화면 ========== */
+document.querySelectorAll(".chips").forEach(group => {
+  group.addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    group.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+    chip.classList.add("on");
+    state.input[group.dataset.group] = chip.dataset.value;
+  });
+});
+$("age").addEventListener("input", (e) => {
+  state.input.age = Number(e.target.value);
+  $("ageLabel").textContent = e.target.value;
+});
+
+/* ========== ③ Agent 작업 중 화면 ========== */
+function addLog(kind, html) {
+  const labels = { tool: "🔎 찾기 · 도구 꺼내기", think: "🧠 고민하기", make: "✨ 준비하기" };
+  const div = document.createElement("div");
+  div.className = `log-item ${kind}`;
+  div.innerHTML = `<span class="kind">${labels[kind]}</span>${html}`;
+  $("log").appendChild(div);
+}
+
+async function runAgent() {
+  const input = state.input;
+  $("log").innerHTML = "";
+  $("toResultBtn").style.display = "none";
+  $("workingBubble").innerHTML = '<span class="dots">어디 보자, 할망이 살펴보는 중이란다</span>';
+  show("s-working");
+
+  const w = WEATHER[input.weather];
+  await sleep(700);
+  addLog("tool", `<code>get_weather("${input.day}", "${input.start}")</code><br>→ ${w.icon} ${w.text} · 강수확률 ${w.rain}%`);
+  await sleep(900);
+
+  const { picks, reasons, max } = planCourse(input);
+  addLog("tool", `<code>search_oreum(max_minutes=${max}, age=${input.age})</code><br>→ 오름 ${OREUMS.length}곳 중 시간 안에 드는 후보 ${OREUMS.filter(o => o.minAge <= input.age && o.minutes <= max && !(input.weather === "강풍" && o.windy)).length}곳`);
+  await sleep(900);
+
+  for (const r of reasons) { addLog("think", r); await sleep(650); }
+
+  for (const o of picks) {
+    addLog("tool", `<code>get_myth("${o.name}")</code><br>→ 「${o.mythTitle}」`);
+    await sleep(600);
+  }
+  const qCount = input.age <= 8 ? 3 : 4;
+  addLog("make", `${input.age <= 8 ? "쉬운 버전(8살 이하)" : "자세한 버전(9살 이상)"} 동화 ${picks.length}편, 정상 미션 ${picks.length * 3}개, OX 퀴즈 ${picks.length * qCount}개를 준비했어요.`);
+  await sleep(500);
+
+  state.course = picks.map(o => ({ oreum: o, status: "todo" }));
+  state.reasons = reasons;
+  $("workingBubble").textContent = "다 됐다! 할망이 고른 탐험길을 보여 주마.";
+  $("toResultBtn").style.display = "block";
+}
+
+/* ========== ④ 결과 화면 ========== */
+function renderResult(title) {
+  const w = WEATHER[state.input.weather];
+  $("resultTitle").textContent = title || `${state.input.day} 탐험 코스`;
+  $("weatherCard").innerHTML = `<span class="w-icon">${w.icon}</span><div><b>${state.input.day} 날씨</b><br><span class="muted">${w.text}</span></div>`;
+  $("reasons").innerHTML = `<b>👵 할망이 이렇게 판단했어요</b><ul>${state.reasons.map(r => `<li>${r}</li>`).join("")}</ul>`;
+
+  const course = $("course");
+  course.innerHTML = "";
+  state.course.forEach((item, i) => {
+    const o = item.oreum;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `oreum-card ${item.status === "done" ? "done" : ""} ${item.status === "skipped" ? "skipped" : ""}`;
+    btn.innerHTML = `
+      <div class="step-no">${item.status === "done" ? "✓" : i + 1}</div>
+      <div class="info">
+        <div class="name">${o.emoji} ${o.name}</div>
+        <div class="meta">왕복 약 ${o.minutes}분 · ${o.region} · ${o.feature}</div>
+        <div class="myth">📜 ${o.mythTitle}</div>
+      </div>
+      <div class="go">${item.status === "skipped" ? "" : "›"}</div>`;
+    if (item.status !== "skipped") btn.addEventListener("click", () => openStory(o));
+    course.appendChild(btn);
+  });
+  renderBadges();
+  show("s-result");
+}
+
+/* 다시 판단: 남은 코스 재설계 */
+function replan(event) {
+  const done = state.course.filter(c => c.status === "done").map(c => c.oreum.id);
+  const remaining = state.course.filter(c => c.status === "todo");
+  if (remaining.length === 0) {
+    alert("벌써 코스를 다 돌았구나! 오늘 탐험은 대성공이란다 👏");
+    return;
+  }
+
+  const newInput = { ...state.input };
+  let reason, max;
+  if (event === "tired") {
+    reason = "😮‍💨 대원이 힘들다고 해서 <b>남은 코스를 다시 살펴봤어요.</b> 30분 안에 다녀올 수 있는 곳만 남겼어요.";
+    max = 30;
+  } else {
+    newInput.weather = "비";
+    state.input.weather = "비";
+    reason = "🌧️ 비가 와서 <b>미끄러운 길과 긴 코스는 뺐어요.</b>";
+    max = maxWalkMinutes(newInput);
+  }
+
+  const region = remaining[0].oreum.region;
+  const skippedIds = state.course.filter(c => c.status === "skipped").map(c => c.oreum.id);
+  const candidates = OREUMS
+    .filter(o => !done.includes(o.id) && !skippedIds.includes(o.id))
+    .filter(o => o.region === region) // 지친 아이를 멀리 데려가지 않도록 같은 지역 안에서만
+    .filter(o => o.minAge <= newInput.age && o.minutes <= Math.max(max, 20))
+    .sort((a, b) => a.minutes - b.minutes);
+
+  const replacement = candidates[0];
+  remaining.forEach(r => r.status = "skipped");
+  if (replacement) {
+    const existing = remaining.find(r => r.oreum.id === replacement.id);
+    if (existing) existing.status = "todo";
+    else state.course.push({ oreum: replacement, status: "todo" });
+    state.reasons = [reason, existing
+      ? `<b>${replacement.name}</b>(왕복 ${replacement.minutes}분)은 짧으니 여기만 들르자꾸나.`
+      : done.length
+        ? `대신 왕복 ${replacement.minutes}분인 <b>${replacement.name}</b> 하나만 더 들르자꾸나.`
+        : `대신 가까운 <b>${replacement.name}</b>(왕복 ${replacement.minutes}분)에 다녀오자꾸나.`];
+  } else {
+    state.reasons = [reason, "오늘은 여기까지 하자꾸나. 오름은 도망 안 간다. 쉬면서 모은 배지를 구경하자꾸나."];
+  }
+  renderResult("할망이 코스를 다시 짰어요");
+}
+
+/* ========== ⑤ 이야기 ========== */
+function openStory(o) {
+  state.current = o;
+  const level = state.input.age <= 8 ? "young" : "old";
+  $("storyEmoji").textContent = o.emoji;
+  $("storyName").textContent = o.name;
+  $("storyTag").textContent = level === "young" ? `${state.input.age}살 맞춤 · 쉬운 말` : `${state.input.age}살 맞춤 · 고학년`;
+  $("storyText").textContent = "👵 " + o.story[level];
+  $("storyMissions").innerHTML = `<b>🗺️ 정상에서 찾아보기</b><ul>${o.missions.map(m => `<li>${m}</li>`).join("")}</ul>`;
+  $("storySource").textContent = `📚 ${o.source}`;
+  show("s-story");
+}
+
+/* ========== ⑥ 퀴즈 ========== */
+/* 8살 이하는 3문제, 9살 이상은 추가 문제까지 4문제 */
+function quizList() {
+  const o = state.current;
+  return state.input.age <= 8 ? o.quiz : [...o.quiz, o.extraQuiz];
+}
+function startQuiz() {
+  state.quizIdx = 0;
+  state.quizScore = 0;
+  $("quizProgress").innerHTML = quizList().map(() => "<span></span>").join("");
+  renderQuestion();
+  show("s-quiz");
+}
+function renderQuestion() {
+  const q = quizList()[state.quizIdx];
+  $("quizCount").textContent = `${state.current.name} 퀴즈 ${state.quizIdx + 1} / ${quizList().length}`;
+  $("question").textContent = q[0];
+  document.querySelectorAll("#quizProgress span").forEach((s, i) => s.classList.toggle("on", i < state.quizIdx));
+  $("feedback").className = "feedback";
+  $("oBtn").disabled = $("xBtn").disabled = false;
+  $("nextQBtn").style.display = "none";
+}
+function answer(choice) {
+  const q = quizList()[state.quizIdx];
+  const correct = choice === q[1];
+  if (correct) state.quizScore++;
+  $("feedback").className = `feedback ${correct ? "good" : "bad"}`;
+  $("feedback").textContent = (correct ? "⭕ " : "❌ ") + q[2];
+  $("oBtn").disabled = $("xBtn").disabled = true;
+  const last = quizList().length - 1;
+  $("nextQBtn").textContent = state.quizIdx < last ? "다음 문제" : "결과 보기";
+  $("nextQBtn").style.display = "block";
+}
+function nextQuestion() {
+  if (state.quizIdx < quizList().length - 1) { state.quizIdx++; renderQuestion(); return; }
+  finishQuiz();
+}
+
+/* ========== 배지 ========== */
+function finishQuiz() {
+  const o = state.current;
+  const item = state.course.find(c => c.oreum.id === o.id);
+  if (item) item.status = "done";
+  if (!state.badges.includes(o.emoji)) state.badges.push(o.emoji);
+  wakeOnIsland(o.id);
+
+  $("badgeIcon").textContent = o.emoji;
+  $("badgeTitle").textContent = `${o.name} 탐험 배지 획득!`;
+  const total = quizList().length;
+  const msg = state.quizScore === total
+    ? `${total}문제를 다 맞혔구나게! 할망 이야기를 아주 잘 들었구나. 아꼽다, 우리 손지.`
+    : `${state.quizScore}문제를 맞혔구나. 틀려도 괜찮다. 오름은 도망 안 가니 다음에 또 오라.`;
+  $("badgeMsg").textContent = msg;
+  const left = state.course.some(c => c.status === "todo");
+  $("badgeNextBtn").textContent = left ? "다음 오름으로" : "탐험 마치기";
+  renderBadges();
+  show("s-badge");
+}
+/* 환상의 섬(island.html)과 진행 공유: 퀴즈를 마친 오름을 섬에서 깨움 */
+const ISLAND_REWARDS = {
+  dodubong: { "🐚": 2 }, sarabong: { "🌼": 2 }, geumoreum: { "🪨": 2 },
+  saebyeol: { "🌾": 3 }, akkeun: { "🌾": 2 }, seongsan: { "🐚": 2, "🪨": 1 }
+};
+function wakeOnIsland(id) {
+  if (!ISLAND_REWARDS[id]) return; // 환상의 섬에 아직 없는 오름 (따라비오름·고근산·군산오름)
+  let s;
+  try { s = JSON.parse(localStorage.getItem("halmangIsland")); } catch (e) {}
+  if (!s || !Array.isArray(s.awake)) s = { awake: [], materials: { "🌾": 1, "🪨": 1, "🌼": 1, "🐚": 1, "🍊": 2 }, decor: [], partyShown: false };
+  if (s.awake.includes(id)) return;
+  s.awake.push(id);
+  for (const [k, v] of Object.entries(ISLAND_REWARDS[id] || {})) s.materials[k] = (s.materials[k] || 0) + v;
+  try { localStorage.setItem("halmangIsland", JSON.stringify(s)); } catch (e) {}
+}
+
+function renderBadges() { $("badgeStrip").textContent = state.badges.join(""); }
+
+/* ========== 이벤트 연결 ========== */
+$("startBtn").addEventListener("click", () => show("s-input"));
+$("askBtn").addEventListener("click", runAgent);
+$("toResultBtn").addEventListener("click", () => renderResult());
+$("tiredBtn").addEventListener("click", () => replan("tired"));
+$("rainBtn").addEventListener("click", () => replan("rain"));
+$("quizStartBtn").addEventListener("click", startQuiz);
+$("backCourseBtn").addEventListener("click", () => renderResult());
+$("oBtn").addEventListener("click", () => answer(true));
+$("xBtn").addEventListener("click", () => answer(false));
+$("nextQBtn").addEventListener("click", nextQuestion);
+$("badgeNextBtn").addEventListener("click", () => {
+  const next = state.course.find(c => c.status === "todo");
+  if (next) renderResult(); else {
+    state.reasons = [`오늘 모은 배지: ${state.badges.join(" ")} — 수고했다, 탐험대원!`];
+    renderResult("오늘의 탐험 완료 🎉");
+  }
+});
+$("homeBtn").addEventListener("click", () => show("s-start"));
+</script>
+</body>
+</html>

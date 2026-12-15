@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>환상의 섬 — 메인 화면 프로토타입</title>
+<style>
+  :root {
+    --basalt: #2f3437;
+    --oreum: #7fae63;
+    --oreum-dark: #5c8a4a;
+    --canola: #f4c430;
+    --canola-light: #fff6d6;
+    --tangerine: #f08a24;
+    --sea: #2f7fa3;
+    --sea-light: #e1f0f6;
+    --paper: #fffdf7;
+    --line: #e7e1d3;
+    --muted: #6f6a60;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: linear-gradient(180deg, #cfe6ef 0%, #e9f1df 100%);
+    color: var(--basalt);
+    min-height: 100vh;
+    display: flex; justify-content: center;
+    padding: 24px 12px;
+  }
+  .app {
+    position: relative;
+    width: 100%; max-width: 420px; min-height: 780px;
+    background: #9fd3e3;
+    border-radius: 28px; overflow: hidden;
+    box-shadow: 0 12px 40px rgba(40, 60, 40, .18);
+    display: flex; flex-direction: column;
+  }
+
+  /* 상단 */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px 8px;
+  }
+  .island-name {
+    background: var(--paper); border-radius: 999px; padding: 7px 14px;
+    font-weight: 800; font-size: 15px; box-shadow: 0 3px 0 rgba(0,0,0,.08);
+  }
+  .progress-pill {
+    background: var(--paper); border-radius: 999px; padding: 7px 12px;
+    font-size: 13px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.08);
+  }
+  .materials {
+    display: flex; gap: 6px; padding: 0 16px; flex-wrap: wrap;
+  }
+  .mat {
+    background: rgba(255,253,247,.85); border-radius: 10px; padding: 4px 8px;
+    font-size: 13px; font-weight: 700;
+  }
+  .mat.bump { animation: bump .5s ease; }
+  @keyframes bump { 50% { transform: scale(1.3); background: var(--canola); } }
+
+  /* 할망 */
+  .halmang-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 16px 0; }
+  .halmang-face {
+    flex: 0 0 52px; height: 52px; border-radius: 50%;
+    background: var(--canola-light); border: 3px solid var(--canola);
+    display: grid; place-items: center; font-size: 28px;
+    animation: breathe 3s ease-in-out infinite;
+  }
+  @keyframes breathe { 50% { transform: scale(1.05); } }
+  .bubble {
+    background: var(--paper); border-radius: 4px 16px 16px 16px;
+    padding: 10px 12px; font-size: 14px; line-height: 1.55;
+    box-shadow: 0 3px 0 rgba(0,0,0,.08);
+  }
+
+  /* 섬 */
+  .island-wrap { position: relative; flex: 1; display: flex; align-items: center; }
+  svg#island { width: 100%; height: auto; display: block; touch-action: manipulation; }
+  .oreum { cursor: pointer; }
+  .oreum .mound { transition: fill .8s ease; }
+  .oreum:hover .mound { filter: brightness(1.08); }
+  .oreum .label {
+    font-size: 10px; font-weight: 800; fill: var(--basalt);
+    paint-order: stroke; stroke: rgba(255,253,247,.95); stroke-width: 3px;
+  }
+  .zzz { font-size: 12px; animation: zzz 2.4s ease-in-out infinite; }
+  @keyframes zzz { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+  .animal { font-size: 18px; animation: hop 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+  @keyframes hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .swim { animation: swim 4s ease-in-out infinite; transform-box: fill-box; }
+  @keyframes swim { 0%, 100% { transform: translate(0, 0) rotate(-6deg); } 50% { transform: translate(-10px, 3px) rotate(6deg); } }
+  .cloud { animation: drift 30s linear infinite; }
+  @keyframes drift { from { transform: translateX(-80px); } to { transform: translateX(480px); } }
+  .wave { animation: wave 3s ease-in-out infinite; }
+  @keyframes wave { 50% { transform: translateY(3px); opacity: .6; } }
+  .waking .mound { animation: wake 1.2s cubic-bezier(.2,1.6,.4,1); transform-box: fill-box; transform-origin: center bottom; }
+  @keyframes wake { 0% { transform: scale(1, .6); } 60% { transform: scale(1, 1.15); } 100% { transform: scale(1, 1); } }
+  .sparkle { pointer-events: none; animation: sparkle 1.4s ease-out forwards; font-size: 14px; }
+  @keyframes sparkle { from { opacity: 1; transform: translateY(0) scale(.6); } to { opacity: 0; transform: translateY(-34px) scale(1.2); } }
+  .decor { pointer-events: none; font-size: 16px; }
+  .decor.new { animation: pop .5s cubic-bezier(.2,1.6,.4,1); transform-box: fill-box; transform-origin: center; }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+  .decorating svg#island .land { cursor: crosshair; }
+
+  /* 하단 메뉴 */
+  nav.menu {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    padding: 10px 12px 16px; background: var(--paper);
+    border-top-left-radius: 24px; border-top-right-radius: 24px;
+  }
+  nav.menu button {
+    border: 0; background: #fff; border-radius: 16px; padding: 10px 4px;
+    font: inherit; font-size: 12px; font-weight: 700; color: var(--basalt);
+    cursor: pointer; box-shadow: 0 3px 0 var(--line);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  nav.menu button .ico { font-size: 24px; }
+  nav.menu button.primary { background: var(--tangerine); color: #fff; box-shadow: 0 3px 0 #c96d14; }
+  nav.menu button.on { background: var(--canola); }
+
+  /* 꾸미기 도구 */
+  .decor-bar {
+    display: none; gap: 6px; padding: 8px 12px; background: var(--canola-light);
+    overflow-x: auto; align-items: center;
+  }
+  .decorating .decor-bar { display: flex; }
+  .decor-bar .hint { font-size: 12px; color: var(--muted); white-space: nowrap; margin-right: 4px; }
+  .decor-bar button {
+    border: 2px solid var(--line); background: #fff; border-radius: 12px;
+    padding: 6px 8px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .decor-bar button.on { border-color: var(--tangerine); background: #fff1e2; font-weight: 800; }
+  .decor-bar button:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* 바텀 시트 */
+  .dim {
+    position: absolute; inset: 0; background: rgba(30,40,40,.35);
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .dim.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: var(--paper); border-radius: 26px 26px 0 0;
+    padding: 18px 20px 22px; transform: translateY(105%);
+    transition: transform .3s cubic-bezier(.2,.9,.3,1);
+    max-height: 80%; overflow-y: auto;
+  }
+  .sheet.show { transform: none; }
+  .sheet .grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+  .sheet h3 { margin: 0 0 4px; font-size: 20px; }
+  .state-tag { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+  .state-tag.sleep { background: #ece6dc; color: #7a6c5c; }
+  .state-tag.awake { background: #e6efdc; color: var(--oreum-dark); }
+  .sheet p { line-height: 1.6; margin: 10px 0; font-size: 15px; }
+  .sheet .info-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .sheet .info-row span { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px; font-size: 13px; }
+  .btn {
+    display: block; width: 100%; border: 0; cursor: pointer;
+    padding: 14px; border-radius: 14px; font-size: 16px; font-weight: 800;
+    background: var(--tangerine); color: #fff; margin-top: 8px;
+    box-shadow: 0 4px 0 #c96d14; font-family: inherit; text-align: center; text-decoration: none;
+  }
+  .btn.secondary { background: #fff; color: var(--basalt); border: 2px solid var(--line); box-shadow: none; }
+  .btn.demo { background: var(--sea-light); color: var(--sea); border: 2px dashed var(--sea); box-shadow: none; font-size: 14px; }
+  .friend-line {
+    display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid var(--line);
+    border-radius: 14px; padding: 10px 12px; margin-top: 8px;
+  }
+  .friend-line .face { font-size: 30px; }
+  .friend-line .who { font-weight: 800; }
+  .friend-line .says { font-size: 13.5px; color: var(--muted); }
+  .dex { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .dex div {
+    background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 10px 4px;
+    text-align: center; font-size: 12px; font-weight: 700;
+  }
+  .dex div .big { font-size: 28px; display: block; margin-bottom: 4px; }
+  .dex div.locked { color: #b5ad9f; }
+  .dex div.locked .big { filter: grayscale(1) brightness(1.6); opacity: .5; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+
+  /* 잔치 배너 */
+  .party {
+    position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) scale(0);
+    background: var(--paper); border: 4px solid var(--canola); border-radius: 24px;
+    padding: 20px 22px; text-align: center; width: 82%;
+    box-shadow: 0 12px 30px rgba(0,0,0,.2); transition: transform .5s cubic-bezier(.2,1.6,.4,1);
+  }
+  .party.show { transform: translate(-50%, -50%) scale(1); }
+  .party .big { font-size: 46px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top">
+    <span class="island-name">🏝️ 환상의 섬</span>
+    <span class="progress-pill" id="progress">깨운 오름 0 / 6</span>
+  </div>
+  <div class="materials" id="materials"></div>
+
+  <div class="halmang-row">
+    <div class="halmang-face">👵</div>
+    <div class="bubble" id="halmangSays"></div>
+  </div>
+
+  <div class="island-wrap">
+    <svg id="island" viewBox="0 0 400 380" aria-label="환상의 섬 지도">
+      <defs>
+        <radialGradient id="seaGrad" cx="50%" cy="50%" r="65%">
+          <stop offset="0%" stop-color="#bfe6ef"/>
+          <stop offset="100%" stop-color="#9fd3e3"/>
+        </radialGradient>
+        <linearGradient id="awakeGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#9cc97c"/>
+          <stop offset="100%" stop-color="#6e9f55"/>
+        </linearGradient>
+        <linearGradient id="sleepGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#a79a89"/>
+          <stop offset="100%" stop-color="#857867"/>
+        </linearGradient>
+        <linearGradient id="hallaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#8fbf73"/>
+          <stop offset="100%" stop-color="#5c8a4a"/>
+        </linearGradient>
+      </defs>
+
+      <rect width="400" height="380" fill="url(#seaGrad)"/>
+      <g class="wave" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".8">
+        <path d="M30 60 q8 -6 16 0 t16 0"/>
+        <path d="M320 330 q8 -6 16 0 t16 0"/>
+        <path d="M40 320 q8 -6 16 0 t16 0"/>
+        <path d="M330 70 q8 -6 16 0 t16 0"/>
+      </g>
+      <g class="cloud" opacity=".85">
+        <ellipse cx="40" cy="40" rx="26" ry="10" fill="#fff"/>
+        <ellipse cx="58" cy="34" rx="16" ry="10" fill="#fff"/>
+      </g>
+
+      <!-- 섬 땅 -->
+      <ellipse cx="200" cy="212" rx="190" ry="122" fill="#f3e3b5"/>
+      <ellipse class="land" id="land" cx="200" cy="205" rx="176" ry="110" fill="#b9d98f"/>
+      <ellipse cx="200" cy="205" rx="176" ry="110" fill="none" stroke="#a6c97c" stroke-width="2" stroke-dasharray="2 6"/>
+
+      <!-- 길 -->
+      <path d="M100 230 Q150 260 200 250 T310 225" fill="none" stroke="#e9d7a6" stroke-width="7" stroke-linecap="round" pointer-events="none"/>
+
+      <!-- 한라산 (항상 깨어 있음) -->
+      <g pointer-events="none">
+        <ellipse cx="200" cy="200" rx="58" ry="12" fill="#000" opacity=".08"/>
+        <path d="M140 200 Q200 92 260 200 Z" fill="url(#hallaGrad)"/>
+        <path d="M176 155 Q200 137 224 155 Q214 151 207 158 Q200 151 193 158 Q186 151 176 155 Z" fill="#fff"/>
+        <text x="200" y="216" text-anchor="middle" class="label" style="font-size:10px;font-weight:800;paint-order:stroke;stroke:#fffdf7;stroke-width:3px">한라산</text>
+      </g>
+
+      <g id="decorLayer"></g>
+      <g id="oreumLayer"></g>
+      <g id="fxLayer"></g>
+    </svg>
+  </div>
+
+  <div class="decor-bar" id="decorBar"></div>
+
+  <nav class="menu">
+    <button class="primary" id="askBtn" type="button"><span class="ico">👵</span>할망에게 묻기</button>
+    <button id="decorBtn" type="button"><span class="ico">🎨</span>섬 꾸미기</button>
+    <button id="friendBtn" type="button"><span class="ico">🐾</span>동물 친구</button>
+    <button id="dexBtn" type="button"><span class="ico">📖</span>도감</button>
+  </nav>
+
+  <div class="dim" id="dim"></div>
+  <div class="sheet" id="sheet"><div class="grip"></div><div id="sheetBody"></div></div>
+
+  <div class="party" id="party">
+    <div class="big">🎉👵🎉</div>
+    <h3>할망의 큰 잔치!</h3>
+    <p>잠든 오름을 모두 깨웠구나! 동물 친구들이 다 모였으니 오늘은 환상의 섬 잔칫날이란다. 고맙수다, 탐험대원!</p>
+    <button class="btn" id="partyClose" type="button">고맙수다!</button>
+  </div>
+</div>
+
+<script>
+/* ===== 예시 데이터 (index.html 프로토타입과 같은 오름 id 사용) ===== */
+const OREUMS = [
+  { id: "dodubong",  name: "도두봉",         x: 160, y: 120, s: 20, minutes: 20, region: "제주시",
+    animal: { emoji: "🐦", kind: "괭이갈매기", name: "도두", says: "끼룩! 방금 비행기 봤어? 나도 저렇게 높이 날 거야!" },
+    reward: { "🐚": 2 }, myth: "섬의 머리에 선 작은 봉우리" },
+  { id: "sarabong",  name: "사라봉",         x: 240, y: 118, s: 22, minutes: 30, region: "제주시",
+    animal: { emoji: "🐤", kind: "동박새", name: "노을이", says: "해 질 때 오면 내가 노을 노래 불러 줄게~ 삐리리♪" },
+    reward: { "🌼": 2 }, myth: "할망도 반한 저녁노을" },
+  { id: "geumoreum", name: "금오름",         x: 70,  y: 175, s: 24, minutes: 40, region: "서부",
+    animal: { emoji: "🦡", kind: "오소리", name: "금동이", says: "비 오는 날 분화구에 물이 고이면 거기서 놀아야지~ 느긋하게~" },
+    reward: { "🪨": 2 }, myth: "할망의 빗물 그릇" },
+  { id: "saebyeol",  name: "새별오름",       x: 98,  y: 250, s: 27, minutes: 40, region: "서부",
+    animal: { emoji: "🐴", kind: "제주마", name: "별이", says: "히힝! 억새밭에서 달리기 시합할래? 내가 이길걸!" },
+    reward: { "🌾": 3 }, myth: "새벽하늘에 홀로 빛나는 별" },
+  { id: "akkeun",    name: "아끈다랑쉬오름", x: 300, y: 178, s: 18, minutes: 25, region: "동부",
+    animal: { emoji: "🦌", kind: "노루", name: "아끈이", says: "아, 안녕… 나는 작지만 오름 꼭대기는 금방 올라가…!" },
+    reward: { "🌾": 2 }, myth: "큰 다랑쉬 옆 작은 동생" },
+  { id: "seongsan",  name: "성산일출봉",     x: 342, y: 245, s: 28, minutes: 50, region: "동부", sea: true,
+    animal: { emoji: "🐬", kind: "남방큰돌고래", name: "물결이", says: "내일 아침 해돋이 같이 볼래? 내가 제일 먼저 알려 줄게!" },
+    reward: { "🐚": 2, "🪨": 1 }, myth: "할망의 바느질 등잔" }
+];
+
+const MATERIALS = { "🌾": "억새", "🪨": "현무암", "🌼": "유채꽃", "🐚": "조개", "🍊": "감귤" };
+const DECOR_ITEMS = [
+  { icon: "🌾", name: "억새 덤불", cost: "🌾" },
+  { icon: "🪨", name: "돌탑",      cost: "🪨" },
+  { icon: "🌼", name: "유채꽃밭",  cost: "🌼" },
+  { icon: "🐚", name: "조개 장식", cost: "🐚" },
+  { icon: "🌳", name: "감귤나무",  cost: "🍊" }
+];
+
+/* ===== 저장 (index.html과 공유) ===== */
+const KEY = "halmangIsland";
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.awake)) return { decor: [], ...s };
+  } catch (e) {}
+  return { awake: [], materials: { "🌾": 1, "🪨": 1, "🌼": 1, "🐚": 1, "🍊": 2 }, decor: [], partyShown: false };
+}
+let state = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경: 화면 안에서만 유지 */ } };
+
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const isAwake = (id) => state.awake.includes(id);
+
+/* ===== 섬 그리기 ===== */
+function moundPath(o) {
+  const { x, y, s } = o;
+  if (o.id === "seongsan") {
+    // 성산일출봉: 위가 평평한 분화구 모양
+    return `M${x - s} ${y} Q${x - s * .8} ${y - s * 1.1} ${x - s * .45} ${y - s * 1.15} L${x + s * .45} ${y - s * 1.15} Q${x + s * .8} ${y - s * 1.1} ${x + s} ${y} Z`;
+  }
+  return `M${x - s} ${y} Q${x} ${y - s * 1.6} ${x + s} ${y} Z`;
+}
+
+function drawOreums() {
+  const layer = $("oreumLayer");
+  layer.innerHTML = "";
+  for (const o of OREUMS) {
+    const awake = isAwake(o.id);
+    const g = el("g", { class: "oreum", "data-id": o.id, tabindex: 0, role: "button", "aria-label": `${o.name} ${awake ? "깨어남" : "잠듦"}` });
+    g.appendChild(el("ellipse", { cx: o.x, cy: o.y + 1, rx: o.s + 4, ry: 5, fill: "#000", opacity: .1 }));
+    g.appendChild(el("path", { class: "mound", d: moundPath(o), fill: awake ? "url(#awakeGrad)" : "url(#sleepGrad)" }));
+
+    if (awake) {
+      // 꽃과 풀
+      const flowers = [[-.5, -.25], [.1, -.55], [.45, -.2], [-.15, -.15]];
+      flowers.forEach(([fx, fy], i) => {
+        g.appendChild(el("circle", { cx: o.x + fx * o.s, cy: o.y + fy * o.s, r: 2.2, fill: i % 2 ? "#f4c430" : "#fff" }));
+      });
+      // 동물 친구
+      const a = o.sea
+        ? el("text", { x: o.x + o.s + 6, y: o.y + 34, class: "swim", "text-anchor": "middle" }, o.animal.emoji)
+        : el("text", { x: o.x + o.s * .85, y: o.y + 4, class: "animal", "text-anchor": "middle" }, o.animal.emoji);
+      a.style.fontSize = "21px";
+      g.appendChild(a);
+    } else {
+      const z = el("text", { x: o.x + 4, y: o.y - o.s * 1.2, class: "zzz", "text-anchor": "middle" }, "💤");
+      g.appendChild(z);
+    }
+    g.appendChild(el("text", { x: o.x, y: o.y + 14, "text-anchor": "middle", class: "label" }, o.name));
+    g.addEventListener("click", (e) => { e.stopPropagation(); if (!decorMode) openOreum(o); });
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter") openOreum(o); });
+    layer.appendChild(g);
+  }
+}
+
+function drawDecor(newIndex) {
+  const layer = $("decorLayer");
+  layer.innerHTML = "";
+  state.decor.forEach((d, i) => {
+    const t = el("text", { x: d.x, y: d.y, "text-anchor": "middle", class: "decor" + (i === newIndex ? " new" : "") }, d.icon);
+    layer.appendChild(t);
+  });
+}
+
+function renderTop(bumpKeys = []) {
+  $("progress").textContent = `깨운 오름 ${state.awake.length} / ${OREUMS.length}`;
+  $("materials").innerHTML = Object.keys(MATERIALS)
+    .map(k => `<span class="mat ${bumpKeys.includes(k) ? "bump" : ""}" title="${MATERIALS[k]}">${k} ${state.materials[k] || 0}</span>`)
+    .join("");
+}
+
+function halmangTalk(text) {
+  if (text) { $("halmangSays").innerHTML = text; return; }
+  const n = state.awake.length;
+  const sleeping = OREUMS.filter(o => !isAwake(o.id));
+  if (n === 0) $("halmangSays").innerHTML = "안녕하우꽈~ 반갑수다! 환상의 섬 오름들이 모두 <b>깊이 잠들어</b> 있구나. 진짜 제주 오름에 다녀오면 하나씩 깨어난단다.";
+  else if (sleeping.length) $("halmangSays").innerHTML = `오름 ${n}개가 깨어났구나! 아직 <b>${sleeping.map(o => o.name).slice(0, 2).join(", ")}</b> 쪽이 잠들어 있단다. 💤를 눌러 보렴.`;
+  else $("halmangSays").innerHTML = "환상의 섬 오름이 모두 깨어났구나! 이제 마음껏 섬을 꾸며 보렴.";
+}
+
+/* ===== 바텀 시트 ===== */
+function openSheet(html) {
+  $("sheetBody").innerHTML = html;
+  $("dim").classList.add("show");
+  $("sheet").classList.add("show");
+}
+function closeSheet() {
+  $("dim").classList.remove("show");
+  $("sheet").classList.remove("show");
+}
+$("dim").addEventListener("click", closeSheet);
+
+function openOreum(o) {
+  const awake = isAwake(o.id);
+  const rewards = Object.entries(o.reward).map(([k, v]) => `${k} ${MATERIALS[k]} ×${v}`).join(", ");
+  if (awake) {
+    openSheet(`
+      <h3>${o.name}</h3>
+      <span class="state-tag awake">🌱 깨어남</span>
+      <div class="info-row"><span>📜 ${o.myth}</span><span>📍 ${o.region}</span></div>
+      <div class="friend-line">
+        <span class="face">${o.animal.emoji}</span>
+        <div><div class="who">${o.animal.name} <span class="muted" style="font-weight:400;font-size:12px">(${o.animal.kind})</span></div>
+        <div class="says">"${o.animal.says}"</div></div>
+      </div>
+      <button class="btn secondary" type="button" onclick="closeSheet()">닫기</button>`);
+  } else {
+    openSheet(`
+      <h3>${o.name}</h3>
+      <span class="state-tag sleep">💤 잠들어 있음</span>
+      <p>이 오름을 깨우려면 <b>진짜 제주의 ${o.name}</b>에 다녀와서 할망 이야기를 들어야 한단다.</p>
+      <div class="info-row">
+        <span>⏱️ 아이 걸음 왕복 약 ${o.minutes}분</span>
+        <span>📍 ${o.region}</span>
+        <span>🎁 ${rewards}</span>
+        <span>🐾 깨우면 친구가 이사 와요</span>
+      </div>
+      <a class="btn" href="index.html">👵 할망에게 코스 묻기</a>
+      <button class="btn demo" type="button" id="demoWake">📍 도착했어요 (시연용 · 바로 깨우기)</button>
+      <p class="note">※ 실제 서비스에서는 오름에 도착하면 위치 인증 후 이야기와 퀴즈가 열리고, 퀴즈를 마치면 오름이 깨어나요.</p>`);
+    $("demoWake").addEventListener("click", () => { closeSheet(); setTimeout(() => wake(o), 300); });
+  }
+}
+
+/* ===== 오름 깨우기 연출 ===== */
+function wake(o) {
+  if (isAwake(o.id)) return;
+  state.awake.push(o.id);
+  for (const [k, v] of Object.entries(o.reward)) state.materials[k] = (state.materials[k] || 0) + v;
+  save();
+  drawOreums();
+  renderTop(Object.keys(o.reward));
+
+  const g = document.querySelector(`.oreum[data-id="${o.id}"]`);
+  g.classList.add("waking");
+  const fx = $("fxLayer");
+  ["✨", "🌱", "🌼", "✨", "🌿"].forEach((s, i) => {
+    const t = el("text", { x: o.x - o.s + (i * o.s) / 2, y: o.y - o.s * .6, class: "sparkle", "text-anchor": "middle" }, s);
+    t.style.animationDelay = `${i * 0.08}s`;
+    fx.appendChild(t);
+    setTimeout(() => t.remove(), 1800);
+  });
+  halmangTalk(`우와, <b>${o.name}</b>이(가) 깨어났구나! ${o.animal.kind} <b>${o.animal.name}</b>이(가) 이사 왔단다. ${o.animal.emoji}`);
+
+  if (state.awake.length === OREUMS.length && !state.partyShown) {
+    state.partyShown = true; save();
+    setTimeout(() => $("party").classList.add("show"), 1400);
+  }
+}
+$("partyClose").addEventListener("click", () => { $("party").classList.remove("show"); halmangTalk(); });
+
+/* ===== 섬 꾸미기 ===== */
+let decorMode = false;
+let selectedDecor = null;
+
+function renderDecorBar() {
+  $("decorBar").innerHTML = `<span class="hint">재료로 만들어 섬에 놓아요 →</span>` +
+    DECOR_ITEMS.map(d => {
+      const have = state.materials[d.cost] || 0;
+      return `<button type="button" data-icon="${d.icon}" class="${selectedDecor === d.icon ? "on" : ""}" ${have ? "" : "disabled"}>${d.icon} ${d.name} <small>(${d.cost}1)</small></button>`;
+    }).join("");
+  $("decorBar").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    selectedDecor = b.dataset.icon;
+    renderDecorBar();
+    halmangTalk(`좋아, 섬의 초록 땅을 눌러서 <b>${b.textContent.split("(")[0].trim()}</b>을(를) 놓아 보렴.`);
+  }));
+}
+
+function toggleDecor() {
+  decorMode = !decorMode;
+  $("app").classList.toggle("decorating", decorMode);
+  $("decorBtn").classList.toggle("on", decorMode);
+  $("decorBtn").innerHTML = decorMode ? '<span class="ico">✅</span>꾸미기 끝' : '<span class="ico">🎨</span>섬 꾸미기';
+  selectedDecor = null;
+  if (decorMode) { renderDecorBar(); halmangTalk("무엇을 만들어 볼까? 아래에서 골라 보렴."); }
+  else halmangTalk();
+}
+
+$("land").addEventListener("click", (e) => {
+  if (!decorMode || !selectedDecor) return;
+  const item = DECOR_ITEMS.find(d => d.icon === selectedDecor);
+  if (!state.materials[item.cost]) { halmangTalk(`${MATERIALS[item.cost]}이(가) 다 떨어졌구나. 오름을 깨우면 또 얻을 수 있단다.`); return; }
+  const svg = $("island");
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  state.materials[item.cost]--;
+  state.decor.push({ icon: item.icon, x: Math.round(p.x), y: Math.round(p.y) + 6 });
+  save();
+  drawDecor(state.decor.length - 1);
+  renderTop([item.cost]);
+  renderDecorBar();
+});
+
+/* ===== 메뉴 ===== */
+$("askBtn").addEventListener("click", () => { location.href = "index.html"; });
+$("decorBtn").addEventListener("click", toggleDecor);
+$("friendBtn").addEventListener("click", () => {
+  const friends = OREUMS.filter(o => isAwake(o.id));
+  openSheet(`
+    <h3>🐾 동물 친구들</h3>
+    ${friends.length
+      ? friends.map(o => `<div class="friend-line"><span class="face">${o.animal.emoji}</span><div><div class="who">${o.animal.name} · ${o.name}</div><div class="says">"${o.animal.says}"</div></div></div>`).join("")
+      : `<p>아직 이사 온 친구가 없단다. 오름을 깨우면 친구들이 찾아올 거야!</p>`}
+    <p class="note">아직 ${OREUMS.length - friends.length}마리의 친구가 잠든 오름에서 기다리고 있어요.</p>
+    <button class="btn secondary" type="button" onclick="closeSheet()">닫기</button>`);
+});
+$("dexBtn").addEventListener("click", () => {
+  openSheet(`
+    <h3>📖 환상의 섬 도감</h3>
+    <p class="note" style="margin-top:4px">오름 이야기 조각 ${state.awake.length} / ${OREUMS.length}</p>
+    <div class="dex">
+      ${OREUMS.map(o => isAwake(o.id)
+        ? `<div><span class="big">${o.animal.emoji}</span>${o.name}<br><small style="color:var(--muted);font-weight:400">${o.myth}</small></div>`
+        : `<div class="locked"><span class="big">${o.animal.emoji}</span>???<br><small>잠든 오름</small></div>`).join("")}
+    </div>
+    <button class="btn secondary" type="button" id="resetBtn">🔄 시연 처음부터 (진행 초기화)</button>
+    <button class="btn secondary" type="button" onclick="closeSheet()">닫기</button>`);
+  $("resetBtn").addEventListener("click", () => {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    state = load();
+    closeSheet(); drawOreums(); drawDecor(); renderTop(); halmangTalk();
+  });
+});
+
+/* ===== 시작 ===== */
+drawDecor();
+drawOreums();
+renderTop();
+halmangTalk();
+</script>
+</body>
+</html>
