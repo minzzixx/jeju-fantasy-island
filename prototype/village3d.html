@@ -263,11 +263,13 @@
     <p class="sub">설문대할망이 아이들을 위해 만든 환상의 섬이에요.<br>오름을 깨우고, 제주마·흑돼지와 친구가 되고,<br>이웃 탐험대원과 함께 계절을 보내요.</p>
     <label for="nameInput">탐험대원 이름</label>
     <input id="nameInput" maxlength="6" placeholder="예) 하늘" autocomplete="off">
+    <label>캐릭터 고르기</label>
+    <div class="seg" id="charSeg" style="grid-template-columns:repeat(3,1fr)"></div>
     <label>옷 고르기</label>
     <div class="seg" id="outfitSeg" style="grid-template-columns:repeat(5,1fr)"></div>
     <label>옷 색</label>
     <div class="swatches" id="swatches"></div>
-    <label>머리 색</label>
+    <label id="hairLabel">머리 색</label>
     <div class="swatches" id="hairSwatches"></div>
     <button class="btn" id="enterBtn" type="button" disabled>섬에 들어가기</button>
     <div id="loading">3D 섬을 준비하고 있어요…</div>
@@ -3410,9 +3412,27 @@ function renderStartOutfit() {
 renderStartOutfit();
 swatchRow($("hairSwatches"), HAIRS, () => chosenHair, (c) => { chosenHair = c; });
 
+/* 캐릭터 종류: 사람 · 노루 · 뿔 노루 */
+const CHAR_TYPES = [["human", "🧒", "사람"], ["noru", "🦌", "노루"], ["noruA", "🦌", "뿔 노루"]];
+let chosenChar = CHAR_TYPES.some(t => t[0] === village.char) ? village.char : "human";
+function renderStartChar() {
+  $("charSeg").innerHTML = CHAR_TYPES.map(([k, ic, n]) => `<button type="button" data-ch="${k}" class="${k === chosenChar ? "on" : ""}">${ic}<br>${n}</button>`).join("");
+  $("charSeg").querySelectorAll("[data-ch]").forEach(b => b.addEventListener("click", () => { chosenChar = b.dataset.ch; renderStartChar(); }));
+  const human = chosenChar === "human"; // 노루는 머리카락이 없어서 머리 색을 숨김
+  $("hairLabel").style.display = human ? "" : "none"; $("hairSwatches").style.display = human ? "" : "none";
+}
+renderStartChar();
+
 /* 플레이어 겉모습 (옷장에서 바꾸면 아바타를 새로 만듦) */
 function playerLook() {
-  return { name: village.name, outfit: village.outfit || "casual", shirt: village.shirt, pants: "#3f5566", hat: "#f08a24", band: "#ffffff", hair: village.hair, style: village.style || "short", umbrella: "#f4c430", shoe: "#2f7fa3" };
+  const outfit = village.outfit || "casual";
+  const look = { name: village.name, outfit, shirt: village.shirt, pants: "#3f5566", hat: "#f08a24", band: "#ffffff", hair: village.hair, style: village.style || "short", umbrella: "#f4c430", shoe: "#2f7fa3" };
+  if (village.char === "noru" || village.char === "noruA") {
+    look.species = "noru"; look.antlers = village.char === "noruA";
+    if (outfit === "galot") Object.assign(look, { collar: "#efdcbc", belt: shade(village.shirt, 0.8), shoe: "#a8743a", bag: "pouch" }); // 그림처럼 갈옷 + 파란 복주머니
+    if (outfit === "knit") look.bag = "acorn"; // 니트 + 도토리 가방
+  }
+  return look;
 }
 function disposeAvatar(obj) {
   obj.traverse(m => { if (m.isMesh) { m.geometry.dispose(); } });
@@ -3430,11 +3450,14 @@ function openWardrobe() {
   const o = OUTFITS[cur];
   openPanel(`
     <h3>👗 옷장</h3>
+    <label style="display:block;font-weight:800">캐릭터</label>
+    <div class="seg" style="grid-template-columns:repeat(3,1fr)">${CHAR_TYPES.map(([k, ic, n]) => `<button type="button" data-ch="${k}" class="${(village.char || "human") === k ? "on" : ""}">${ic}<br>${n}</button>`).join("")}</div>
+    <label style="display:block;margin-top:10px;font-weight:800">옷</label>
     <div class="seg" style="grid-template-columns:repeat(5,1fr)">${Object.entries(OUTFITS).map(([k, of]) => `<button type="button" data-of="${k}" class="${k === cur ? "on" : ""}">${of.icon}<br>${of.name}</button>`).join("")}</div>
     <label style="display:block;margin-top:10px;font-weight:800">색</label>
     <div class="swatches" id="wdColors">${o.colors.map(c => `<button type="button" data-col="${c}" style="background:${c}" class="${c === village.shirt ? "on" : ""}"></button>`).join("")}</div>
-    <label style="display:block;margin-top:10px;font-weight:800">머리 모양</label>
-    <div class="seg">${[["short", "짧은 머리"], ["bob", "단발"], ["pony", "묶음 머리"], ["pigtail", "양갈래"]].map(([k, n]) => `<button type="button" data-hs="${k}" class="${(village.style || "short") === k ? "on" : ""}">${n}</button>`).join("")}</div>
+    ${(village.char || "human") === "human" ? `<label style="display:block;margin-top:10px;font-weight:800">머리 모양</label>
+    <div class="seg">${[["short", "짧은 머리"], ["bob", "단발"], ["pony", "묶음 머리"], ["pigtail", "양갈래"]].map(([k, n]) => `<button type="button" data-hs="${k}" class="${(village.style || "short") === k ? "on" : ""}">${n}</button>`).join("")}</div>` : ""}
     <p class="note" style="margin-top:10px">${o.icon} <b>${o.name}</b> — ${o.fact}</p>`);
   const apply = () => { saveVillage(); reskin(player, playerLook()); openWardrobe(); };
   $("panelBody").querySelectorAll("[data-of]").forEach(b => b.addEventListener("click", () => {
@@ -3445,6 +3468,11 @@ function openWardrobe() {
   }));
   $("panelBody").querySelectorAll("[data-col]").forEach(b => b.addEventListener("click", () => { village.shirt = b.dataset.col; apply(); }));
   $("panelBody").querySelectorAll("[data-hs]").forEach(b => b.addEventListener("click", () => { village.style = b.dataset.hs; apply(); }));
+  $("panelBody").querySelectorAll("[data-ch]").forEach(b => b.addEventListener("click", () => {
+    village.char = b.dataset.ch; apply();
+    say(player, village.char === "human" ? "🧒 다시 사람이 되었수다!" : "🦌 제주 노루가 되었수다!");
+    if (village.char !== "human") halmangSay("노루는 한라산과 오름 숲에 사는 제주의 대표 동물이란다. 겨울이면 먹이를 찾아 낮은 곳까지 내려오기도 하지.");
+  }));
 }
 $("wardrobeBtn").addEventListener("click", () => started && openWardrobe());
 $("nameInput").value = village.name || "";
@@ -3456,7 +3484,7 @@ $("enterBtn").addEventListener("click", enter);
 
 function enter() {
   village.name = $("nameInput").value.trim().slice(0, 6);
-  village.shirt = chosenShirt; village.hair = chosenHair; village.outfit = chosenOutfit;
+  village.shirt = chosenShirt; village.hair = chosenHair; village.outfit = chosenOutfit; village.char = chosenChar;
   saveVillage();
   player = createChar({ ...playerLook(), pos: new THREE.Vector3(0, 0, 24), isPlayer: true });
   started = true;
