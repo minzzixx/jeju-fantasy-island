@@ -318,7 +318,10 @@ const NEIGHBORS = [
   { id: "yuchae",  name: "유채", outfit: "hanbok", shirt: "#f4c430", pants: "#6d8a5a", hat: "#7fae63", band: "#ffffff", hair: "#5a3a26", style: "pigtail", umbrella: "#7fae63", awake: ["sarabong", "akkeun"], seed: 22 },
   { id: "badang",  name: "바당", outfit: "haenyeo", shirt: "#2f7fa3", pants: "#e9e2cf", hat: "#ffffff", band: "#2f7fa3", hair: "#1f1a17", style: "short",   umbrella: "#2f7fa3", awake: ["seongsan", "akkeun", "geumoreum"], seed: 33 },
   { id: "byeolbi", name: "별비", outfit: "casual", shirt: "#b48ad8", pants: "#4a4060", hat: "#f08a24", band: "#ffffff", hair: "#8a5a3a", style: "pony",    umbrella: "#b48ad8", awake: ["saebyeol"], seed: 44 },
-  { id: "gyuri",   name: "귤이", outfit: "galot", shirt: "#b8642e", pants: "#4a5a6a", hat: "#5c8a4a", band: "#f4c430", hair: "#2a1f1a", style: "bob",     umbrella: "#f08a24", awake: ["dodubong", "geumoreum", "saebyeol", "sarabong", "akkeun", "seongsan"], seed: 55 }
+  { id: "gyuri",   name: "귤이", outfit: "galot", shirt: "#b8642e", pants: "#4a5a6a", hat: "#5c8a4a", band: "#f4c430", hair: "#2a1f1a", style: "bob",     umbrella: "#f08a24", awake: ["dodubong", "geumoreum", "saebyeol", "sarabong", "akkeun", "seongsan"], seed: 55 },
+  // 제주 노루 이웃 (사용자 캐릭터 디자인)
+  { id: "nori",    name: "노리", species: "noru", outfit: "galot", shirt: "#b8774a", collar: "#efdcbc", belt: "#9a5a34", shoe: "#a8743a", bag: "pouch", umbrella: "#5f7fa8", awake: ["saebyeol", "akkeun"], seed: 66 },
+  { id: "tori",    name: "토리", species: "noru", outfit: "knit", shirt: "#d9a43a", antlers: true, bag: "acorn", umbrella: "#7fa36a", awake: ["geumoreum", "dodubong", "saebyeol"], seed: 77 }
 ];
 const SHIRTS = ["#7fae63", "#2f7fa3", "#e9785b", "#b48ad8", "#f4c430"];
 const HAIRS = ["#2a1f1a", "#5a3a26", "#8a5a3a", "#c98a4a"];
@@ -1739,12 +1742,71 @@ const OUTFITS = {
   galot:   { name: "갈옷", icon: "🟤", colors: ["#b8642e", "#9a5228", "#c98a4e"], fact: "덜 익은 <b>풋감 즙</b>으로 물들인 제주 전통 옷이에요. 땀이 잘 마르고 질겨서 밭일할 때 즐겨 입었어요. 등에는 바구니 <b>구덕</b>, 머리에는 제주 전통 모자 <b>정동벌립</b>을 썼어요." },
   hanbok:  { name: "한복", icon: "👘", colors: ["#f4c430", "#e98aa8", "#7fae63", "#b48ad8", "#7fb3d9"], fact: "우리나라 전통 옷이에요. 저고리의 하얀 <b>동정</b>, 리본 같은 <b>고름</b>, 소매의 알록달록한 <b>색동</b>이 특징이에요. 설날·추석에 즐겨 입어요." },
   haenyeo: { name: "해녀복", icon: "🤿", colors: ["#1d1f22"], fact: "제주 <b>해녀</b>가 바다에서 물질할 때 입는 검은 고무 옷이에요. 주황색 <b>테왁</b>을 띄워 쉬고, 그물 <b>망사리</b>에 해산물을 담아요. 제주해녀문화는 유네스코 인류무형문화유산이에요." },
-  hiking:  { name: "등산복", icon: "🥾", colors: ["#e9785b", "#2f7fa3", "#7fae63", "#f4c430"], fact: "오름·한라산을 탐방할 때 입는 옷이에요. 바람막이 점퍼, 등산화, 모자, 등산 스틱을 갖추면 더 안전해요." }
+  hiking:  { name: "등산복", icon: "🥾", colors: ["#e9785b", "#2f7fa3", "#7fae63", "#f4c430"], fact: "오름·한라산을 탐방할 때 입는 옷이에요. 바람막이 점퍼, 등산화, 모자, 등산 스틱을 갖추면 더 안전해요." },
+  knit:    { name: "니트", icon: "🧶", colors: ["#d9a43a", "#c9604a", "#7fa36a", "#e9e2cf"], fact: "바람 많은 제주의 가을·겨울에 입는 포근한 니트 스웨터와 청바지예요. 오름의 <b>억새</b>가 은빛으로 출렁이는 계절에 잘 어울려요." }
 };
+
+/* ===== 제주 노루 이웃 (사용자가 만든 캐릭터 디자인을 3D 도형으로 옮김) ===== */
+const NORU = { fur: "#c98a52", cream: "#f6e3bf", ear: "#a86a3c", hoof: "#6b4632" };
+function buildNoruHead(H, P, o) {
+  const skull = mesh(new THREE.SphereGeometry(0.58, 28, 20), NORU.fur); skull.scale.set(1, 0.95, 0.95); H.add(skull);
+  for (const s of [-1, 1]) { // 눈 둘레 크림색 무늬
+    const patch = mesh(new THREE.SphereGeometry(0.2, 16, 12), NORU.cream); patch.scale.set(1, 1.15, 0.6); patch.position.set(s * 0.2, 0.0, 0.42); H.add(patch);
+  }
+  const muzzle = mesh(new THREE.SphereGeometry(0.26, 18, 14), NORU.cream); muzzle.scale.set(1.25, 0.85, 0.75); muzzle.position.set(0, -0.2, 0.42); H.add(muzzle);
+  const nose = mesh(new THREE.SphereGeometry(0.07, 12, 10), "#4a2c20"); nose.scale.set(1.4, 0.9, 0.9); nose.position.set(0, -0.1, 0.65); H.add(nose);
+  const mouth = mesh(new THREE.SphereGeometry(0.075, 12, 10), "#7a2e2a"); mouth.scale.set(1.3, 0.7, 0.4); mouth.position.set(0, -0.28, 0.6); H.add(mouth);
+  const tongue = mesh(new THREE.SphereGeometry(0.045, 10, 8), "#e98a8a"); tongue.scale.set(1.3, 0.6, 0.4); tongue.position.set(0, -0.31, 0.62); H.add(tongue);
+  const eyes = new THREE.Group(); P.eyes = eyes;
+  for (const s of [-1, 1]) {
+    const w = mesh(new THREE.SphereGeometry(0.118, 14, 10), "#ffffff"); w.scale.set(1, 1.2, 0.5); w.position.set(s * 0.21, 0.02, 0.52);
+    const iris = mesh(new THREE.SphereGeometry(0.098, 14, 10), "#3b2416"); iris.scale.set(1, 1.15, 0.6); iris.position.set(s * 0.21, 0.01, 0.555);
+    const hl = mesh(new THREE.SphereGeometry(0.03, 8, 6), "#ffffff"); hl.position.set(s * 0.21 + 0.035, 0.06, 0.61);
+    const lash = mesh(new THREE.BoxGeometry(0.08, 0.022, 0.02), "#2a1a12"); lash.position.set(s * 0.31, 0.11, 0.49); lash.rotation.z = s * 0.5;
+    eyes.add(w, iris, hl, lash);
+    const cheek = mesh(new THREE.SphereGeometry(0.09, 10, 8), "#f2a39a"); cheek.scale.set(1, 0.65, 0.4); cheek.position.set(s * 0.34, -0.14, 0.43); H.add(cheek);
+    // 큰 귀 (바깥은 갈색, 안쪽은 크림색)
+    const earG = new THREE.Group(); earG.position.set(s * 0.42, 0.36, -0.02); earG.rotation.set(0, s * 0.3, -s * 0.85);
+    const outer = mesh(new THREE.SphereGeometry(0.22, 14, 10), NORU.ear); outer.scale.set(0.62, 1, 0.22); outer.position.y = 0.2;
+    const inner = mesh(new THREE.SphereGeometry(0.18, 14, 10), NORU.cream); inner.scale.set(0.5, 0.82, 0.12); inner.position.set(0, 0.19, 0.035);
+    earG.add(outer, inner); H.add(earG);
+    if (o.antlers) { // 수컷 노루 뿔
+      const ag = new THREE.Group(); ag.position.set(s * 0.2, 0.5, -0.04); ag.rotation.z = -s * 0.22;
+      const beam = mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.36, 8), "#ead7b0"); beam.position.y = 0.18;
+      const top = mesh(new THREE.SphereGeometry(0.036, 8, 6), "#ead7b0"); top.position.y = 0.36;
+      const tine = mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.17, 8), "#ead7b0"); tine.position.set(s * 0.06, 0.24, 0); tine.rotation.z = -s * 0.85;
+      const tineTop = mesh(new THREE.SphereGeometry(0.031, 8, 6), "#ead7b0"); tineTop.position.set(s * 0.13, 0.29, 0);
+      ag.add(beam, top, tine, tineTop); H.add(ag);
+    }
+  }
+  if (o.antlers) for (const [x, y] of [[0, 0.5], [-0.09, 0.44], [0.09, 0.44], [-0.05, 0.37], [0.05, 0.37]]) { // 이마 흰 점
+    const sp = mesh(new THREE.SphereGeometry(0.028, 8, 6), NORU.cream); sp.scale.set(1, 1.3, 0.4); sp.position.set(x, y, Math.sqrt(Math.max(0, 0.58 * 0.58 - x * x - y * y)) * 0.95 - 0.005); H.add(sp);
+  }
+  H.add(eyes);
+}
+/* 어깨에 비스듬히 메는 작은 가방: 파란 복주머니 또는 도토리 가방 */
+function addCrossBag(B, type) {
+  const strap = mesh(new THREE.BoxGeometry(0.04, 0.98, 0.03), type === "acorn" ? "#7a4a2a" : "#a8834f"); strap.position.set(0.02, 0.3, 0.37); strap.rotation.z = 0.62; B.add(strap);
+  const bag = new THREE.Group(); bag.position.set(0.4, -0.1, 0.18);
+  if (type === "acorn") {
+    const body = mesh(new THREE.SphereGeometry(0.14, 14, 10), "#a8642e"); body.scale.set(0.95, 1.15, 0.9);
+    const cap = mesh(new THREE.SphereGeometry(0.15, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), "#7a4a26"); cap.position.y = 0.05;
+    const stem = mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.07, 6), "#5a3820"); stem.position.y = 0.21;
+    bag.add(body, cap, stem);
+  } else {
+    const body = mesh(new THREE.SphereGeometry(0.14, 14, 10), "#5f7fa8"); body.scale.set(1, 1.05, 0.85);
+    const neck = mesh(new THREE.ConeGeometry(0.07, 0.12, 10), "#56739a"); neck.position.y = 0.17; neck.rotation.x = Math.PI;
+    const tie = mesh(new THREE.TorusGeometry(0.055, 0.015, 6, 12), "#c9a46a"); tie.rotation.x = Math.PI / 2; tie.position.y = 0.12;
+    bag.add(body, neck, tie);
+  }
+  B.add(bag);
+}
 const HANBOK_SKIRT = { "#f4c430": "#d9443c", "#e98aa8": "#2f4b7c", "#7fae63": "#e98aa8", "#b48ad8": "#f4c430", "#7fb3d9": "#e98aa8" };
 
 function makeAvatar(o) {
-  const skin = "#ffdcc0";
+  const noru = o.species === "noru";
+  const skin = noru ? NORU.fur : "#ffdcc0";
+  const handC = noru ? NORU.hoof : skin;
   const g = new THREE.Group();
   const P = {};
   const kind = OUTFITS[o.outfit] ? o.outfit : "casual";
@@ -1753,7 +1815,8 @@ function makeAvatar(o) {
   // 옷 종류별 색
   const C = {
     casual:  { top: main, sleeve: main, longSleeve: false, legs: "shorts", pants: o.pants || "#4a5a6a", shoe: o.shoe || "#e9785b" },
-    galot:   { top: main, sleeve: main, longSleeve: true, legs: "wide", pants: shade(main, 0.88), shoe: "#2b2624" },
+    galot:   { top: main, sleeve: main, longSleeve: true, legs: "wide", pants: shade(main, 0.88), shoe: o.shoe || "#2b2624" },
+    knit:    { top: main, sleeve: main, longSleeve: true, legs: "jeans", pants: "#4f72a0", shoe: "#8a5232" },
     hanbok:  { top: main, sleeve: main, longSleeve: true, legs: skirt ? "skirt" : "wide", pants: skirt ? (HANBOK_SKIRT[main] || "#d9443c") : "#f1e6d0", shoe: "#e98aa8" },
     haenyeo: { top: "#1d1f22", sleeve: "#1d1f22", longSleeve: true, legs: "suit", pants: "#1d1f22", shoe: "#26282b" },
     hiking:  { top: main, sleeve: main, longSleeve: true, legs: "long", pants: "#3c434a", shoe: "#7a5232" }
@@ -1770,6 +1833,7 @@ function makeAvatar(o) {
     } else {
       const w = C.legs === "wide" ? 0.15 : 0.12;
       const leg = mesh(new THREE.CylinderGeometry(w, w * 0.9, 0.56, 10), C.pants); leg.position.y = -0.27; lg.add(leg);
+      if (C.legs === "jeans") { const cuff = mesh(new THREE.CylinderGeometry(w * 1.08, w * 1.08, 0.08, 10), "#7d9bbd"); cuff.position.y = -0.5; lg.add(cuff); } // 접어 올린 청바지 단
       if (C.legs === "wide" && kind === "hanbok") { const daenim = mesh(new THREE.CylinderGeometry(w * 0.92, w * 0.92, 0.05, 10), "#7a5c8a"); daenim.position.y = -0.5; lg.add(daenim); } // 대님
     }
     let shoe;
@@ -1796,10 +1860,18 @@ function makeAvatar(o) {
     const pocket = mesh(new THREE.BoxGeometry(0.15, 0.12, 0.03), shade(main, 0.82)); pocket.position.set(0.15, 0.32, 0.35);
     const badge = mesh(new THREE.CircleGeometry(0.07, 12), "#f4c430"); badge.position.set(-0.15, 0.38, 0.355);
     B.add(collar, pocket, badge);
+  } else if (kind === "knit") { // 니트: 목·밑단 고무단, 초록 잎 무늬
+    const rib = mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 18), shade(main, 0.85)); rib.rotation.x = Math.PI / 2; rib.position.y = 0.6;
+    const hem = mesh(new THREE.TorusGeometry(0.36, 0.05, 8, 24), shade(main, 0.85)); hem.rotation.x = Math.PI / 2; hem.position.y = -0.02;
+    B.add(rib, hem);
+    for (let i = -2; i <= 2; i++) {
+      const leaf = mesh(new THREE.SphereGeometry(0.045, 8, 6), "#3f7a5a"); leaf.scale.set(0.6, 1.4, 0.3); leaf.position.set(i * 0.12, 0.28, 0.35); leaf.rotation.z = i * 0.15; B.add(leaf);
+      const dot = mesh(new THREE.SphereGeometry(0.02, 6, 4), "#fff6e0"); dot.position.set(i * 0.1 + 0.05, 0.44, 0.34); B.add(dot);
+    }
   } else if (kind === "galot") {
-    vCollar(shade(main, 0.7), 0.07);
-    const tie = mesh(new THREE.TorusGeometry(0.36, 0.035, 6, 24), "#4a3324"); tie.rotation.x = Math.PI / 2; tie.position.y = 0.06; B.add(tie);
-    const knot = mesh(new THREE.BoxGeometry(0.08, 0.18, 0.03), "#4a3324"); knot.position.set(0.18, -0.02, 0.33); knot.rotation.z = 0.2; B.add(knot);
+    vCollar(o.collar || shade(main, 0.7), 0.07);
+    const tie = mesh(new THREE.TorusGeometry(0.36, 0.035, 6, 24), o.belt || "#4a3324"); tie.rotation.x = Math.PI / 2; tie.position.y = 0.06; B.add(tie);
+    const knot = mesh(new THREE.BoxGeometry(0.08, 0.18, 0.03), o.belt || "#4a3324"); knot.position.set(0.18, -0.02, 0.33); knot.rotation.z = 0.2; B.add(knot);
   } else if (kind === "hanbok") {
     vCollar("#ffffff", 0.07); // 동정
     for (const [w, y, rz] of [[0.06, 0.18, 0.15], [0.06, 0.12, -0.1]]) { const goreum = mesh(new THREE.BoxGeometry(w, 0.42, 0.03), HANBOK_SKIRT[main] || "#d9443c"); goreum.position.set(0.12, y, 0.355); goreum.rotation.z = rz; B.add(goreum); } // 고름
@@ -1818,8 +1890,12 @@ function makeAvatar(o) {
     const a = new THREE.Group(); a.position.set(side * 0.42, 0.52, 0);
     const sleeve = mesh(new THREE.CapsuleGeometry(0.1, 0.1, 4, 8), C.sleeve); sleeve.position.y = -0.08;
     const fore = mesh(new THREE.CapsuleGeometry(C.longSleeve ? 0.09 : 0.08, 0.16, 4, 8), C.longSleeve ? C.sleeve : skin); fore.position.y = -0.3;
-    const hand = mesh(new THREE.SphereGeometry(0.1, 10, 8), skin); hand.position.y = -0.46;
+    const hand = mesh(new THREE.SphereGeometry(0.1, 10, 8), handC); hand.position.y = -0.46;
     a.add(sleeve, fore, hand);
+    if (kind === "knit") {
+      const cuff = mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.06, 10), shade(main, 0.85)); cuff.position.y = -0.38; a.add(cuff);
+      const leaf = mesh(new THREE.SphereGeometry(0.04, 8, 6), "#3f7a5a"); leaf.scale.set(0.6, 1.4, 0.3); leaf.position.set(0, -0.12, 0.1); a.add(leaf);
+    }
     if (kind === "hanbok") ["#d9443c", "#f4c430", "#2f7fa3", "#7fae63"].forEach((col, i) => { const band = mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.035, 10), col); band.position.y = -0.18 - i * 0.04; a.add(band); }); // 색동
     if (kind === "hiking") { const cuff = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 10), "#2f3437"); cuff.position.y = -0.38; a.add(cuff); }
     return a;
@@ -1848,6 +1924,8 @@ function makeAvatar(o) {
   B.add(P.armL, P.armR);
   // 머리
   const H = new THREE.Group(); H.position.y = 1.15; P.head = H;
+  if (noru) buildNoruHead(H, P, o);
+  else {
   const face = mesh(new THREE.SphereGeometry(0.55, 28, 20), skin); face.scale.set(1, 0.95, 0.97);
   H.add(face);
   for (const s of [-1, 1]) { const ear = mesh(new THREE.SphereGeometry(0.1, 10, 8), skin); ear.scale.set(0.6, 1, 0.8); ear.position.set(s * 0.54, -0.02, 0); H.add(ear); }
@@ -1902,9 +1980,11 @@ function makeAvatar(o) {
     const visor = mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 18, 1, false, -Math.PI / 2, Math.PI), shade(main, 0.8)); visor.position.set(0, 0, 0.38); visor.scale.z = 1.1;
     capG.add(dome, visor); H.add(capG);
   }
+  } // 사람 머리 끝
   B.add(H);
   // 등에 메는 것
-  if (kind === "galot") { // 구덕 (대나무 바구니)
+  if (o.bag) addCrossBag(B, o.bag);
+  else if (kind === "galot") { // 구덕 (대나무 바구니)
     const gd = mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 14, 1, true), "#c9a46a", { side: THREE.DoubleSide }); gd.position.set(0, 0.25, -0.5);
     const gdb = mesh(new THREE.CircleGeometry(0.26, 14), "#a8844a"); gdb.rotation.x = Math.PI / 2; gdb.position.set(0, 0.0, -0.5);
     for (let i = 0; i < 3; i++) { const rb = mesh(new THREE.TorusGeometry(0.3 + i * 0.02, 0.015, 4, 18), "#8a6a3a"); rb.rotation.x = Math.PI / 2; rb.position.set(0, 0.07 + i * 0.17, -0.5); B.add(rb); }
@@ -1940,6 +2020,9 @@ function makeAvatar(o) {
   P.umbrella.add(canopy, tip, stick); P.umbrella.position.x = 0.32; P.umbrella.rotation.z = -0.12; P.umbrella.visible = false; B.add(P.umbrella);
 
   g.add(P.legL, P.legR, hips, B);
+  if (noru) { // 짧은 꼬리
+    const tl = mesh(new THREE.SphereGeometry(0.11, 12, 10), "#f1dcb4"); tl.scale.set(0.9, 1.15, 0.7); tl.position.set(0, 0.66, -0.4); g.add(tl);
+  }
   g.userData.parts = P;
   return g;
 }
@@ -2718,7 +2801,7 @@ function openNeighborList() {
     ${NEIGHBORS.map(nb => {
       const friend = !!village.friends[nb.id];
       return `<div class="nb-row">
-        <span class="avatar" style="background:${nb.shirt}">${nb.name[0]}</span>
+        <span class="avatar" style="background:${nb.shirt}">${nb.species === "noru" ? "🦌" : nb.name[0]}</span>
         <div class="info"><b>${friend ? "🤝 " : ""}${nb.name}</b><br><span class="hearts" style="font-size:11px">${hearts(nb.id)}</span> · 오름 ${nb.awake.length}개</div>
         <button type="button" data-meet="${nb.id}">만나러 가기</button>
         ${friend ? `<button type="button" data-visit="${nb.id}">놀러 가기</button>` : ""}
@@ -3432,7 +3515,7 @@ function loop() {
   render();
 }
 // 개발·테스트용: 화면이 안 보일 때도 시간을 흘려 볼 수 있게 (콘솔에서 __game.advance(5))
-window.__game = { advance(sec) { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); }, env, setWeather, applySeason, buildIsland, get player() { return player; }, bugs, trees, get balloon() { return balloon; }, set balloonT(v) { balloonT = v; } };
+window.__game = { advance(sec) { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); }, env, setWeather, applySeason, buildIsland, get player() { return player; }, chars, bugs, trees, get balloon() { return balloon; }, set balloonT(v) { balloonT = v; } };
 function step(dt) {
   simTime += dt;
   const t = simTime;
