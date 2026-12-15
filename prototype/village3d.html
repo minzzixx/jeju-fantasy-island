@@ -264,7 +264,7 @@
     <label for="nameInput">탐험대원 이름</label>
     <input id="nameInput" maxlength="6" placeholder="예) 하늘" autocomplete="off">
     <label>캐릭터 고르기</label>
-    <div class="seg" id="charSeg" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="seg" id="charSeg" style="grid-template-columns:repeat(4,1fr)"></div>
     <label>옷 고르기</label>
     <div class="seg" id="outfitSeg" style="grid-template-columns:repeat(5,1fr)"></div>
     <label>옷 색</label>
@@ -1759,6 +1759,12 @@ function buildNoruHead(H, P, o) {
   const nose = mesh(new THREE.SphereGeometry(0.07, 12, 10), "#4a2c20"); nose.scale.set(1.4, 0.9, 0.9); nose.position.set(0, -0.1, 0.65); H.add(nose);
   const mouth = mesh(new THREE.SphereGeometry(0.075, 12, 10), "#7a2e2a"); mouth.scale.set(1.3, 0.7, 0.4); mouth.position.set(0, -0.28, 0.6); H.add(mouth);
   const tongue = mesh(new THREE.SphereGeometry(0.045, 10, 8), "#e98a8a"); tongue.scale.set(1.3, 0.6, 0.4); tongue.position.set(0, -0.31, 0.62); H.add(tongue);
+  if (o.female) { // 암컷: 송곳니 없이, 귀 옆에 작은 꽃 핀
+    const fl = new THREE.Group(); fl.position.set(0.36, 0.42, 0.3);
+    for (let i = 0; i < 5; i++) { const pe = mesh(new THREE.SphereGeometry(0.05, 8, 6), "#f6a5b8"); pe.scale.set(1, 1, 0.5); const a = i / 5 * Math.PI * 2; pe.position.set(Math.cos(a) * 0.055, Math.sin(a) * 0.055, 0); fl.add(pe); }
+    const core = mesh(new THREE.SphereGeometry(0.03, 8, 6), "#f4c430"); core.position.z = 0.02; fl.add(core);
+    fl.lookAt(0.9, 0.8, 1.2); H.add(fl);
+  }
   if (o.tusks) for (const s of [-1, 1]) { // 고라니 수컷의 긴 송곳니 (윗입술 양쪽에서 아래로)
     const tusk = mesh(new THREE.ConeGeometry(0.026, 0.16, 8), "#fbf6ea"); tusk.rotation.set(Math.PI - 0.25, 0, s * 0.12); tusk.position.set(s * 0.115, -0.3, 0.6); H.add(tusk);
   }
@@ -1828,7 +1834,7 @@ function makeAvatar(o) {
   }[kind];
   // 다리
   const mkLeg = (side) => {
-    const lg = new THREE.Group(); lg.position.set(side * 0.16, 0.62, 0);
+    const lg = new THREE.Group(); lg.position.set(side * 0.145, 0.62, 0);
     if (C.legs === "shorts") {
       const leg = mesh(new THREE.CylinderGeometry(0.1, 0.095, 0.42, 10), skin); leg.position.y = -0.24;
       const sock = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 10), "#ffffff"); sock.position.y = -0.47;
@@ -1845,9 +1851,10 @@ function makeAvatar(o) {
     if (kind === "hiking") { shoe = mesh(new THREE.CapsuleGeometry(0.13, 0.17, 4, 10), C.shoe); const cuff = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.12, 10), C.shoe); cuff.position.y = -0.5; lg.add(cuff); }
     else if (kind === "haenyeo") { shoe = mesh(new THREE.CapsuleGeometry(0.12, 0.16, 4, 10), C.shoe); const boot = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 10), C.shoe); boot.position.y = -0.48; lg.add(boot); }
     else if (kind === "hanbok") { shoe = mesh(new THREE.CapsuleGeometry(0.1, 0.15, 4, 10), C.shoe); const fl = mesh(new THREE.SphereGeometry(0.04, 6, 4), "#f4c430"); fl.position.set(0, -0.52, 0.2); lg.add(fl); } // 꽃신
-    else shoe = mesh(new THREE.CapsuleGeometry(0.12, 0.16, 4, 10), C.shoe);
-    shoe.rotation.x = Math.PI / 2; shoe.position.set(0, -0.56, 0.06);
-    const sole = mesh(new THREE.BoxGeometry(0.22, 0.05, 0.4), kind === "casual" ? "#ffffff" : "#2a2422"); sole.position.set(0, -0.66, 0.06);
+    else shoe = mesh(new THREE.SphereGeometry(0.135, 14, 10), C.shoe);
+    if (shoe.geometry.type === "SphereGeometry") { shoe.scale.set(0.88, 0.62, 1.38); shoe.position.set(0, -0.58, 0.07); } // 둥근 운동화·부츠
+    else { shoe.rotation.x = Math.PI / 2; shoe.position.set(0, -0.56, 0.06); }
+    const sole = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.045, 16), kind === "casual" ? "#ffffff" : "#2a2422"); sole.scale.set(1, 1, 1.6); sole.position.set(0, -0.655, 0.07);
     lg.add(shoe, sole); return lg;
   };
   P.legL = mkLeg(-1); P.legR = mkLeg(1);
@@ -1857,8 +1864,11 @@ function makeAvatar(o) {
   hips.position.y = skirt ? 0.55 : 0.72;
   // 몸통 (허리를 중심으로 숙일 수 있게)
   const B = new THREE.Group(); B.position.y = 0.8; P.body = B;
-  const torso = mesh(new THREE.CapsuleGeometry(0.35, 0.26, 6, 16), C.top); torso.position.y = 0.27;
-  B.add(torso);
+  // 몸통: 허리는 살짝 들어가고 가슴·어깨는 둥근 모양 (회전체로 만듦)
+  const torsoGeo = new THREE.LatheGeometry([[0.001, -0.12], [0.3, -0.1], [0.335, 0.0], [0.315, 0.14], [0.335, 0.3], [0.36, 0.44], [0.34, 0.55], [0.25, 0.64], [0.13, 0.69], [0.001, 0.7]].map(([r, y]) => new THREE.Vector2(r, y)), 22);
+  const torso = mesh(torsoGeo, C.top); torso.scale.z = 0.94;
+  const neckM = mesh(new THREE.CylinderGeometry(0.1, 0.115, 0.22, 12), skin); neckM.position.y = 0.74; // 목
+  B.add(torso, neckM);
   const vCollar = (color, w = 0.06) => { for (const s of [-1, 1]) { const b = mesh(new THREE.BoxGeometry(w, 0.36, 0.03), color); b.position.set(s * 0.08, 0.45, 0.33); b.rotation.set(-0.25, 0, s * 0.55); B.add(b); } };
   if (kind === "casual") {
     const collar = mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 18), "#ffffff"); collar.rotation.x = Math.PI / 2; collar.position.y = 0.6;
@@ -1892,17 +1902,20 @@ function makeAvatar(o) {
   }
   // 팔
   const mkArm = (side) => {
-    const a = new THREE.Group(); a.position.set(side * 0.42, 0.52, 0);
-    const sleeve = mesh(new THREE.CapsuleGeometry(0.1, 0.1, 4, 8), C.sleeve); sleeve.position.y = -0.08;
-    const fore = mesh(new THREE.CapsuleGeometry(C.longSleeve ? 0.09 : 0.08, 0.16, 4, 8), C.longSleeve ? C.sleeve : skin); fore.position.y = -0.3;
-    const hand = mesh(new THREE.SphereGeometry(0.1, 10, 8), handC); hand.position.y = -0.46;
-    a.add(sleeve, fore, hand);
+    const a = new THREE.Group(); a.position.set(side * 0.39, 0.5, 0);
+    const ai = new THREE.Group(); ai.rotation.z = side * 0.12; a.add(ai); // 팔이 몸에서 살짝 떨어져 자연스럽게 내려옴
+    const shoulder = mesh(new THREE.SphereGeometry(0.12, 12, 10), C.sleeve);
+    const sleeve = mesh(new THREE.CylinderGeometry(0.105, 0.09, 0.26, 12), C.sleeve); sleeve.position.y = -0.13;
+    const elbow = mesh(new THREE.SphereGeometry(0.088, 10, 8), C.longSleeve ? C.sleeve : skin); elbow.position.y = -0.26;
+    const fore = mesh(new THREE.CylinderGeometry(C.longSleeve ? 0.088 : 0.08, C.longSleeve ? 0.082 : 0.07, 0.18, 12), C.longSleeve ? C.sleeve : skin); fore.position.y = -0.35;
+    const hand = mesh(new THREE.SphereGeometry(0.085, 12, 10), handC); hand.scale.set(0.9, 1.12, 0.85); hand.position.y = -0.47;
+    ai.add(shoulder, sleeve, elbow, fore, hand);
     if (kind === "knit") {
-      const cuff = mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.06, 10), shade(main, 0.85)); cuff.position.y = -0.38; a.add(cuff);
-      const leaf = mesh(new THREE.SphereGeometry(0.04, 8, 6), "#3f7a5a"); leaf.scale.set(0.6, 1.4, 0.3); leaf.position.set(0, -0.12, 0.1); a.add(leaf);
+      const cuff = mesh(new THREE.CylinderGeometry(0.092, 0.092, 0.06, 12), shade(main, 0.85)); cuff.position.y = -0.41; ai.add(cuff);
+      const leaf = mesh(new THREE.SphereGeometry(0.04, 8, 6), "#3f7a5a"); leaf.scale.set(0.6, 1.4, 0.3); leaf.position.set(0, -0.12, 0.1); ai.add(leaf);
     }
-    if (kind === "hanbok") ["#d9443c", "#f4c430", "#2f7fa3", "#7fae63"].forEach((col, i) => { const band = mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.035, 10), col); band.position.y = -0.18 - i * 0.04; a.add(band); }); // 색동
-    if (kind === "hiking") { const cuff = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 10), "#2f3437"); cuff.position.y = -0.38; a.add(cuff); }
+    if (kind === "hanbok") ["#d9443c", "#f4c430", "#2f7fa3", "#7fae63"].forEach((col, i) => { const band = mesh(new THREE.CylinderGeometry(0.1 - i * 0.004, 0.1 - i * 0.004, 0.035, 12), col); band.position.y = -0.16 - i * 0.04; ai.add(band); }); // 색동
+    if (kind === "hiking") { const cuff = mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 12), "#2f3437"); cuff.position.y = -0.41; ai.add(cuff); }
     return a;
   };
   P.armL = mkArm(-1); P.armR = mkArm(1);
@@ -1928,7 +1941,7 @@ function makeAvatar(o) {
   P.net.add(netStick, ring, bag); P.net.visible = false; P.armR.add(P.net);
   B.add(P.armL, P.armR);
   // 머리
-  const H = new THREE.Group(); H.position.y = 1.15; P.head = H;
+  const H = new THREE.Group(); H.position.y = 1.2; H.scale.setScalar(0.9); P.head = H; // 머리를 조금 줄이고 목 위에 올림
   if (noru) buildNoruHead(H, P, o);
   else {
   const face = mesh(new THREE.SphereGeometry(0.55, 28, 20), skin); face.scale.set(1, 0.95, 0.97);
@@ -2322,41 +2335,72 @@ const animals = [];
 
 function makeHorse(o) {
   const g = new THREE.Group(); const P = { legs: [] };
-  const coat = o.color, dark = shade(o.color, 0.7);
-  const body = mesh(new THREE.CapsuleGeometry(0.5, 1.05, 8, 16), coat); body.rotation.x = Math.PI / 2; body.position.y = 1.35;
-  const belly = mesh(new THREE.SphereGeometry(0.46, 14, 10), coat); belly.scale.set(1, 0.85, 1.4); belly.position.y = 1.22;
-  g.add(body, belly);
-  [[-0.27, 0.58, 0], [0.27, 0.58, Math.PI], [-0.27, -0.6, Math.PI], [0.27, -0.6, 0]].forEach(([x, z, ph]) => {
-    const lg = new THREE.Group(); lg.position.set(x, 1.15, z); lg.userData.ph = ph;
-    const upper = mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.55, 10), coat); upper.position.y = -0.27;
-    const lower = mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.48, 8), dark); lower.position.y = -0.72;
-    const hoof = mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.14, 10), "#2a1f1a"); hoof.position.y = -1.0;
-    lg.add(upper, lower, hoof); g.add(lg); P.legs.push(lg);
+  // 제주마: 키가 작고 다부진 몸, 굵은 목, 풍성한 갈기
+  const coat = o.color, dark = shade(o.color, 0.72), light = shade(o.color, 1.12);
+  const body = mesh(new THREE.CapsuleGeometry(0.47, 0.95, 10, 18), coat); body.rotation.x = Math.PI / 2; body.position.set(0, 1.32, 0);
+  const chest = mesh(new THREE.SphereGeometry(0.47, 18, 14), coat); chest.scale.set(0.95, 1.02, 0.9); chest.position.set(0, 1.36, 0.52);
+  const rump = mesh(new THREE.SphereGeometry(0.5, 18, 14), coat); rump.scale.set(1.02, 0.98, 0.95); rump.position.set(0, 1.4, -0.52);
+  const withers = mesh(new THREE.SphereGeometry(0.3, 14, 10), coat); withers.scale.set(1, 0.8, 1.2); withers.position.set(0, 1.62, 0.42);
+  const belly = mesh(new THREE.SphereGeometry(0.44, 16, 12), light); belly.scale.set(0.95, 0.7, 1.55); belly.position.set(0, 1.08, 0);
+  g.add(body, chest, rump, withers, belly);
+  // 다리: 위쪽은 굵고 아래로 갈수록 가늘게, 무릎·발목·발굽
+  [[-0.25, 0.56, 0, true], [0.25, 0.56, Math.PI, true], [-0.26, -0.58, Math.PI, false], [0.26, -0.58, 0, false]].forEach(([x, z, ph, front]) => {
+    const lg = new THREE.Group(); lg.position.set(x, 1.12, z); lg.userData.ph = ph;
+    if (!front) { const thigh = mesh(new THREE.SphereGeometry(0.22, 12, 10), coat); thigh.scale.set(0.8, 1.35, 1); thigh.position.set(0, 0.02, -0.02); lg.add(thigh); }
+    const upper = mesh(new THREE.CylinderGeometry(front ? 0.13 : 0.15, 0.095, 0.52, 12), coat); upper.position.y = -0.26;
+    const knee = mesh(new THREE.SphereGeometry(0.1, 10, 8), coat); knee.position.set(0, -0.54, front ? 0 : -0.03);
+    const cannon = mesh(new THREE.CylinderGeometry(0.078, 0.072, 0.4, 10), dark); cannon.position.y = -0.76;
+    const fetlock = mesh(new THREE.SphereGeometry(0.088, 10, 8), dark); fetlock.position.y = -0.97;
+    const hoof = mesh(new THREE.CylinderGeometry(0.09, 0.115, 0.13, 12), "#2a1f1a"); hoof.position.set(0, -1.055, 0.015);
+    lg.add(upper, knee, cannon, fetlock, hoof); g.add(lg); P.legs.push(lg);
   });
-  // 목·머리
-  const neck = new THREE.Group(); neck.position.set(0, 1.55, 0.72); neck.rotation.x = -0.55; P.neck = neck;
-  const nm = mesh(new THREE.CylinderGeometry(0.22, 0.32, 0.95, 12), coat); nm.position.y = 0.42; neck.add(nm);
-  for (let i = 0; i < 6; i++) { const mn = mesh(new THREE.BoxGeometry(0.07, 0.2, 0.16), o.mane); mn.position.set(0, 0.1 + i * 0.15, -0.22 + i * 0.012); mn.rotation.x = 0.2; neck.add(mn); }
-  const head = new THREE.Group(); head.position.y = 0.92; head.rotation.x = 1.25; P.head = head;
-  const hm = mesh(new THREE.CapsuleGeometry(0.2, 0.42, 6, 12), coat); hm.rotation.x = Math.PI / 2; hm.position.z = 0.22;
-  const muzzle = mesh(new THREE.SphereGeometry(0.19, 12, 10), dark); muzzle.scale.set(1, 0.9, 1.1); muzzle.position.z = 0.55;
-  head.add(hm, muzzle);
-  for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat("#1a1412")); eye.position.set(s * 0.18, 0.08, 0.15); head.add(eye);
-    const ear = mesh(new THREE.ConeGeometry(0.07, 0.22, 6), coat); ear.position.set(s * 0.11, 0.2, -0.05); ear.rotation.x = -0.3; head.add(ear);
-    const nos = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), mat("#1a1412")); nos.position.set(s * 0.07, 0.02, 0.73); head.add(nos);
+  // 목·머리 (P.neck.rotation.x: 평소 -0.55, 탈 때 -0.75, 풀 뜯을 때 0.55 → 안쪽 그룹이 앞으로 기울임)
+  const neck = new THREE.Group(); neck.position.set(0, 1.5, 0.66); neck.rotation.x = -0.55; P.neck = neck;
+  const neckIn = new THREE.Group(); neckIn.rotation.x = 1.15; neck.add(neckIn);
+  const nBase = mesh(new THREE.SphereGeometry(0.32, 14, 10), coat); nBase.scale.set(0.9, 1, 1);
+  const nm = mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.78, 14), coat); nm.position.y = 0.38;
+  neckIn.add(nBase, nm);
+  for (let i = 0; i < 7; i++) { // 갈기: 목 뒤쪽을 따라 둥근 털 뭉치
+    const mn = mesh(new THREE.SphereGeometry(0.12, 10, 8), o.mane); mn.scale.set(0.55, 1.1, 0.7); mn.position.set((i % 2 ? 0.03 : -0.03), 0.04 + i * 0.12, -0.2 + i * 0.012); neckIn.add(mn);
   }
-  const forelock = mesh(new THREE.BoxGeometry(0.14, 0.08, 0.2), o.mane); forelock.position.set(0, 0.2, 0.05); head.add(forelock);
-  if (o.blaze) { const bz = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.42), mat("#ffffff")); bz.position.set(0, 0.2, 0.36); head.add(bz); }
-  neck.add(head); g.add(neck);
-  // 꼬리
-  const tail = new THREE.Group(); tail.position.set(0, 1.55, -1.02); tail.rotation.x = -0.5; P.tail = tail;
-  const tm = mesh(new THREE.ConeGeometry(0.15, 0.95, 8), o.mane); tm.rotation.x = Math.PI; tm.position.y = -0.45; tail.add(tm);
+  const head = new THREE.Group(); head.position.y = 0.78; P.head = head;
+  const skull = mesh(new THREE.SphereGeometry(0.22, 16, 12), coat); skull.scale.set(1, 1, 1.05); skull.position.set(0, 0.04, 0.02);
+  const face = mesh(new THREE.CylinderGeometry(0.15, 0.21, 0.42, 14), coat); face.rotation.x = Math.PI / 2; face.position.set(0, -0.01, 0.26);
+  const muzzle = mesh(new THREE.SphereGeometry(0.165, 14, 10), light); muzzle.scale.set(1, 0.88, 1); muzzle.position.set(0, -0.04, 0.48);
+  const jaw = mesh(new THREE.SphereGeometry(0.17, 12, 10), coat); jaw.scale.set(1, 0.8, 1.1); jaw.position.set(0, -0.09, 0.04);
+  head.add(skull, face, muzzle, jaw);
+  for (const s of [-1, 1]) {
+    const eyeW = mesh(new THREE.SphereGeometry(0.06, 10, 8), "#ffffff"); eyeW.scale.set(0.5, 1, 1); eyeW.position.set(s * 0.19, 0.09, 0.1);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), mat("#1a1412")); eye.scale.set(0.6, 1, 1); eye.position.set(s * 0.205, 0.09, 0.105);
+    const hl = mesh(new THREE.SphereGeometry(0.014, 6, 4), "#ffffff"); hl.position.set(s * 0.232, 0.11, 0.12);
+    head.add(eyeW, eye, hl);
+    const ear = mesh(new THREE.ConeGeometry(0.06, 0.2, 8), coat); ear.scale.set(1, 1, 0.6); ear.position.set(s * 0.1, 0.28, -0.04); ear.rotation.set(-0.15, 0, -s * 0.18); head.add(ear);
+    const earIn = mesh(new THREE.ConeGeometry(0.035, 0.14, 6), "#3a2a22"); earIn.scale.set(1, 1, 0.5); earIn.position.set(s * 0.1, 0.27, -0.015); earIn.rotation.set(-0.15, 0, -s * 0.18); head.add(earIn);
+    const nos = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), mat("#2a1f1a")); nos.scale.set(1, 0.7, 0.5); nos.position.set(s * 0.065, 0.0, 0.62); head.add(nos);
+  }
+  const forelock = mesh(new THREE.SphereGeometry(0.1, 10, 8), o.mane); forelock.scale.set(0.9, 0.6, 1.4); forelock.position.set(0, 0.22, 0.08); forelock.rotation.x = 0.3; head.add(forelock);
+  if (o.blaze) { const bz = mesh(new THREE.SphereGeometry(0.07, 10, 8), "#ffffff"); bz.scale.set(0.55, 0.25, 3.4); bz.position.set(0, 0.155, 0.28); bz.rotation.x = 0.28; head.add(bz); }
+  // 굴레 (끈)
+  const nose = mesh(new THREE.TorusGeometry(0.17, 0.018, 6, 18), "#7a3a2a"); nose.position.set(0, -0.02, 0.4); head.add(nose);
+  const cheekStrap = mesh(new THREE.TorusGeometry(0.21, 0.016, 6, 18), "#7a3a2a"); cheekStrap.rotation.y = Math.PI / 2; cheekStrap.scale.set(1, 1.15, 0.9); cheekStrap.position.set(0, 0.03, 0.12); head.add(cheekStrap);
+  neckIn.add(head); g.add(neck);
+  // 꼬리: 뿌리에서 풍성하게 흘러내림
+  const tail = new THREE.Group(); tail.position.set(0, 1.6, -0.98); tail.rotation.x = -0.5; P.tail = tail;
+  const tRoot = mesh(new THREE.SphereGeometry(0.1, 10, 8), o.mane); tail.add(tRoot);
+  const tm = mesh(new THREE.CylinderGeometry(0.08, 0.17, 0.95, 12), o.mane); tm.position.set(0, -0.48, -0.03); tail.add(tm);
+  const tEnd = mesh(new THREE.SphereGeometry(0.17, 12, 8), o.mane); tEnd.scale.set(1, 0.5, 1); tEnd.position.set(0, -0.95, -0.03); tail.add(tEnd);
   g.add(tail);
-  // 안장 (체험용)
-  const blanket = mesh(new THREE.BoxGeometry(0.82, 0.05, 0.75), "#e0c070"); blanket.position.set(0, 1.86, 0.02);
-  const saddle = mesh(new THREE.BoxGeometry(0.55, 0.12, 0.55), "#8b3a2e"); saddle.position.set(0, 1.93, 0.02);
-  g.add(blanket, saddle);
+  // 안장 (체험용): 담요 + 둥근 안장 + 등자
+  const blanket = mesh(new THREE.SphereGeometry(0.5, 24, 8, 0, Math.PI * 2, 0, 0.85), "#e0c070", { side: THREE.DoubleSide }); blanket.scale.set(1, 1, 0.82); blanket.position.set(0, 1.31, 0.04); // 등을 덮는 담요
+  const saddle = mesh(new THREE.SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), "#8b3a2e"); saddle.scale.set(1, 0.35, 1.05); saddle.position.set(0, 1.8, 0.04);
+  const pommel = mesh(new THREE.SphereGeometry(0.07, 8, 6), "#6b2a22"); pommel.position.set(0, 1.93, 0.33);
+  const cantle = mesh(new THREE.SphereGeometry(0.16, 10, 6), "#6b2a22"); cantle.scale.set(1.4, 0.45, 0.5); cantle.position.set(0, 1.9, -0.26);
+  g.add(blanket, saddle, pommel, cantle);
+  for (const s of [-1, 1]) {
+    const strap = mesh(new THREE.BoxGeometry(0.03, 0.42, 0.05), "#5a3424"); strap.position.set(s * 0.48, 1.5, 0.06); strap.rotation.z = s * 0.1;
+    const stirrup = mesh(new THREE.TorusGeometry(0.06, 0.014, 6, 12), "#b8b8b8"); stirrup.position.set(s * 0.5, 1.25, 0.06); stirrup.rotation.y = Math.PI / 2;
+    g.add(strap, stirrup);
+  }
   g.userData.parts = P;
   return g;
 }
@@ -3416,7 +3460,7 @@ renderStartOutfit();
 swatchRow($("hairSwatches"), HAIRS, () => chosenHair, (c) => { chosenHair = c; });
 
 /* 캐릭터 종류: 사람 · 노루(뿔) · 고라니(뿔 없음) */
-const CHAR_TYPES = [["human", "🧒", "사람"], ["noru", "🦌", "노루"], ["gorani", "🦌", "고라니"]];
+const CHAR_TYPES = [["human", "🧒", "사람"], ["noru", "🦌", "노루"], ["gorani", "🦌", "고라니 수컷"], ["goraniF", "🦌", "고라니 암컷"]];
 if (village.char === "noruA") village.char = "noru"; // 예전 저장값 정리
 let chosenChar = CHAR_TYPES.some(t => t[0] === village.char) ? village.char : "human";
 function renderStartChar() {
@@ -3431,8 +3475,8 @@ renderStartChar();
 function playerLook() {
   const outfit = village.outfit || "casual";
   const look = { name: village.name, outfit, shirt: village.shirt, pants: "#3f5566", hat: "#f08a24", band: "#ffffff", hair: village.hair, style: village.style || "short", umbrella: "#f4c430", shoe: "#2f7fa3" };
-  if (village.char === "noru" || village.char === "gorani") {
-    look.species = "noru"; look.antlers = village.char === "noru"; look.tusks = village.char === "gorani"; // 같은 사슴과 모델: 노루 수컷은 뿔, 고라니 수컷은 송곳니
+  if (village.char === "noru" || village.char === "gorani" || village.char === "goraniF") {
+    look.species = "noru"; look.antlers = village.char === "noru"; look.tusks = village.char === "gorani"; look.female = village.char === "goraniF"; // 같은 사슴과 모델: 노루 수컷은 뿔, 고라니 수컷은 송곳니
     if (outfit === "galot") Object.assign(look, { collar: "#efdcbc", belt: shade(village.shirt, 0.8), shoe: "#a8743a", bag: "pouch" }); // 그림처럼 갈옷 + 파란 복주머니
     if (outfit === "knit") look.bag = "acorn"; // 니트 + 도토리 가방
   }
@@ -3455,7 +3499,7 @@ function openWardrobe() {
   openPanel(`
     <h3>👗 옷장</h3>
     <label style="display:block;font-weight:800">캐릭터</label>
-    <div class="seg" style="grid-template-columns:repeat(3,1fr)">${CHAR_TYPES.map(([k, ic, n]) => `<button type="button" data-ch="${k}" class="${(village.char || "human") === k ? "on" : ""}">${ic}<br>${n}</button>`).join("")}</div>
+    <div class="seg" style="grid-template-columns:repeat(4,1fr)">${CHAR_TYPES.map(([k, ic, n]) => `<button type="button" data-ch="${k}" class="${(village.char || "human") === k ? "on" : ""}">${ic}<br>${n}</button>`).join("")}</div>
     <label style="display:block;margin-top:10px;font-weight:800">옷</label>
     <div class="seg" style="grid-template-columns:repeat(5,1fr)">${Object.entries(OUTFITS).map(([k, of]) => `<button type="button" data-of="${k}" class="${k === cur ? "on" : ""}">${of.icon}<br>${of.name}</button>`).join("")}</div>
     <label style="display:block;margin-top:10px;font-weight:800">색</label>
@@ -3474,7 +3518,8 @@ function openWardrobe() {
   $("panelBody").querySelectorAll("[data-hs]").forEach(b => b.addEventListener("click", () => { village.style = b.dataset.hs; apply(); }));
   $("panelBody").querySelectorAll("[data-ch]").forEach(b => b.addEventListener("click", () => {
     village.char = b.dataset.ch; apply();
-    say(player, { human: "🧒 다시 사람이 되었수다!", noru: "🦌 제주 노루가 되었수다!", gorani: "🦌 고라니가 되었수다!" }[village.char]);
+    say(player, { human: "🧒 다시 사람이 되었수다!", noru: "🦌 제주 노루가 되었수다!", gorani: "🦌 고라니가 되었수다!", goraniF: "🦌 고라니가 되었수다!" }[village.char]);
+    if (village.char === "goraniF") halmangSay("암컷 고라니는 송곳니가 없어 얼굴이 순하단다. 고라니는 육지 물가 풀숲에 살고, 제주 섬에는 노루가 산단다.");
     if (village.char === "noru") halmangSay("노루는 한라산과 오름 숲에 사는 제주의 대표 동물이란다. 수컷 노루는 뿔이 있고, 겨울이면 먹이를 찾아 낮은 곳까지 내려오기도 하지.");
     if (village.char === "gorani") halmangSay("고라니는 노루와 닮았지만 뿔이 없고, 수컷은 긴 송곳니가 있단다. 육지 물가 풀숲에 살고, 제주 섬에는 노루가 산단다.");
   }));
@@ -3548,7 +3593,7 @@ function loop() {
   render();
 }
 // 개발·테스트용: 화면이 안 보일 때도 시간을 흘려 볼 수 있게 (콘솔에서 __game.advance(5))
-window.__game = { advance(sec) { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); }, env, setWeather, applySeason, buildIsland, get player() { return player; }, chars, bugs, trees, get balloon() { return balloon; }, set balloonT(v) { balloonT = v; } };
+window.__game = { advance(sec) { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); }, env, setWeather, applySeason, buildIsland, get player() { return player; }, chars, animals, bugs, trees, get balloon() { return balloon; }, set balloonT(v) { balloonT = v; } };
 function step(dt) {
   simTime += dt;
   const t = simTime;
