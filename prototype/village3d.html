@@ -321,8 +321,8 @@ const NEIGHBORS = [
   { id: "badang",  name: "바당", outfit: "haenyeo", shirt: "#2f7fa3", pants: "#e9e2cf", hat: "#ffffff", band: "#2f7fa3", hair: "#1f1a17", style: "short",   umbrella: "#2f7fa3", awake: ["seongsan", "akkeun", "geumoreum"], seed: 33 },
   { id: "byeolbi", name: "별비", outfit: "casual", shirt: "#b48ad8", pants: "#4a4060", hat: "#f08a24", band: "#ffffff", hair: "#8a5a3a", style: "pony",    umbrella: "#b48ad8", awake: ["saebyeol"], seed: 44 },
   { id: "gyuri",   name: "귤이", outfit: "galot", shirt: "#b8642e", pants: "#4a5a6a", hat: "#5c8a4a", band: "#f4c430", hair: "#2a1f1a", style: "bob",     umbrella: "#f08a24", awake: ["dodubong", "geumoreum", "saebyeol", "sarabong", "akkeun", "seongsan"], seed: 55 },
-  // 제주 노루 이웃 (사용자 캐릭터 디자인)
-  { id: "nori",    name: "노리", species: "noru", outfit: "galot", shirt: "#b8774a", collar: "#efdcbc", belt: "#9a5a34", shoe: "#a8743a", bag: "pouch", umbrella: "#5f7fa8", awake: ["saebyeol", "akkeun"], seed: 66 },
+  // 사슴과 이웃 (사용자 캐릭터 디자인): 라니 = 고라니(뿔 없음), 토리 = 노루(뿔)
+  { id: "nori",    name: "라니", species: "noru", animal: "gorani", outfit: "galot", shirt: "#b8774a", collar: "#efdcbc", belt: "#9a5a34", shoe: "#a8743a", bag: "pouch", umbrella: "#5f7fa8", awake: ["saebyeol", "akkeun"], seed: 66 },
   { id: "tori",    name: "토리", species: "noru", outfit: "knit", shirt: "#d9a43a", antlers: true, bag: "acorn", umbrella: "#7fa36a", awake: ["geumoreum", "dodubong", "saebyeol"], seed: 77 }
 ];
 const SHIRTS = ["#7fae63", "#2f7fa3", "#e9785b", "#b48ad8", "#f4c430"];
@@ -3412,8 +3412,9 @@ function renderStartOutfit() {
 renderStartOutfit();
 swatchRow($("hairSwatches"), HAIRS, () => chosenHair, (c) => { chosenHair = c; });
 
-/* 캐릭터 종류: 사람 · 노루 · 뿔 노루 */
-const CHAR_TYPES = [["human", "🧒", "사람"], ["noru", "🦌", "노루"], ["noruA", "🦌", "뿔 노루"]];
+/* 캐릭터 종류: 사람 · 노루(뿔) · 고라니(뿔 없음) */
+const CHAR_TYPES = [["human", "🧒", "사람"], ["noru", "🦌", "노루"], ["gorani", "🦌", "고라니"]];
+if (village.char === "noruA") village.char = "noru"; // 예전 저장값 정리
 let chosenChar = CHAR_TYPES.some(t => t[0] === village.char) ? village.char : "human";
 function renderStartChar() {
   $("charSeg").innerHTML = CHAR_TYPES.map(([k, ic, n]) => `<button type="button" data-ch="${k}" class="${k === chosenChar ? "on" : ""}">${ic}<br>${n}</button>`).join("");
@@ -3427,8 +3428,8 @@ renderStartChar();
 function playerLook() {
   const outfit = village.outfit || "casual";
   const look = { name: village.name, outfit, shirt: village.shirt, pants: "#3f5566", hat: "#f08a24", band: "#ffffff", hair: village.hair, style: village.style || "short", umbrella: "#f4c430", shoe: "#2f7fa3" };
-  if (village.char === "noru" || village.char === "noruA") {
-    look.species = "noru"; look.antlers = village.char === "noruA";
+  if (village.char === "noru" || village.char === "gorani") {
+    look.species = "noru"; look.antlers = village.char === "noru"; // 같은 사슴과 모델, 노루만 뿔
     if (outfit === "galot") Object.assign(look, { collar: "#efdcbc", belt: shade(village.shirt, 0.8), shoe: "#a8743a", bag: "pouch" }); // 그림처럼 갈옷 + 파란 복주머니
     if (outfit === "knit") look.bag = "acorn"; // 니트 + 도토리 가방
   }
@@ -3470,8 +3471,9 @@ function openWardrobe() {
   $("panelBody").querySelectorAll("[data-hs]").forEach(b => b.addEventListener("click", () => { village.style = b.dataset.hs; apply(); }));
   $("panelBody").querySelectorAll("[data-ch]").forEach(b => b.addEventListener("click", () => {
     village.char = b.dataset.ch; apply();
-    say(player, village.char === "human" ? "🧒 다시 사람이 되었수다!" : "🦌 제주 노루가 되었수다!");
-    if (village.char !== "human") halmangSay("노루는 한라산과 오름 숲에 사는 제주의 대표 동물이란다. 겨울이면 먹이를 찾아 낮은 곳까지 내려오기도 하지.");
+    say(player, { human: "🧒 다시 사람이 되었수다!", noru: "🦌 제주 노루가 되었수다!", gorani: "🦌 고라니가 되었수다!" }[village.char]);
+    if (village.char === "noru") halmangSay("노루는 한라산과 오름 숲에 사는 제주의 대표 동물이란다. 수컷 노루는 뿔이 있고, 겨울이면 먹이를 찾아 낮은 곳까지 내려오기도 하지.");
+    if (village.char === "gorani") halmangSay("고라니는 노루와 닮았지만 뿔이 없고, 수컷은 긴 송곳니가 있단다. 육지 물가 풀숲에 살고, 제주 섬에는 노루가 산단다.");
   }));
 }
 $("wardrobeBtn").addEventListener("click", () => started && openWardrobe());
