@@ -72,7 +72,8 @@
   }
 
   function realClick(el) {
-    const o = { bubbles: true, cancelable: true, view: window };
+    const r = el.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, view: window, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
     ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((t) => {
       const Ev = t.startsWith('pointer') ? PointerEvent : MouseEvent;
       el.dispatchEvent(new Ev(t, o));
@@ -157,11 +158,12 @@
       [...document.querySelectorAll('[role=option]')].find((o) => visible(o) && names.includes(o.textContent.trim()));
     // 마우스 이벤트만으로는 목록이 안 열리는 경우가 있어 키보드(아래 화살표)로도 엽니다.
     realClick(listbox);
-    let opt = await waitFor(findOpt, 500);
+    // 목록이 열리는 데 시간이 걸리므로 넉넉히 기다립니다 (너무 일찍 키를 누르면 열린 목록이 닫힙니다).
+    let opt = await waitFor(findOpt, 2500);
     if (!opt) {
       listbox.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, which: 40, bubbles: true, cancelable: true }));
       listbox.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, which: 40, bubbles: true }));
-      opt = await waitFor(findOpt, 3000);
+      opt = await waitFor(findOpt, 2500);
     }
     if (!opt) throw new Error('질문 유형 목록을 찾지 못했습니다: ' + names[0]);
     realClick(opt);
@@ -179,13 +181,30 @@
     if (!cur) throw new Error('옵션 입력칸을 찾지 못했습니다.');
     if (!(await setText(cur, options[0]))) throw new Error('첫 옵션을 입력하지 못했습니다: ' + options[0]);
     for (let i = 1; i < options.length; i++) {
-      pressEnter(cur);
-      cur = await waitFor(() => {
-        const inputs = optionInputs(getItem(id));
-        return inputs.length >= i + 1 && inputs[i];
-      });
+      // 새 칸이 안 생기면 Enter를 다시 누르며 재시도 (Forms가 다시 그리는 동안 키 입력이 무시될 수 있음)
+      cur = null;
+      for (let tryNo = 0; tryNo < 3 && !cur; tryNo++) {
+        const prev = optionInputs(getItem(id))[i - 1] || null;
+        if (prev) { prev.focus(); }
+        pressEnter(prev || optionInputs(getItem(id)).at(-1));
+        cur = await waitFor(() => {
+          const inputs = optionInputs(getItem(id));
+          return inputs.length >= i + 1 && inputs[i];
+        }, 2500);
+      }
       if (!cur) throw new Error(`옵션 ${i + 1}번 칸을 만들지 못했습니다: ${options[i]}`);
-      if (!(await setText(cur, options[i]))) throw new Error(`옵션 ${i + 1}번을 입력하지 못했습니다: ${options[i]}`);
+      await sleep(250); // 새 칸이 안정될 때까지 대기
+      // 입력 후 값이 다시 기본값으로 돌아가는 경우가 있어 재검증
+      let ok = false;
+      for (let tryNo = 0; tryNo < 3 && !ok; tryNo++) {
+        const inp = optionInputs(getItem(id))[i];
+        if (!inp) break;
+        if (!(await setText(inp, options[i]))) continue;
+        await sleep(300);
+        const again = optionInputs(getItem(id))[i];
+        ok = !!again && again.value.trim() === options[i];
+      }
+      if (!ok) throw new Error(`옵션 ${i + 1}번을 입력하지 못했습니다: ${options[i]}`);
     }
   }
 
@@ -207,7 +226,9 @@
       // 새 양식의 비어 있는 기본 질문은 재사용
       let id;
       const items = questionItems();
-      const blank = items.length === 1 && i === 0 && !itemTitleBox(items[0]).textContent.trim();
+      // 새 폼의 기본 질문(제목이 비었거나 '제목 없는 질문')은 새로 추가하지 않고 재사용
+      const firstTitle = items.length ? itemTitleBox(items[0]).textContent.trim() : '';
+      const blank = items.length === 1 && i === 0 && (!firstTitle || firstTitle === '제목 없는 질문' || firstTitle === 'Untitled Question');
       id = blank ? items[0].getAttribute('data-item-id') : await addQuestion();
 
       const hasOptions = q.type === 'radio' || q.type === 'checkbox';
