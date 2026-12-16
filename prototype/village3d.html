@@ -38,7 +38,7 @@
     font-size: 12px; font-weight: 800; white-space: nowrap;
     box-shadow: 0 2px 0 rgba(0,0,0,.08);
   }
-  .tag.me { background: var(--tangerine); color: #fff; }
+  .tag.me { background: #ffd36e; color: #3d1f00; }
   .tag.friend::before { content: "🤝 "; }
   .tag.oreum { background: rgba(47,52,55,.72); color: #fff; font-size: 11px; }
   .tag.oreum.awake { background: rgba(92,138,74,.9); }
@@ -68,8 +68,8 @@
   #serverInfo { font-size: 12px; font-weight: 700; color: var(--muted); padding: 5px 12px; }
   #envChip { border: 0; cursor: pointer; font-size: 13px; }
   .hud-btn {
-    display: none; border: 0; cursor: pointer; background: var(--tangerine); color: #fff;
-    border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 #c96d14;
+    display: none; border: 0; cursor: pointer; background: linear-gradient(#ffd36e, #f7a43a); color: #3d1f00;
+    border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 #c47314;
   }
   #topRight { top: 14px; right: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
   #materials { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
@@ -147,12 +147,13 @@
   .chip.sea { background: var(--sea-light); color: var(--sea); }
   .btn {
     display: block; width: 100%; border: 0; cursor: pointer; padding: 12px; border-radius: 14px;
-    font-size: 15px; font-weight: 800; background: var(--tangerine); color: #fff; margin-top: 8px;
-    box-shadow: 0 4px 0 #c96d14; text-align: center; text-decoration: none;
+    font-size: 15px; font-weight: 800; background: linear-gradient(#ffd36e, #f7a43a); color: #3d1f00; margin-top: 8px;
+    box-shadow: 0 4px 0 #c47314; text-align: center; text-decoration: none;
   }
+  .btn:not(:disabled):hover { background: linear-gradient(#ffdc85, #f9ae4a); }
   .btn.secondary { background: #fff; color: var(--basalt); border: 2px solid var(--line); box-shadow: none; }
   .btn.demo { background: var(--sea-light); color: var(--sea); border: 2px dashed var(--sea); box-shadow: none; font-size: 14px; }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn:disabled { background: #e9e4d8; color: #6f6a60; box-shadow: 0 4px 0 #cfc7b5; cursor: not-allowed; }
   .row { display: flex; gap: 6px; }
   .row .btn { flex: 1; }
   .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }

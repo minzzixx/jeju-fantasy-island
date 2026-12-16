@@ -32,13 +32,13 @@
   .game { display: flex; flex-direction: column; height: 100vh; }
   .hud {
     display: flex; align-items: center; gap: 14px;
-    padding: 10px 18px; background: var(--oreum); color: #fff;
+    padding: 10px 18px; background: #44703a; color: #fff;
     box-shadow: 0 2px 10px rgba(0,0,0,.15); z-index: 5;
   }
   .hud .title { font-weight: 800; font-size: 17px; }
   .hud .spacer { flex: 1; }
   .hud .pill { background: rgba(255,255,255,.18); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 700; }
-  .hud button { background: rgba(255,255,255,.22); color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  .hud button { background: #fffaf0; color: #3f5a2e; font-weight: 800; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
   .stage { flex: 1; display: flex; min-height: 0; }
   .map-wrap { position: relative; flex: 1; min-width: 0; overflow: hidden; }
   #map { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; }
@@ -144,6 +144,11 @@
   .face svg { width: 100%; height: 100%; display: block; }
   .face.talk svg { animation: nod .4s ease-in-out 4; transform-origin: 50% 90%; }
   @keyframes nod { 50% { transform: rotate(-4deg) translateY(-2px); } }
+  .face {  background: radial-gradient(circle at 50% 35%, #fffdf0, #ffe7a8); }
+  .face .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.2s infinite; }
+  @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+  .face .wave { transform-box: fill-box; transform-origin: 30% 100%; animation: wave 2.6s ease-in-out infinite; }
+  @keyframes wave { 0%, 55%, 100% { transform: rotate(0); } 65% { transform: rotate(-16deg); } 75% { transform: rotate(10deg); } 85% { transform: rotate(-12deg); } }
   .bubble {
     background: #fff; border: 2px solid var(--line); border-radius: 18px 18px 18px 4px;
     padding: 10px 14px; font-size: 15px; line-height: 1.55; box-shadow: 0 4px 12px rgba(0,0,0,.1);
@@ -174,9 +179,11 @@
   .btn {
     display: block; width: 100%; border: 0; cursor: pointer; margin-top: 12px;
     padding: 14px; border-radius: 14px; font-size: 16px; font-weight: 800;
-    background: var(--tangerine); color: #fff; box-shadow: 0 4px 0 #c96d14;
+    background: linear-gradient(#ffd36e, #f7a43a); color: #3d1f00; box-shadow: 0 4px 0 #c47314;
+    border: 2px solid #c47314;
   }
-  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #c96d14; }
+  .btn:hover { background: linear-gradient(#ffdc85, #f9ae4a); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #c47314; }
   .btn.secondary { background: #fff; color: var(--basalt); border: 2px solid var(--line); box-shadow: none; }
   .btn.small { padding: 9px; font-size: 13.5px; }
   .btn:disabled { opacity: .5; cursor: default; }
@@ -1333,25 +1340,44 @@ const say = (html) => {
   clearTimeout(talkTimer); talkTimer = setTimeout(() => face.classList.remove("talk"), 1600);
 };
 
-/* 직접 그린 설문대할망: 갈옷, 하얀 머릿수건, 웃는 눈 */
+/* 직접 그린 설문대할망: 동그란 얼굴, 반짝이는 눈(깜빡), 발그레한 볼, 리본 매듭 머릿수건, 동백꽃 핀, 손 흔들기 */
 const HALMANG = `<svg viewBox="0 0 100 100" aria-hidden="true">
-  <path d="M10 104 Q14 74 50 71 Q86 74 90 104 Z" fill="#b86b3c"/>
-  <path d="M10 104 Q14 74 50 71 Q86 74 90 104" fill="none" stroke="#8a4a24" stroke-width="1.5"/>
-  <path d="M41 73 L50 86 L59 73 Z" fill="#f3e3c8"/>
-  <path d="M30 92 q6 -4 12 0 M58 92 q6 -4 12 0" stroke="#8a4a24" stroke-width="1.2" fill="none" opacity=".6"/>
-  <ellipse cx="50" cy="47" rx="27" ry="27" fill="#cfcac2"/>
-  <ellipse cx="50" cy="53" rx="21.5" ry="22.5" fill="#f5d0ac"/>
-  <path d="M28 44 Q30 52 29.5 59 M72 44 Q70 52 70.5 59" stroke="#b8b1a6" stroke-width="4" stroke-linecap="round" fill="none"/>
-  <path d="M23 45 Q24 17 50 15 Q76 17 77 45 Q67 34 50 34 Q33 34 23 45 Z" fill="#f6f1e4" stroke="#cfc4ad" stroke-width="1.3"/>
-  <path d="M30 31 Q50 24 70 31" stroke="#d9cfb8" stroke-width="1.2" fill="none"/>
-  <ellipse cx="79" cy="40" rx="6.5" ry="4.5" fill="#f6f1e4" stroke="#cfc4ad" stroke-width="1.2"/>
-  <path d="M82 43 Q88 50 85 56 M79 44 Q82 52 78 57" stroke="#cfc4ad" stroke-width="3" stroke-linecap="round" fill="none"/>
-  <path d="M43 40 Q50 38 57 40" stroke="#dcae8c" stroke-width="1.2" fill="none"/>
-  <path d="M37 51 Q41.5 46.5 46 51 M54 51 Q58.5 46.5 63 51" stroke="#5b4a36" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-  <path d="M33 51 l-3 -1.5 M33 53 l-3 1 M67 51 l3 -1.5 M67 53 l3 1" stroke="#c9967a" stroke-width="1" stroke-linecap="round"/>
-  <circle cx="36" cy="59" r="5" fill="#f2998a" opacity=".55"/><circle cx="64" cy="59" r="5" fill="#f2998a" opacity=".55"/>
-  <path d="M50 52 Q47.5 57.5 51 58.5" stroke="#c99a7c" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-  <path d="M42 63.5 Q50 70.5 58 63.5" stroke="#8a4b3a" stroke-width="2.4" stroke-linecap="round" fill="#c96a5a" fill-opacity=".35"/>
+  <defs>
+    <radialGradient id="hmSkin" cx="45%" cy="38%" r="68%"><stop offset="0%" stop-color="#ffeedd"/><stop offset="100%" stop-color="#f6c9a0"/></radialGradient>
+    <linearGradient id="hmScarf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#ebe4d6"/></linearGradient>
+    <linearGradient id="hmCloth" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#dc8f52"/><stop offset="100%" stop-color="#b8693a"/></linearGradient>
+  </defs>
+  <path d="M17 104 Q19 79 50 77 Q81 79 83 104 Z" fill="url(#hmCloth)"/>
+  <path d="M39 78.5 L50 90 L61 78.5 Q50 82 39 78.5 Z" fill="#fff3df" stroke="#e7d3b3" stroke-width="1"/>
+  <circle cx="50" cy="95" r="1.8" fill="#8a4a24"/>
+  <g class="wave">
+    <path d="M77 95 Q81 86 83.5 80" stroke="#c97a45" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <circle cx="85" cy="75.5" r="5.6" fill="url(#hmSkin)" stroke="#e8b48c" stroke-width=".8"/>
+  </g>
+  <circle cx="24.5" cy="55" r="7" fill="#dcd7cf"/><circle cx="22.5" cy="62.5" r="5.5" fill="#cfc9c0"/>
+  <circle cx="75.5" cy="55" r="7" fill="#dcd7cf"/><circle cx="77.5" cy="62.5" r="5.5" fill="#cfc9c0"/>
+  <ellipse cx="50" cy="55" rx="27" ry="25.5" fill="url(#hmSkin)" stroke="#e8b48c" stroke-width="1"/>
+  <path d="M21 52 Q19 21 50 19.5 Q81 21 79 52 Q72 39.5 50 38.5 Q28 39.5 21 52 Z" fill="url(#hmScarf)" stroke="#d6ccb8" stroke-width="1.2"/>
+  <path d="M28 35.5 Q50 29.5 72 35.5" stroke="#e2dacb" stroke-width="1.4" fill="none"/>
+  <circle cx="42" cy="26" r="1.5" fill="#a9d4ea"/><circle cx="56" cy="25" r="1.5" fill="#a9d4ea"/><circle cx="49" cy="31.5" r="1.5" fill="#a9d4ea"/><circle cx="63" cy="31" r="1.5" fill="#a9d4ea"/><circle cx="35" cy="31" r="1.5" fill="#a9d4ea"/>
+  <path d="M67 23 Q73 8 82 15 Q79 21.5 70.5 25 Z" fill="url(#hmScarf)" stroke="#d6ccb8" stroke-width="1.2"/>
+  <path d="M71 26 Q86 20 89 30 Q80 31.5 71.5 28.5 Z" fill="url(#hmScarf)" stroke="#d6ccb8" stroke-width="1.2"/>
+  <circle cx="70.5" cy="25.8" r="3.8" fill="#fff" stroke="#d6ccb8" stroke-width="1.2"/>
+  <g transform="translate(31,32)">
+    <circle cx="0" cy="-3" r="3" fill="#e23b4a"/><circle cx="2.9" cy="-.9" r="3" fill="#e23b4a"/><circle cx="1.8" cy="2.4" r="3" fill="#d93342"/><circle cx="-1.8" cy="2.4" r="3" fill="#d93342"/><circle cx="-2.9" cy="-.9" r="3" fill="#e23b4a"/>
+    <circle r="1.7" fill="#ffd23f"/>
+  </g>
+  <path d="M34 46.5 Q38.5 44 43 46 M57 46 Q61.5 44 66 46.5" stroke="#b9b0a4" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <g class="eyes">
+    <ellipse cx="39" cy="55" rx="4.3" ry="5.2" fill="#3b2a20"/><circle cx="40.6" cy="53" r="1.7" fill="#fff"/><circle cx="37.8" cy="57.2" r=".8" fill="#fff"/>
+    <ellipse cx="61" cy="55" rx="4.3" ry="5.2" fill="#3b2a20"/><circle cx="62.6" cy="53" r="1.7" fill="#fff"/><circle cx="59.8" cy="57.2" r=".8" fill="#fff"/>
+  </g>
+  <path d="M31.5 54.5 l-3 -1.5 M31.5 57 l-3 .8 M68.5 54.5 l3 -1.5 M68.5 57 l3 .8" stroke="#d9a07e" stroke-width="1" stroke-linecap="round"/>
+  <ellipse cx="33.5" cy="63.5" rx="5.5" ry="3.6" fill="#ff9e9e" opacity=".6"/><ellipse cx="66.5" cy="63.5" rx="5.5" ry="3.6" fill="#ff9e9e" opacity=".6"/>
+  <circle cx="31.8" cy="62.5" r=".9" fill="#fff" opacity=".8"/><circle cx="64.8" cy="62.5" r=".9" fill="#fff" opacity=".8"/>
+  <ellipse cx="50" cy="61" rx="1.8" ry="1.3" fill="#e6a67f"/>
+  <path d="M44.5 65.5 Q50 73 55.5 65.5 Z" fill="#b5493f"/>
+  <path d="M47 69.5 Q50 67.6 53 69.5 Q50 71.4 47 69.5 Z" fill="#ff8a8a"/>
 </svg>`;
 function showPanel(id) {
   ["p-setup", "p-agent", "p-journey"].forEach(p => $(p).classList.toggle("hidden", p !== id));
@@ -1679,16 +1705,148 @@ $("resetBtn").onclick = () => {
 /* =========================================================
    첫 장면: 흙빛 섬 → 지진(핸드폰 흔들기) → 초록 섬 + 한라산
    ========================================================= */
-const G = { phase: "ready", power: 0, boost: 0, settle: 0, last: 0, lastShake: 0, prev: null, raf: 0, said: 0, phone: false };
-// 한라산에서 사방으로 갈라지는 땅의 금
-const CRACKS = [
-  "487,270 455,252 425,262 390,240 345,252 300,238 255,250",
-  "487,270 520,244 560,252 600,226 650,234 700,214 745,222",
-  "487,270 472,302 500,330 478,362 500,392",
-  "487,270 540,292 592,286 640,312 700,300 750,284 790,290",
-  "487,270 432,296 382,290 332,312 270,302 215,318",
-  "487,270 495,232 470,198 498,160 485,120"
+const G = { phase: "ready", power: 0, boost: 0, jolt: 0, settle: 0, last: 0, lastShake: 0, prev: null, raf: 0, said: 0, phone: false };
+// 땅의 금: 한라산 자리에서 사방으로 지그재그로 갈라지고, 가지를 치고, 가는 실금이 퍼져요
+function makeCracks(land) {
+  const inside = (x, y) => !land.isPointInFill || land.isPointInFill(new DOMPoint(x, y));
+  const list = [];
+  const grow = (x, y, ang, maxLen, w0, start, span, depth) => {
+    const pts = [[x, y]];
+    let len = 0, a = ang;
+    while (len < maxLen) {
+      a += (Math.random() - .5) * 1.1;      // 이리저리 꺾이고
+      a += (ang - a) * .35;                  // 큰 방향은 지켜요
+      const step = 6 + Math.random() * 7;
+      const nx = x + Math.cos(a) * step, ny = y + Math.sin(a) * step * .62;   // 지도가 납작하니 세로는 줄여요
+      if (!inside(nx, ny) || !inside(nx + Math.cos(a) * 16, ny + Math.sin(a) * 10)) break;
+      x = nx; y = ny; len += step; pts.push([x, y]);
+    }
+    if (pts.length < 3) return;
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const c = { pts, cum, L: cum[cum.length - 1], jit: pts.map(() => .65 + Math.random() * .7), w0, start, end: start + span, depth, vis: -1, els: [] };
+    list.push(c);
+    if (depth < 2) {
+      for (let i = 0, nb = depth === 0 ? 3 : 1; i < nb; i++) {
+        const k = .2 + Math.random() * .6, idx = Math.max(1, Math.floor(pts.length * k));
+        const side = Math.random() < .5 ? -1 : 1;
+        grow(pts[idx][0], pts[idx][1], ang + side * (.5 + Math.random() * .7), len * (.3 + Math.random() * .3), w0 * .55, start + span * k, span * .6, depth + 1);
+      }
+    }
+  };
+  const N = 8;
+  for (let i = 0; i < N; i++) {
+    const ang = (i / N) * Math.PI * 2 + (Math.random() - .5) * .45;
+    grow(HALLA.x + Math.cos(ang) * 5, HALLA.y + Math.sin(ang) * 3, ang, 430, 6 + Math.random() * 2, 1 + i * 3, 55 + Math.random() * 15, 0);
+  }
+  const mains = list.slice();
+  for (let i = 0; i < 34; i++) {   // 가는 실금
+    const m = mains[Math.floor(Math.random() * mains.length)], q = m.pts[Math.floor(Math.random() * m.pts.length)];
+    grow(q[0] + (Math.random() - .5) * 26, q[1] + (Math.random() - .5) * 16, Math.random() * Math.PI * 2, 14 + Math.random() * 26, 1.4, 35 + Math.random() * 45, 18, 3);
+  }
+  return list;
+}
+// 금 하나를 '끝이 뾰족한 틈' 모양 다각형으로 (k = 굵기 배율)
+function crackShape(c, upto, k) {
+  const { pts, cum, L, jit } = c, left = [], right = [];
+  for (let i = 0; i < pts.length; i++) {
+    let [x, y] = pts[i], s = cum[i];
+    if (s > upto) {   // 지금 갈라진 끝까지만
+      const f = (upto - cum[i - 1]) / (s - cum[i - 1]);
+      x = pts[i - 1][0] + (x - pts[i - 1][0]) * f; y = pts[i - 1][1] + (y - pts[i - 1][1]) * f; s = upto;
+    }
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    let tx = b[0] - a[0], ty = b[1] - a[1]; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+    const w = (c.w0 * Math.pow(Math.max(0, 1 - s / L), .6) + .3) * jit[i] * Math.min(1, (upto - s) / 14 + .08) * k / 2;
+    left.push(`${(x - ty * w).toFixed(1)},${(y + tx * w).toFixed(1)}`);
+    right.push(`${(x + ty * w).toFixed(1)},${(y - tx * w).toFixed(1)}`);
+    if (s >= upto) break;
+  }
+  return left.concat(right.reverse()).join(" ");
+}
+// 층: 그을린 자국 · 용암 빛 · 밝은 테두리 · 그늘 · 깊은 틈 · 용암 · 뜨거운 속
+const CRACK_LAYERS = [
+  { k: 4.6, fill: "#4a2a12", op: .22, layer: "scorch" },
+  { k: 3.2, fill: "#ff6a1a", op: 1, layer: "glow" },
+  { k: 1.25, fill: "#e8c48f", op: .45, dx: -.7, dy: -1 },
+  { k: 1.7, fill: "#2a160a", op: .55, dx: .9, dy: 1.3 },
+  { k: 1, fill: "#140904", op: 1 },
+  { k: .5, fill: "#ff8f24", op: 1, layer: "lava" },
+  { k: .2, fill: "#fff0a0", op: 1, layer: "lava", maxDepth: 1 }
 ];
+function buildCracks(parent, land) {
+  G.cracks = makeCracks(land);
+  // 갈라지는 차례: 큰 금 → 가지 금 → 실금. 힘이 오를 때마다 다음 금이 쩍!
+  const order = [...G.cracks].sort((a, b) => a.depth - b.depth || a.start - b.start);
+  order.forEach((c, i) => { c.start = 4 + i / order.length * 90; c.vis = 0; c.t0 = 0; });
+  const groups = {
+    scorch: el("g", { filter: "url(#crackBlur)" }, parent),
+    glow: el("g", { id: "gGlow", filter: "url(#crackBlur)", opacity: .3 }, parent),
+    body: el("g", {}, parent),
+    lava: el("g", { id: "gLava" }, parent)
+  };
+  for (const L of CRACK_LAYERS) for (const c of G.cracks) {
+    if (L.maxDepth != null && c.depth > L.maxDepth) continue;
+    const p = el("polygon", { points: "", fill: L.fill, opacity: L.op, transform: L.dx ? `translate(${L.dx},${L.dy})` : "" }, groups[L.layer || "body"]);
+    c.els.push([p, L.k]);
+  }
+  // 갈라지는 순간 금을 따라 번쩍이는 빛
+  const flash = el("g", { filter: "url(#crackBlur)" }, parent);
+  for (const c of G.cracks) {
+    c.flash = el("polyline", { points: c.pts.map(p => p.join(",")).join(" "), fill: "none", stroke: "#fff4b8", "stroke-width": c.depth === 0 ? 9 : c.depth < 3 ? 5 : 3, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0 }, flash);
+  }
+  // 금이 모이는 한가운데: 땅이 꺼진 구덩이 속 용암 (지진이 셀수록 커져요)
+  const pit = el("g", { id: "gPit", transform: `translate(${HALLA.x},${HALLA.y}) scale(0)` }, parent);
+  const jag = (r, n) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, rr = r * (.7 + Math.random() * .5); return `${(Math.cos(a) * rr).toFixed(1)},${(Math.sin(a) * rr * .6).toFixed(1)}`; }).join(" ");
+  el("ellipse", { rx: 26, ry: 15, fill: "#ff6a1a", opacity: .55, filter: "url(#crackBlur)" }, pit);
+  el("polygon", { points: jag(16, 14), fill: "#e8c48f", opacity: .5, transform: "translate(-.8,-1)" }, pit);
+  el("polygon", { points: jag(15, 14), fill: "#140904" }, pit);
+  el("polygon", { points: jag(9, 11), fill: "#ff8f24" }, pit);
+  el("ellipse", { rx: 4, ry: 2.2, fill: "#fff0a0" }, pit);
+}
+// 힘이 문턱을 넘은 금은 한순간에 '쩍!' 갈라져요
+function updateCracks(power, now = performance.now()) {
+  for (const c of G.cracks) {
+    if (!c.t0 && power >= c.start) { c.t0 = now; snapCrack(c); }
+    if (!c.t0 || c.vis >= 1) continue;
+    const k = Math.min(1, (now - c.t0) / (c.depth === 0 ? 220 : c.depth < 3 ? 150 : 100));
+    c.vis = 1 - Math.pow(1 - k, 3);
+    const upto = c.L * c.vis;
+    for (const [p, kk] of c.els) p.setAttribute("points", crackShape(c, upto, kk));
+  }
+}
+function snapCrack(c) {
+  c.flash.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 0 }], { duration: c.depth === 0 ? 650 : 450, easing: "ease-out" });
+  if (c.depth < 3) {
+    const tip = c.pts[c.pts.length - 1], mid = c.pts[Math.floor(c.pts.length / 2)];
+    gChip(tip[0], tip[1]);
+    if (c.depth === 0) { gChip(mid[0], mid[1]); gSmoke(); }
+    G.jolt = Math.min(12, G.jolt + (c.depth === 0 ? 7 : 3));   // 화면이 덜컹!
+  }
+  if (c.depth === 0 && navigator.vibrate) navigator.vibrate(60);
+}
+function gChip(x, y) {
+  const g = $("gDust");
+  for (let i = 0; i < 3; i++) {
+    const ember = i === 0;
+    const p = ember ? el("circle", { cx: x, cy: y, r: 1.6, fill: "#ffd36b" }, g)
+                    : el("polygon", { points: `${x},${y - 2} ${x + 2.2},${y} ${x + .5},${y + 2} ${x - 2},${y + .5}`, fill: "#4a2c14" }, g);
+    const dx = (Math.random() - .5) * 30, dy = -8 - Math.random() * (ember ? 30 : 16);
+    p.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${dx}px,${dy}px)`, opacity: ember ? .9 : 1, offset: .55 },
+               { transform: `translate(${dx * 1.3}px,${ember ? dy * 1.6 : dy * .3 + 6}px)`, opacity: 0 }], { duration: 800 + Math.random() * 400, easing: "ease-out" });
+    setTimeout(() => p.remove(), 1250);
+  }
+}
+// 틈에서 피어오르는 연기
+function gSmoke() {
+  const vis = G.cracks.filter(c => c.vis > .3 && c.depth < 2);
+  if (!vis.length) return;
+  const c = vis[Math.floor(Math.random() * vis.length)], i = Math.floor(Math.random() * c.pts.length * c.vis);
+  const [x, y] = c.pts[i];
+  const s = el("circle", { cx: x, cy: y, r: 4, fill: "#9a8a7a", opacity: .4 }, $("gDust"));
+  s.animate([{ transform: "translate(0,0) scale(.5)", opacity: .45 }, { transform: `translate(${(Math.random() - .5) * 14}px,-34px) scale(2.4)`, opacity: 0 }], { duration: 1600, easing: "ease-out" });
+  setTimeout(() => s.remove(), 1600);
+}
 function buildGenesis() {
   const svg = $("gsvg");
   svg.innerHTML = `<defs>
@@ -1698,31 +1856,30 @@ function buildGenesis() {
     <radialGradient id="greenG" cx="50%" cy="58%" r="62%">
       <stop offset="0%" stop-color="#6fae52"/><stop offset="55%" stop-color="#8fc46c"/><stop offset="100%" stop-color="#c3df98"/>
     </radialGradient>
-    <clipPath id="greenClip"><circle id="greenCircle" cx="${HALLA.x}" cy="${HALLA.y}" r="0"/></clipPath>
+    <filter id="crackBlur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>
+
   </defs>`;
   el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#seaG)" }, svg);
   el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#waves)" }, svg);
   const shake = el("g", { id: "gShake" }, svg);
   const d = smoothClosed(COAST);
   el("path", { d, fill: "#d8b888", transform: "translate(0,5)", filter: "url(#rough)" }, shake);
-  el("path", { d, fill: "url(#dirtG)", stroke: "#e8d1a6", "stroke-width": 7, filter: "url(#rough)" }, shake);
+  el("path", { id: "gLand", d, fill: "url(#dirtG)", stroke: "#e8d1a6", "stroke-width": 7, filter: "url(#rough)" }, shake);
   // 흙빛 땅의 돌멩이
   for (let i = 0; i < 26; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
     const x = 490 + Math.cos(a) * r * 330, y = 262 + Math.sin(a) * r * 95;
     el("ellipse", { cx: x, cy: y, rx: 3 + Math.random() * 5, ry: 2 + Math.random() * 3, fill: "#5e3b1f", opacity: .35 }, shake);
   }
-  // 갈라지는 금 (지진이 셀수록 길어져요)
-  const cracks = el("g", { id: "gCracks", style: "transition: opacity .6s" }, shake);
-  for (const pts of CRACKS) {
-    el("polyline", { points: pts, pathLength: 1, "stroke-dasharray": "1 1", "stroke-dashoffset": 1, fill: "none", stroke: "#ffb04a", "stroke-width": 7, opacity: .45, "stroke-linejoin": "round", "stroke-linecap": "round" }, cracks);
-    el("polyline", { points: pts, pathLength: 1, "stroke-dasharray": "1 1", "stroke-dashoffset": 1, fill: "none", stroke: "#e2541e", "stroke-width": 2.6, "stroke-linejoin": "round", "stroke-linecap": "round" }, cracks);
-  }
-  // 초록 섬 (한라산에서부터 동그랗게 퍼져요)
-  const green = el("g", { "clip-path": "url(#greenClip)" }, shake);
+  // 갈라지는 금 (지진이 셀수록 길어지고 가지를 쳐요)
+  const cracks = el("g", { id: "gCracks", style: "transition: opacity 1.2s" }, shake);
+  buildCracks(cracks, $("gLand"));
+  // 초록 섬 (흙빛 땅이 부드럽게 초록으로 물들어요)
+  const green = el("g", { id: "gGreen", opacity: 0, style: "transition: opacity 1.8s ease-in-out" }, shake);
   el("path", { d, fill: "#f1dfae", transform: "translate(0,5)", filter: "url(#rough)" }, green);
   el("path", { d, fill: "url(#greenG)", stroke: "#f4e6bd", "stroke-width": 7, filter: "url(#rough)" }, green);
   el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-opacity": .55, filter: "url(#rough)" }, shake);
+  el("g", { id: "gSprouts" }, shake);
   el("g", { id: "gOreums" }, shake);
   // 한라산 (땅속에 숨어 있다가 쑥 솟아요)
   const hw = el("g", { id: "gHalla", style: `transform-origin:${HALLA.x}px ${HALLA.y + 34}px; transform: scale(.3,0); transition: transform 1.8s cubic-bezier(.2,1.45,.4,1)` }, shake);
@@ -1749,16 +1906,21 @@ function gLoop(t) {
   const sh = $("gShake");
   if (G.phase === "quake") {
     // 가만히 있어도 천천히, 흔들면 훨씬 빨리 힘이 모여요
-    G.power = Math.min(100, G.power + dt * (3.5 + G.boost * 1.1));
+    G.power = Math.min(100, G.power + dt * (1.6 + G.boost * .9));
     G.boost = Math.max(0, G.boost - dt * 5);
-    const amp = 2.5 + G.power * .05 + G.boost * 1.3;
+    G.jolt = Math.max(0, G.jolt - dt * 30);
+    const amp = 1.5 + G.power * .03 + G.boost * .6 + G.jolt;
     const j = () => (Math.random() - .5) * 2 * amp;
     sh.setAttribute("transform", `translate(${j()},${j() * .6}) rotate(${j() * .08} 500 250)`);
     document.querySelector(".g-talk").style.translate = `${j() * .25}px ${j() * .2}px`;
     $("gBar").style.width = G.power + "%";
     $("gGaugeText").textContent = `땅의 힘 ${Math.floor(G.power)}%`;
-    const off = Math.max(0, 1 - G.power / 85);
-    $("gCracks").querySelectorAll("polyline").forEach(p => p.setAttribute("stroke-dashoffset", off));
+    updateCracks(G.power);
+    $("gPit").setAttribute("transform", `translate(${HALLA.x},${HALLA.y}) scale(${Math.min(1, G.power / 60).toFixed(2)})`);
+    // 용암 빛이 일렁여요 (세게 흔들수록 더 밝게)
+    $("gGlow").setAttribute("opacity", Math.min(1, .25 + G.power * .006 + G.boost * .03 + Math.random() * .12).toFixed(2));
+    $("gLava").setAttribute("opacity", (.75 + Math.random() * .25).toFixed(2));
+    if (Math.random() < dt * (G.power / 18 + G.boost * .3)) gSmoke();
     if (Math.random() < dt * (3 + G.boost * 2)) {
       const p = COAST[Math.floor(Math.random() * COAST.length)];
       gDust(p.x, p.y);
@@ -1768,6 +1930,7 @@ function gLoop(t) {
     if (G.power >= 100) gBurst();
   } else if (G.phase === "rise") {
     G.settle = Math.max(0, G.settle - dt * 6);
+    updateCracks(100);
     const j = () => (Math.random() - .5) * 2 * G.settle;
     sh.setAttribute("transform", `translate(${j()},${j() * .6})`);
     document.querySelector(".g-talk").style.translate = "";
@@ -1808,6 +1971,33 @@ async function gStart() {
   gSay("어이쿠, <b>땅이 흔들린다!</b> 할망 혼자선 힘들구나. 우리 손지가 핸드폰을 흔들어서 할망을 도와주라!");
   if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
 }
+function gSprouts(start) {
+  const land = $("gLand"), layer = $("gSprouts"), spots = [];
+  for (let i = 0; i < 700 && spots.length < 95; i++) {
+    const x = 80 + Math.random() * 840, y = 80 + Math.random() * 340;
+    if (land.isPointInFill && !land.isPointInFill(new DOMPoint(x, y))) continue;
+    if (land.isPointInFill && !land.isPointInFill(new DOMPoint(x, y - 14))) continue;
+    if (((x - HALLA.x) / 125) ** 2 + ((y - HALLA.y + 8) / 46) ** 2 < 1) continue;
+    if (spots.some(([a, b]) => Math.hypot(a - x, b - y) < 15)) continue;
+    spots.push([x, y]);
+  }
+  const FLOWERS = ["#ffd23f", "#ff8fb1", "#ffffff", "#e23b4a", "#b59cff"];
+  spots.sort((a, b) => a[1] - b[1]).forEach(([x, y]) => {
+    const dist = Math.hypot(x - HALLA.x, (y - HALLA.y) * 1.8);
+    const g = el("g", { class: "g-pop", style: `animation-delay:${Math.round(start + dist * 3 + Math.random() * 250)}ms` }, layer);
+    const r = Math.random();
+    if (r < .32) drawTree(g, x, y, .8 + Math.random() * .35);
+    else if (r < .46) drawPine(g, x, y, .75 + Math.random() * .25);
+    else if (r < .78) {   // 풀 한 포기
+      el("path", { d: `M${x} ${y} q-2 -5 -5 -7 M${x} ${y} q0 -6 .5 -10 M${x} ${y} q2 -5 5 -7`, stroke: "#3f8a35", "stroke-width": 1.8, fill: "none", "stroke-linecap": "round" }, g);
+    } else {              // 꽃 한 송이
+      const c = FLOWERS[Math.floor(Math.random() * FLOWERS.length)];
+      el("path", { d: `M${x} ${y} q.5 -4 0 -7`, stroke: "#3f8a35", "stroke-width": 1.4, fill: "none" }, g);
+      for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; el("circle", { cx: x + Math.cos(a) * 2.4, cy: y - 8.5 + Math.sin(a) * 2.4, r: 1.9, fill: c, stroke: "#00000022", "stroke-width": .4 }, g); }
+      el("circle", { cx: x, cy: y - 8.5, r: 1.2, fill: c === "#ffd23f" ? "#e07a1f" : "#ffd23f" }, g);
+    }
+  });
+}
 function gBurst() {
   G.phase = "rise"; G.settle = 14;
   window.removeEventListener("devicemotion", gMotion);
@@ -1816,15 +2006,13 @@ function gBurst() {
   $("gFlash").style.opacity = .9;
   setTimeout(() => ($("gFlash").style.opacity = 0), 260);
   if (navigator.vibrate) navigator.vibrate([400, 60, 150]);
-  $("gCracks").style.opacity = 0;
-  // 초록빛이 한라산 자리에서부터 퍼져 나가요
-  const circle = $("greenCircle"), t0 = performance.now();
-  const grow = (t) => {
-    const k = Math.min(1, (t - t0) / 1700), e = 1 - Math.pow(1 - k, 3);
-    circle.setAttribute("r", e * 620);
-    if (k < 1) requestAnimationFrame(grow);
-  };
-  requestAnimationFrame(grow);
+  updateCracks(100);   // 남은 금이 한꺼번에 쩍! 용암 빛이 번쩍한 뒤 사라져요
+  $("gGlow").setAttribute("opacity", 1);
+  for (let i = 0; i < 10; i++) setTimeout(gSmoke, i * 60);
+  setTimeout(() => ($("gCracks").style.opacity = 0), 700);
+  // 금이 닫히면 땅이 초록으로 물들고, 풀·나무·꽃이 한라산 둘레부터 퐁퐁 돋아나요
+  setTimeout(() => $("gGreen").setAttribute("opacity", 1), 900);
+  gSprouts(1100);
   gSay("우르르르 <b>쾅!</b>");
   // 한라산이 쑥!
   setTimeout(() => {
@@ -1841,7 +2029,7 @@ function gBurst() {
     $("gTitle").setAttribute("opacity", 1);
     gSay("봐라! <b>한라산이 쑥 솟아올랐구나.</b> 할망이 치마폭에 흙을 담아 날라다 놓으니, 흙빛 땅이 이렇게 초록 섬이 되고 오름들도 퐁퐁 생겨났주.");
     const b = $("gBtn"); b.textContent = "🏇 이 섬으로 탐험 떠나기"; b.style.display = "block"; b.onclick = gEnd;
-  }, 3000);
+  }, 3800);
 }
 function gEnd() {
   if (G.phase === "done") return;
