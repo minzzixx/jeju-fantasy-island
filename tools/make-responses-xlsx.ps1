@@ -7,7 +7,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $data = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'responses-dummy.json'), $utf8) | ConvertFrom-Json
 $meta = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'responses-headers.json'), $utf8) | ConvertFrom-Json
-$out = Join-Path $root 'docs\responses-dummy.xlsx'
+$out = Join-Path $root ($meta.outFile -replace '/', '\')
 
 function Esc([string]$s) { [System.Security.SecurityElement]::Escape($s) }
 function ColName([int]$n) { $s = ''; while ($n -gt 0) { $m = ($n - 1) % 26; $s = [char](65 + $m) + $s; $n = [int][math]::Floor(($n - 1) / 26) }; $s }

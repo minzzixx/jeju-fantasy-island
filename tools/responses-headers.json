@@ -1,4 +1,5 @@
 {
+  "outFile": "docs/설문결과_더미.xlsx",
   "sheet1": "응답",
   "sheet2": "안내",
   "headers": [

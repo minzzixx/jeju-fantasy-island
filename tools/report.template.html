@@ -3,109 +3,222 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>설문 결과 리포트 (테스트용 더미 데이터) — 오름 탐험대</title>
+<title>설문 결과 리포트 — 제주 오름 탐험대</title>
 <style>
-  :root { --sea:#0f6e8c; --deep:#0a4a5f; --sand:#fff6e3; --leaf:#2e8b57; --ink:#1d2b33; --warn:#c0392b; }
+  :root { --sea:#0f6e8c; --sea2:#2aa6c8; --deep:#0a4a5f; --leaf:#2e8b57; --amber:#f0a52b; --ink:#1d2b33; --mute:#587079; --warn:#c0392b; --line:#e3edf0; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; color:var(--ink); background:#f1f8fa; line-height:1.55; }
+  body { margin:0; font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif; color:var(--ink); background:#f1f8fa; line-height:1.6; }
   .dummy { position:sticky; top:0; z-index:5; background:var(--warn); color:#fff; text-align:center; font-weight:700; font-size:14px; padding:10px 12px; }
-  header { background:linear-gradient(160deg,var(--sea),var(--deep)); color:#fff; padding:32px 20px 40px; text-align:center; }
+  header { background:linear-gradient(160deg,var(--sea),var(--deep)); color:#fff; padding:34px 20px 44px; text-align:center; }
   header h1 { margin:0 0 8px; font-size:clamp(22px,5vw,32px); }
   header p { margin:0; opacity:.92; font-size:14px; }
-  main { max-width:860px; margin:-20px auto 0; padding:0 16px 56px; }
-  .card { background:#fff; border-radius:16px; padding:18px 20px; margin-bottom:16px; box-shadow:0 2px 10px rgba(15,110,140,.12); }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  main { max-width:880px; margin:-22px auto 0; padding:0 16px 56px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
   .kpi { background:#fff; border-radius:16px; padding:16px; box-shadow:0 2px 10px rgba(15,110,140,.12); }
   .kpi b { display:block; font-size:28px; color:var(--sea); }
-  .kpi span { font-size:12px; color:#587079; }
-  h2 { margin:0 0 4px; font-size:16px; }
-  .sub { font-size:12px; color:#6b7f88; margin-bottom:12px; }
-  .bar { display:grid; grid-template-columns:minmax(120px,42%) 1fr 64px; gap:10px; align-items:center; margin:6px 0; font-size:13px; }
-  .bar .t { text-align:right; }
+  .kpi span { font-size:12px; color:var(--mute); }
+  .card { background:#fff; border-radius:16px; padding:20px 22px; margin-bottom:16px; box-shadow:0 2px 10px rgba(15,110,140,.12); }
+  .card h2 { margin:0 0 2px; font-size:16px; }
+  .sub { font-size:12px; color:#6b7f88; margin-bottom:14px; }
+  .analysis { margin-top:16px; background:#fff8e6; border-left:4px solid var(--amber); border-radius:8px; padding:10px 14px; font-size:13.5px; }
+  .analysis b { color:#8a5a00; }
+  .analysis p { margin:3px 0; }
+  /* donut */
+  .donut { display:flex; gap:24px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .donut svg { width:190px; height:190px; flex:none; }
+  .legend { flex:1; min-width:220px; }
+  .legend div { display:flex; align-items:center; gap:8px; font-size:13px; margin:5px 0; }
+  .legend i { width:12px; height:12px; border-radius:3px; flex:none; }
+  .legend span { margin-left:auto; font-variant-numeric:tabular-nums; color:#40545d; white-space:nowrap; }
+  /* column */
+  .cols { display:flex; gap:10px; align-items:flex-end; height:210px; padding:0 4px; }
+  .col { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; min-width:0; }
+  .col .v { font-size:12px; font-weight:700; color:var(--deep); margin-bottom:4px; white-space:nowrap; }
+  .col .b { width:100%; max-width:80px; border-radius:8px 8px 0 0; background:linear-gradient(180deg,var(--sea2),var(--sea)); min-height:2px; }
+  .col.top .b { background:linear-gradient(180deg,#4cc27f,var(--leaf)); }
+  .collabels { display:flex; gap:10px; padding:6px 4px 0; }
+  .collabels div { flex:1; font-size:11.5px; text-align:center; color:#40545d; line-height:1.35; min-width:0; word-break:keep-all; }
+  /* hbar */
+  .bar { display:grid; grid-template-columns:minmax(130px,44%) 1fr 78px; gap:10px; align-items:center; margin:7px 0; font-size:13px; }
+  .bar .t { text-align:right; line-height:1.35; }
   .track { background:#e6f1f5; border-radius:99px; height:16px; overflow:hidden; }
-  .fill { background:linear-gradient(90deg,var(--sea),#2aa6c8); height:100%; border-radius:99px; }
+  .fill { background:linear-gradient(90deg,var(--sea),var(--sea2)); height:100%; border-radius:99px; }
   .bar.top .fill { background:linear-gradient(90deg,var(--leaf),#4cc27f); }
-  .bar .n { font-variant-numeric:tabular-nums; color:#40545d; }
-  .insight { background:#fff8e6; border-left:4px solid #f0a52b; padding:10px 14px; border-radius:8px; font-size:13px; margin-top:12px; }
+  .bar .n { font-variant-numeric:tabular-nums; color:#40545d; text-align:right; }
+  /* free text */
+  .cluster { border:1px solid var(--line); border-radius:12px; margin:10px 0; overflow:hidden; }
+  .cluster > .h { background:#eef6f9; padding:9px 14px; font-weight:700; font-size:13.5px; display:flex; justify-content:space-between; gap:8px; }
+  .cluster > .h em { font-style:normal; color:var(--sea); white-space:nowrap; }
+  .cluster ul { margin:0; padding:4px 14px 8px; list-style:none; }
+  .cluster li { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px dashed var(--line); font-size:13px; }
+  .cluster li:last-child { border-bottom:0; }
+  .cluster li em { font-style:normal; color:var(--mute); white-space:nowrap; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { padding:7px 8px; border-bottom:1px solid #e3edf0; text-align:left; }
-  th { color:#587079; font-weight:600; }
-  ul.cm { margin:0; padding:0; list-style:none; }
-  ul.cm li { padding:8px 0; border-bottom:1px solid #e3edf0; font-size:13px; display:flex; gap:10px; justify-content:space-between; }
-  ul.cm li em { font-style:normal; color:var(--sea); font-weight:700; white-space:nowrap; }
+  th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--mute); font-weight:600; }
+  footer { text-align:center; font-size:12px; color:#6b7f88; padding:0 16px 32px; }
   .links a { display:inline-block; margin:4px 8px 0 0; padding:8px 14px; border-radius:99px; background:var(--sea); color:#fff; text-decoration:none; font-size:13px; }
   .links a.alt { background:#fff; color:var(--sea); border:1px solid var(--sea); }
-  footer { text-align:center; font-size:12px; color:#6b7f88; padding:0 16px 32px; }
-  @media (max-width:560px) { .bar { grid-template-columns:1fr; } .bar .t { text-align:left; } .bar .n { text-align:right; } }
+  @media (max-width:560px) { .bar { grid-template-columns:1fr; } .bar .t { text-align:left; } .cols { height:180px; } }
+  @media print { .dummy { position:static; } body { background:#fff; } .card, .kpi { box-shadow:none; border:1px solid var(--line); break-inside:avoid; } }
 </style>
 </head>
 <body>
-<div class="dummy">⚠ 테스트용 더미 데이터입니다. 실제 설문 결과가 아니며, 발표·보고서에 실제 결과로 쓰면 안 됩니다.</div>
+<div class="dummy" id="dummyBanner" hidden>⚠ 테스트용 더미 데이터입니다. 실제 설문 결과가 아니며, 발표·보고서에 실제 결과로 쓰면 안 됩니다.</div>
 <header>
   <h1>제주 오름 탐험 게임 수요 설문 — 결과 리포트</h1>
-  <p>구글 폼에 자동 제출한 가상 보호자 50명 응답을 집계한 화면 · 파이프라인 시연용</p>
+  <p id="headSub"></p>
 </header>
 <main>
   <div class="kpis" id="kpis"></div>
   <div id="charts"></div>
-  <div class="card"><h2>가상 응답자 유형별 인원</h2><div class="sub">응답을 만들 때 쓴 가상 보호자 유형입니다.</div><table id="personas"></table></div>
-  <div class="card"><h2>Q10. 자유 의견</h2><div class="sub">같은 문장은 묶어서 횟수를 표시했습니다. 비어 있는 응답은 제외했습니다.</div><ul class="cm" id="comments"></ul></div>
+  <div class="card" id="freeCard"></div>
+  <div class="card"><h2>응답자 구성</h2><div class="sub" id="personaSub"></div><table id="personas"></table></div>
   <div class="card links">
     <h2>데이터 받기</h2>
-    <a href="docs/responses-dummy.xlsx">엑셀 (responses-dummy.xlsx)</a>
+    <a id="xlsxLink" href="#">엑셀로 보기</a>
     <a class="alt" href="index.html">처음 화면으로</a>
     <a class="alt" href="survey.html">설문 페이지</a>
   </div>
 </main>
-<footer>구글 폼 → 응답 50건 자동 제출 → 엑셀 → 웹 리포트 파이프라인 시연 · 문항 번호 앞의 체크박스 문항은 응답자 수 기준 비율(복수 선택이라 합이 100%를 넘음)</footer>
+<footer>복수 선택 문항은 응답자 수 기준 비율이라 합계가 100%를 넘을 수 있습니다. 분석 문장은 집계 결과에서 자동으로 만들어집니다.</footer>
 <script>
 const DATA = /*DATA*/[];
-const Q = [
-  { t:'Q1. 함께 이용할 아이의 나이', multi:false },
-  { t:'Q2. 제주에서의 체류 형태', multi:false },
-  { t:'Q3. 오름·자연 탐방 빈도', multi:false },
-  { t:'Q4. 오름 코스를 고를 때 가장 어려운 점 (최대 2개)', multi:true },
-  { t:'Q5. 날씨 때문에 야외 계획을 바꿔야 할 때', multi:false },
-  { t:'Q6. 아이가 즐겨 하는 게임 (최대 2개)', multi:true },
-  { t:'Q7. "오름에 다녀와야 깨어나는 게임"이라면 아이가 가고 싶어 할까요?', multi:false },
-  { t:'Q8. AI 안내자(설문대할망)에게 가장 필요한 기능 (최대 2개)', multi:true },
-  { t:'Q9. 이런 서비스에서 걱정되는 점 (최대 2개)', multi:true }
-];
+const IS_DUMMY = /*DUMMY*/true;
+const XLSX_PATH = /*XLSX*/"docs/responses.xlsx";
+
 const N = DATA.length;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function tally(qi) {
+const pct = n => N ? Math.round(n / N * 100) : 0;
+const PALETTE = ['#0f6e8c', '#2aa6c8', '#2e8b57', '#f0a52b', '#e07a5f', '#8d6bb8'];
+
+// 문항 설정: chart = donut(보기 5개 이하의 단일 선택, 순서 없음) | column(순서가 있는 단일 선택) | hbar(복수 선택·보기 많음)
+const Q = [
+  { t:'Q1. 함께 이용할 아이의 나이', chart:'column', order:['6세 이하','7~9세 (초등 1~3학년)','10~12세 (초등 4~6학년)','13세 이상','아이 없이 이용 (교사·지도자 등)'], short:{ '7~9세 (초등 1~3학년)':'7~9세<br>(초1~3)', '10~12세 (초등 4~6학년)':'10~12세<br>(초4~6)', '아이 없이 이용 (교사·지도자 등)':'아이 없이<br>(교사 등)' } },
+  { t:'Q2. 아이와 제주에서의 체류 형태', chart:'donut' },
+  { t:'Q3. 아이와 오름·자연 탐방을 가는 빈도', chart:'column', order:['자주 간다 (월 1회 이상)','가끔 간다 (1년에 몇 번)','한두 번 가 봤다','가 본 적 없다'], short:{ '자주 간다 (월 1회 이상)':'자주<br>(월 1회+)', '가끔 간다 (1년에 몇 번)':'가끔<br>(연 몇 번)' } },
+  { t:'Q4. 오름 코스를 고를 때 가장 어려운 점 (최대 2개)', chart:'hbar', multi:true },
+  { t:'Q5. 날씨 때문에 야외 계획을 바꿔야 할 때', chart:'donut' },
+  { t:'Q6. 아이가 즐겨 하는 게임 (최대 2개)', chart:'hbar', multi:true },
+  { t:'Q7. “오름에 다녀와야 깨어나는 게임”이라면 아이가 가고 싶어 할까요?', chart:'column', order:['매우 그렇다','그런 편이다','보통이다','그렇지 않다','잘 모르겠다'] },
+  { t:'Q8. AI 안내자(설문대할망)에게 가장 필요한 기능 (최대 2개)', chart:'hbar', multi:true },
+  { t:'Q9. 이런 서비스에서 걱정되는 점 (최대 2개)', chart:'hbar', multi:true }
+];
+
+function tally(qi, order) {
   const m = new Map();
   DATA.forEach(r => { const a = r.a[qi]; (Array.isArray(a) ? a : [a]).forEach(v => { if (v) m.set(v, (m.get(v) || 0) + 1); }); });
-  return [...m.entries()].sort((x, y) => y[1] - x[1]);
+  if (order) order.forEach(o => { if (!m.has(o)) m.set(o, 0); });
+  const rows = [...m.entries()];
+  return order ? rows.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])) : rows.sort((a, b) => b[1] - a[1]);
 }
-const pct = n => Math.round(n / N * 100);
+const cnt = (qi, pred) => DATA.filter(r => { const a = r.a[qi]; return (Array.isArray(a) ? a : [a]).some(pred); }).length;
+const has = (...ks) => v => ks.some(k => String(v).includes(k));
+const P = n => `${pct(n)}%(${n}명)`;
 
-const pos = DATA.filter(r => r.a[6] === '매우 그렇다' || r.a[6] === '그런 편이다').length;
-const own = DATA.filter(r => r.a[0] !== '아이 없이 이용 (교사·지도자 등)').length;
-const often = DATA.filter(r => r.a[2].startsWith('자주')).length;
-document.getElementById('kpis').innerHTML = [
-  [N + '명', '가상 응답자 수'],
-  [pct(pos) + '%', '오름 연동 게임에 긍정 (Q7 매우 그렇다+그런 편이다)'],
-  [pct(own) + '%', '아이와 함께 이용하는 보호자'],
-  [pct(often) + '%', '월 1회 이상 탐방하는 가정']
-].map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+/* ---------- 차트 ---------- */
+function donut(rows) {
+  const R = 70, C = 2 * Math.PI * R; let off = 0;
+  const arcs = rows.map((r, i) => {
+    const len = N ? r[1] / N * C : 0;
+    const s = `<circle cx="95" cy="95" r="${R}" fill="none" stroke="${PALETTE[i % PALETTE.length]}" stroke-width="30" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 95 95)"><title>${esc(r[0])}: ${r[1]}명</title></circle>`;
+    off += len; return s;
+  }).join('');
+  const leg = rows.map((r, i) => `<div><i style="background:${PALETTE[i % PALETTE.length]}"></i>${esc(r[0])}<span>${r[1]}명 · ${pct(r[1])}%</span></div>`).join('');
+  return `<div class="donut"><svg viewBox="0 0 190 190" role="img" aria-label="원형 그래프">${arcs}<text x="95" y="92" text-anchor="middle" font-size="26" font-weight="700" fill="#0a4a5f">${N}명</text><text x="95" y="112" text-anchor="middle" font-size="11" fill="#587079">응답</text></svg><div class="legend">${leg}</div></div>`;
+}
+function columns(rows, q) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  const topV = Math.max(...rows.map(r => r[1]));
+  const bars = rows.map(r => `<div class="col ${r[1] === topV && topV > 0 ? 'top' : ''}"><div class="v">${r[1]}명 · ${pct(r[1])}%</div><div class="b" style="height:${r[1] / max * 78}%"></div></div>`).join('');
+  const labs = rows.map(r => `<div>${(q.short && q.short[r[0]]) || esc(r[0])}</div>`).join('');
+  return `<div class="cols">${bars}</div><div class="collabels">${labs}</div>`;
+}
+function hbars(rows) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return rows.map((r, i) => `<div class="bar ${i === 0 ? 'top' : ''}"><div class="t">${esc(r[0])}</div><div class="track"><div class="fill" style="width:${r[1] / max * 100}%"></div></div><div class="n">${r[1]}명 · ${pct(r[1])}%</div></div>`).join('');
+}
+
+/* ---------- 분석 문장 (집계 결과에서 자동 생성) ---------- */
+function topLine(rows, multi) {
+  const sorted = [...rows].sort((a, b) => b[1] - a[1]);
+  const [a, b] = sorted;
+  if (!a || !a[1]) return '아직 응답이 없습니다.';
+  let s = `1위는 <b>${esc(a[0])}</b> — ${P(a[1])}`;
+  if (b && b[1]) s += `, 2위는 ${esc(b[0])} — ${P(b[1])}입니다`; else s += '입니다';
+  return s + (multi ? ' (복수 선택 기준).' : '.');
+}
+const INSIGHT = [
+  () => { const k = cnt(0, has('초등')); return `초등학생 자녀 가정이 ${P(k)}로, 서비스의 핵심 사용자는 초등 1~6학년 아이와 보호자입니다.`; },
+  () => { const t = cnt(1, has('도민')), v = N - t; return `도민은 ${P(t)}, 여행객(장기 체류·단기 여행·방문 예정)은 ${P(v)}입니다. 두 집단 모두를 겨냥한 안내가 필요합니다.`; },
+  () => { const reg = cnt(2, has('자주', '가끔')), nov = cnt(2, has('한두 번', '가 본 적')); return `정기적으로 가는 가정은 ${P(reg)}, 경험이 적거나 처음인 가정은 ${P(nov)}입니다. 초보 가족을 위한 쉬운 길잡이가 중요합니다.`; },
+  () => { const k = cnt(3, has('정보', '소요', '난이도', '나이·체력')), w = cnt(3, has('날씨')); return `코스 정보·난이도·체력 적합도를 어려워한 응답이 ${P(k)}, 날씨·안전 판단이 어렵다는 응답이 ${P(w)}입니다. 아이 기준의 정보 정리가 필요합니다.`; },
+  () => { const alt = cnt(4, has('실내', '옮겨')), c = cnt(4, has('취소')), go = cnt(4, has('상관없이', '바꾼 적')); return `일정이나 장소를 바꿔 다시 짜는 가정이 ${P(alt)}, 그냥 취소하는 가정이 ${P(c)}, 날씨와 상관없이 가는 가정이 ${P(go)}입니다. 취소를 줄이는 대안 코스 추천이 의미 있습니다.`; },
+  () => { const none = cnt(5, has('거의 하지 않음')), act = cnt(5, has('모험', '퀘스트')), pet = cnt(5, has('동물', '꾸미기')); return `모험·퀘스트형을 즐기는 응답이 ${P(act)}, 동물 키우기·꾸미기형이 ${P(pet)}입니다. 게임을 거의 하지 않는 가정은 ${P(none)}입니다.`; },
+  () => { const y = cnt(6, has('매우 그렇다', '그런 편')), n = cnt(6, has('그렇지 않다')); return `긍정(“매우 그렇다”+“그런 편이다”)이 ${P(y)}, 부정이 ${P(n)}입니다. ${pct(y) >= 60 ? '오름을 다녀와야 깨어나는 컨셉에 대한 수용도가 높은 편입니다.' : '컨셉 수용도가 크지 않아 설명 방식 보완이 필요합니다.'}`; },
+  () => { const w = cnt(7, has('날씨')), s = cnt(7, has('동화', '퀴즈')), k = cnt(7, has('줄여', '아이 기준')); return `날씨 기반 코스 조정을 꼽은 응답이 ${P(w)}, 신화 동화·퀴즈가 ${P(s)}, 아이 상태·기준에 맞춘 코스 조정이 ${P(k)}입니다.`; },
+  () => { const none = cnt(8, has('걱정되는 점 없음')), loc = cnt(8, has('위치')), scr = cnt(8, has('화면', '게임에만')); return `개인정보(위치)를 걱정한 응답이 ${P(loc)}, 화면 시간·게임 몰입이 ${P(scr)}, 걱정이 없다는 응답이 ${P(none)}입니다. 보호자용 설정과 안내가 필요합니다.`; }
+];
 
 const charts = document.getElementById('charts');
 Q.forEach((q, i) => {
-  const rows = tally(i);
-  const top = rows[0];
-  const bars = rows.map((r, idx) => `<div class="bar ${idx === 0 ? 'top' : ''}"><div class="t">${esc(r[0])}</div><div class="track"><div class="fill" style="width:${pct(r[1])}%"></div></div><div class="n">${r[1]}명 · ${pct(r[1])}%</div></div>`).join('');
-  charts.insertAdjacentHTML('beforeend', `<div class="card"><h2>${esc(q.t)}</h2><div class="sub">${q.multi ? '복수 선택 · 응답자 수 기준 비율' : '단일 선택'}</div>${bars}<div class="insight">가장 많은 응답: <b>${esc(top[0])}</b> (${top[1]}명, ${pct(top[1])}%)</div></div>`);
+  const rows = tally(i, q.order);
+  const body = q.chart === 'donut' ? donut(rows) : q.chart === 'column' ? columns(rows, q) : hbars(rows);
+  const typeName = { donut:'원형 그래프', column:'막대 그래프(순서대로)', hbar:'가로 막대(많은 순)' }[q.chart];
+  charts.insertAdjacentHTML('beforeend',
+    `<div class="card"><h2>${esc(q.t)}</h2><div class="sub">${q.multi ? '복수 선택 · 응답자 수 기준' : '단일 선택'} · ${typeName}</div>${body}` +
+    `<div class="analysis"><p>${topLine(rows, q.multi)}</p><p>${N ? INSIGHT[i]() : ''}</p></div></div>`);
 });
 
-const pm = new Map(); DATA.forEach(r => pm.set(r.persona, (pm.get(r.persona) || 0) + 1));
-document.getElementById('personas').innerHTML = '<tr><th>유형</th><th>인원</th><th>비율</th></tr>' +
-  [...pm.entries()].sort((a, b) => b[1] - a[1]).map(e => `<tr><td>${esc(e[0])}</td><td>${e[1]}명</td><td>${pct(e[1])}%</td></tr>`).join('');
+/* ---------- 주관식: 비슷한 내용끼리 묶기 ---------- */
+const GROUPS = [
+  ['게임 재미·이야기·기록', /게임|유치|이야기|기록|재미/],
+  ['학교·체험학습 활용', /수업|학급|체험학습|현장학습|학교/],
+  ['안전 안내', /안전/],
+  ['날씨·비 오는 날 대안', /날씨|비 오는|비오는|실내/],
+  ['코스·소요 시간·난이도 정보', /코스|소요|걸리|난이도|단계|일정|쉬운 오름/],
+  ['쉴 곳·유모차·편의시설', /쉴 곳|유모차|화장실|주차|편의/]
+];
+const clean = s => String(s || '').replace(/^\[더미\]\s*/, '').trim();
+const quotes = new Map();
+DATA.forEach(r => { const t = clean(r.a[9]); if (t) quotes.set(t, (quotes.get(t) || 0) + 1); });
+const clusters = new Map();
+quotes.forEach((n, text) => {
+  const g = (GROUPS.find(x => x[1].test(text)) || ['기타 의견'])[0];
+  if (!clusters.has(g)) clusters.set(g, { total:0, items:[] });
+  const c = clusters.get(g); c.total += n; c.items.push([text, n]);
+});
+const blank = N - [...quotes.values()].reduce((a, b) => a + b, 0);
+const list = [...clusters.entries()].sort((a, b) => b[1].total - a[1].total);
+document.getElementById('freeCard').innerHTML =
+  `<h2>Q10. 자유 의견 — 비슷한 내용끼리 묶음</h2><div class="sub">많이 나온 주제 순서 · 주제 안에서도 많이 나온 문장 순서 · 의견을 쓴 ${N - blank}명 / 무응답 ${blank}명</div>` +
+  (list.map(([g, c]) => `<div class="cluster"><div class="h"><span>${esc(g)}</span><em>${c.total}명 · 의견의 ${Math.round(c.total / Math.max(1, N - blank) * 100)}%</em></div><ul>` +
+    c.items.sort((a, b) => b[1] - a[1]).map(it => `<li><span>${esc(it[0])}</span><em>×${it[1]}</em></li>`).join('') + '</ul></div>').join('') || '<p>아직 의견이 없습니다.</p>') +
+  (list.length ? `<div class="analysis"><p>가장 많이 나온 주제는 <b>${esc(list[0][0])}</b>(${list[0][1].total}명)입니다.${list[1] ? ` 이어서 ${esc(list[1][0])}(${list[1][1].total}명)에 대한 의견이 많았습니다.` : ''}</p><p>의견은 키워드로 자동 분류한 것이라 경계에 있는 문장은 사람이 한 번 확인하면 좋습니다.</p></div>` : '');
 
-const cm = new Map();
-DATA.forEach(r => { const t = (r.a[9] || '').trim(); if (t) cm.set(t, (cm.get(t) || 0) + 1); });
-document.getElementById('comments').innerHTML = [...cm.entries()].sort((a, b) => b[1] - a[1])
-  .map(e => `<li><span>${esc(e[0])}</span><em>×${e[1]}</em></li>`).join('') || '<li>없음</li>';
+/* ---------- 요약·구성 ---------- */
+const y = cnt(6, has('매우 그렇다', '그런 편'));
+const kids = cnt(0, has('초등'));
+document.getElementById('kpis').innerHTML = [
+  [N + '명', '응답자 수'],
+  [pct(y) + '%', '오름 연동 게임에 긍정 (Q7)'],
+  [pct(kids) + '%', '초등학생 자녀 가정 (Q1)'],
+  [pct(cnt(2, has('자주'))) + '%', '월 1회 이상 탐방 (Q3)']
+].map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+document.getElementById('headSub').textContent = IS_DUMMY
+  ? '구글 폼 응답 형식으로 만든 가상 보호자 응답을 집계한 시연용 화면'
+  : '구글 폼 응답을 집계한 결과';
+document.getElementById('dummyBanner').hidden = !IS_DUMMY;
+document.getElementById('xlsxLink').href = XLSX_PATH;
+const pm = new Map(); DATA.forEach(r => { if (r.persona) pm.set(r.persona, (pm.get(r.persona) || 0) + 1); });
+const pe = document.getElementById('personas');
+if (pm.size) {
+  document.getElementById('personaSub').textContent = '응답을 만들 때 쓴 가상 보호자 유형입니다.';
+  pe.innerHTML = '<tr><th>유형</th><th>인원</th><th>비율</th></tr>' + [...pm.entries()].sort((a, b) => b[1] - a[1]).map(e => `<tr><td>${esc(e[0])}</td><td>${e[1]}명</td><td>${pct(e[1])}%</td></tr>`).join('');
+} else {
+  document.getElementById('personaSub').textContent = '아이 나이(Q1)와 체류 형태(Q2) 기준입니다.';
+  pe.innerHTML = '<tr><th>구분</th><th>인원</th></tr>' + tally(1).map(e => `<tr><td>${esc(e[0])}</td><td>${e[1]}명</td></tr>`).join('');
+}
 </script>
 </body>
 </html>
