@@ -1,9 +1,9 @@
 # Simple local web server for the Halmang Island prototype (ASCII only for Windows PowerShell 5.1)
 # Run:  powershell -ExecutionPolicy Bypass -File prototype\serve.ps1
 # Then open  http://localhost:8080/village3d.html  in a browser. Stop with Ctrl+C.
-param([int]$Port = 8080)
+param([int]$Port = 8080, [string]$Root = "")
 
-$root = $PSScriptRoot
+$root = if ($Root) { (Resolve-Path $Root).Path } else { $PSScriptRoot }
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$Port/")
 $listener.Start()
@@ -11,7 +11,7 @@ Write-Host "Halmang Island server running: http://localhost:$Port/village3d.html
 
 $types = @{
   ".html" = "text/html; charset=utf-8"; ".js" = "text/javascript; charset=utf-8"; ".css" = "text/css; charset=utf-8"
-  ".json" = "application/json; charset=utf-8"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"
+  ".json" = "application/json; charset=utf-8"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".webp" = "image/webp"
   ".glb" = "model/gltf-binary"; ".ico" = "image/x-icon"
 }
 

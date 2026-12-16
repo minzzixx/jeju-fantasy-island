@@ -12,6 +12,12 @@
       "runtimeExecutable": "powershell",
       "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "prototype/serve.ps1", "-Port", "8081"],
       "port": 8081
+    },
+    {
+      "name": "project-root",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "prototype/serve.ps1", "-Port", "8090", "-Root", "."],
+      "port": 8090
     }
   ]
 }
