@@ -64,7 +64,15 @@
     font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 rgba(0,0,0,.1);
   }
   #topLeft { top: 14px; left: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-  #islandName { font-size: 15px; }
+  #islandBtn { font-size: 15px; border: 0; cursor: pointer; color: var(--basalt); display: flex; align-items: center; gap: 4px; }
+  #tlCaret { font-size: 11px; color: var(--muted); transition: transform .2s; }
+  #islandBtn[aria-expanded="true"] #tlCaret { transform: rotate(90deg); }
+  #tlFolder { display: none; flex-direction: column; gap: 8px; align-items: flex-start; padding-left: 10px; border-left: 3px solid var(--canola); }
+  #tlFolder.open { display: flex; animation: folderIn .18s ease-out; }
+  @keyframes folderIn { from { opacity: 0; transform: translateY(-4px); } }
+  #emoteMore { display: none; width: max-content; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); gap: 6px; background: rgba(255,253,247,.96); padding: 7px; border-radius: 18px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  #emoteMore.open { display: flex; animation: folderIn .18s ease-out; }
+  #emoteMoreBtn[aria-expanded="true"] { background: var(--canola-light); }
   #serverInfo { font-size: 12px; font-weight: 700; color: var(--muted); padding: 5px 12px; }
   #envChip { border: 0; cursor: pointer; font-size: 13px; }
   .hud-btn {
@@ -215,9 +223,11 @@
 <div id="tags"></div>
 
 <div class="hud" id="topLeft">
-  <span class="pill" id="islandName">🏝️ 우리 섬</span>
-  <span class="pill" id="serverInfo">환상의 섬 마을 · 서버 1</span>
-  <button class="pill" id="envChip" type="button">🌦️ 계절·날씨</button>
+  <button class="pill" id="islandBtn" type="button" aria-expanded="false" title="눌러서 섬 정보 펼치기·접기"><span id="islandName">🏝️ 제주도</span> <span id="tlCaret">▸</span></button>
+  <div id="tlFolder" class="folder">
+    <span class="pill" id="serverInfo">환상의 섬 마을 · 서버 1</span>
+    <button class="pill" id="envChip" type="button">🌦️ 계절·날씨</button>
+  </div>
   <button class="hud-btn" id="homeBtn" type="button">🏠 우리 섬으로 돌아가기</button>
   <button class="hud-btn" id="dismountBtn" type="button">🐴 말에서 내리기</button>
 </div>
@@ -250,11 +260,14 @@
 
 <div class="hud" id="emotes">
   <button type="button" data-emote="wave"><span class="ico">👋</span>안녕하우꽈</button>
-  <button type="button" data-emote="gyul"><span class="ico">🍊</span>감귤 건네기</button>
-  <button type="button" data-emote="bow"><span class="ico">🙇</span>고맙수다</button>
-  <button type="button" data-emote="jump"><span class="ico">🎉</span>신난다</button>
-  <button type="button" data-emote="harbang"><span class="ico">🪨</span>하르방 포즈</button>
+  <button type="button" data-emote="jump"><span class="ico">😆</span>신난다</button>
   <button type="button" data-emote="sad"><span class="ico">😢</span>속상해</button>
+  <button type="button" id="emoteMoreBtn" aria-expanded="false"><span class="ico">📂</span>더보기 ▴</button>
+  <div id="emoteMore" class="folder">
+    <button type="button" data-emote="gyul"><span class="ico">🍊</span>감귤 건네기</button>
+    <button type="button" data-emote="bow"><span class="ico">🙇</span>고맙수다</button>
+    <button type="button" data-emote="harbang"><span class="ico">🪨</span>하르방 포즈</button>
+  </div>
 </div>
 
 <div id="dim"></div>
@@ -3886,7 +3899,7 @@ function goHome() {
     const p = homeSnapshot.get(c); if (p) c.obj.position.copy(p);
   }
   player.obj.position.set(0, 0, 24); player.target = null;
-  $("islandName").textContent = "🏝️ 우리 섬";
+  $("islandName").textContent = "🏝️ 제주도";
   $("homeBtn").style.display = "none";
   halmangSay("어서 오렴, 우리 섬이란다. 💤 잠든 오름을 눌러 보렴.");
 }
@@ -3907,7 +3920,15 @@ function playerEmote(type, focus) {
     setTimeout(() => { a.react = 1.2; say(a, a.kind === "horse" ? "히힝!" : "꿀꿀!"); }, 500);
   });
 }
-document.querySelectorAll("#emotes button").forEach(b => b.addEventListener("click", () => playerEmote(b.dataset.emote)));
+document.querySelectorAll("#emotes [data-emote]").forEach(b => b.addEventListener("click", () => { playerEmote(b.dataset.emote); if (b.closest("#emoteMore")) toggleFolder("emoteMoreBtn", "emoteMore", false); }));
+// 접었다 펼치는 폴더 (섬 정보 · 몸짓 더보기)
+function toggleFolder(btnId, boxId, force) {
+  const box = $(boxId), open = force === undefined ? !box.classList.contains("open") : force;
+  box.classList.toggle("open", open); $(btnId).setAttribute("aria-expanded", open ? "true" : "false");
+  if (btnId === "emoteMoreBtn") $(btnId).lastChild.textContent = open ? "닫기 ▾" : "더보기 ▴";
+}
+$("islandBtn").addEventListener("click", () => toggleFolder("islandBtn", "tlFolder"));
+$("emoteMoreBtn").addEventListener("click", () => toggleFolder("emoteMoreBtn", "emoteMore"));
 $("nbBtn").addEventListener("click", openNeighborList);
 $("chBtn").addEventListener("click", openChallenge);
 $("challengeMini").addEventListener("click", openChallenge);
