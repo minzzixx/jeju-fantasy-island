@@ -2203,69 +2203,115 @@ function addCrossBag(B, type) {
 }
 const HANBOK_SKIRT = { "#f4c430": "#d9443c", "#e98aa8": "#2f4b7c", "#7fae63": "#e98aa8", "#b48ad8": "#f4c430", "#7fb3d9": "#e98aa8" };
 
-/* ----- 💇 사람 머리카락: 둥글고 도톰한 머리 덩어리(꽃잎 모양)를 겹쳐 얹어, 매끈하면서도 결이 보이게 ----- */
-// 머리 표면 위 한 점 (가로 각 t: 0=정면, 세로 각 e: 0=적도), 반지름 R
-const onHead = (t, e, R = 0.6) => [Math.sin(t) * Math.cos(e) * R, Math.sin(e) * R, Math.cos(t) * Math.cos(e) * R];
-const PETAL_GEO = new THREE.SphereGeometry(1, 18, 14);
-// 머리 표면에 붙인 도톰한 타원 덩어리 (w: 가로, h: 세로, d: 두께, rz: 기울기)
-function hairPetal(m, t, e, R, w, h, d, rz = 0) {
-  const p = new THREE.Mesh(PETAL_GEO, m); p.castShadow = true;
-  p.position.set(...onHead(t, e, R));
-  p.rotation.order = "YXZ"; p.rotation.set(-e, t, rz);
-  p.scale.set(w, h, d); return p;
-}
-// 묶은 머리 꼬리: 겹친 구슬을 점점 가늘게 이어 매끈하게 (braid=true면 땋은 머리처럼 마디가 보이게)
-function hairTail(m, len, r0, out, braid) {
-  const g = new THREE.Group(), n = braid ? 5 : 9;
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1), r = r0 * (1 - t * 0.62);
-    const s = new THREE.Mesh(PETAL_GEO, m); s.castShadow = true;
-    s.scale.set(r, r * (braid ? 1.3 : 1.15), r);
-    s.position.set(out * t * t * 0.16, -t * len, -Math.sin(t * Math.PI) * 0.07 - t * 0.05); g.add(s);
+/* ----- 💇 사람 머리카락: 정수리에서 한 장으로 흘러내리는 머리 (머리결 골·가르마·들쭉날쭉한 머리끝) + 가는 가닥으로 엮은 꼬리 ----- */
+const smooth01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const triWave = x => { const f = x / (Math.PI * 2) - Math.floor(x / (Math.PI * 2)); return 1 - Math.abs(f * 2 - 1); }; // 0~1 뾰족한 산 (머리끝 다발)
+// cfg.endY(u): 각 방향(u: 0=앞, ±π=뒤)에서 머리끝 높이, cfg.front(u): 앞머리 구간(1)인지
+function hairShellGeo(cfg) {
+  const { R = 0.6, U = 180, V = 40, endY, front, hang = false, inward = 0.05, curl = 0, strands = 26, groove = 0.02,
+    clumps = 13, jag = 0.04, bangJag = 0.05, sweep = 0, part = null } = cfg;
+  const pos = [], idx = [];
+  for (let i = 0; i <= U; i++) {
+    const u0 = -Math.PI + i / U * Math.PI * 2, f = front(u0);
+    const ey = endY(u0) - (jag + (bangJag - jag) * f) * triWave(u0 * clumps + 1.3);
+    const eEnd = Math.asin(Math.max(-0.97, Math.min(0.97, ey / R)));
+    const stopE = hang ? Math.max(eEnd, 0) : eEnd;
+    const s1 = R * (Math.PI / 2 - stopE), S = s1 + (hang && ey < 0 ? -ey : 0);
+    const sw = typeof sweep === "function" ? sweep(u0) : sweep;
+    for (let j = 0; j <= V; j++) {
+      const s = j / V * S, k = s / S, u = u0 + sw * f * k * k; // 앞머리는 끝으로 갈수록 옆으로 쓸림
+      const e = s <= s1 ? Math.PI / 2 - s / R : 0, d = s <= s1 ? 0 : s - s1;
+      let r = R * (1 + groove * smooth01(Math.PI / 2, 0.9, e) * Math.cos(u0 * strands)) // 머리결 골
+        * (1 + 0.05 * smooth01(1.3, Math.PI, Math.abs(u0)) * Math.cos(e)) // 뒤통수 볼륨
+        - 0.035 * f * smooth01(0.9, 0.2, e); // 앞머리는 이마에 붙게
+      if (part !== null) r -= 0.02 * Math.exp(-(((u0 - part) / 0.06) ** 2)) * smooth01(0.3, 1.0, e); // 가르마
+      let hr = r * Math.cos(e), y = r * Math.sin(e);
+      if (d > 0) { hr = r - inward * d - curl * smooth01(S - 0.15, S, s); y = -d; } // 어깨 쪽으로 흘러내림, 끝은 안으로 말림
+      pos.push(Math.sin(u) * hr, y, Math.cos(u) * hr);
+    }
   }
-  const tip = new THREE.Mesh(PETAL_GEO, m); tip.scale.set(r0 * 0.38, r0 * 0.9, r0 * 0.38); tip.position.set(out * 0.17, -len - r0 * 0.4, -0.05); g.add(tip);
+  for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) {
+    const a = i * (V + 1) + j, b = (i + 1) * (V + 1) + j;
+    idx.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+// 점점 가늘어지는 관 (머리 가닥)
+function taperTube(pts, r0, r1, seg = 28, rad = 8) {
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+  const g = new THREE.TubeGeometry(curve, seg, 1, rad, false);
+  const A = g.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) {
+    const t = i / seg; curve.getPointAt(t, c);
+    const r = r0 + (r1 - r0) * Math.pow(t, 1.4);
+    for (let j = 0; j <= rad; j++) { const n = i * (rad + 1) + j; v.fromBufferAttribute(A, n).sub(c).multiplyScalar(r).add(c); A.setXYZ(n, v.x, v.y, v.z); }
+  }
+  g.computeVertexNormals(); return g;
+}
+// 포니테일: 가는 머리 가닥 여러 개가 함께 흘러내림
+function ponyTail(m, len) {
+  const g = new THREE.Group();
+  g.add(mesh(taperTube([[0, 0, 0], [0, -0.1, -0.1], [0, -len * 0.55, -0.15], [0, -len * 0.95, -0.08]], 0.085, 0.02), m));
+  for (let k = 0; k < 9; k++) {
+    const a = k / 9 * Math.PI * 2, ox = Math.cos(a) * 0.055, oz = Math.sin(a) * 0.045, l = len * (0.9 + 0.12 * Math.sin(k * 2.7));
+    g.add(mesh(taperTube([[ox * 0.4, 0, oz * 0.4], [ox, -0.1, -0.1 + oz], [ox * 1.35, -l * 0.55, -0.15 + oz * 1.2], [ox * 0.9 + Math.sin(k) * 0.03, -l, -0.07 + oz]], 0.04, 0.006, 24, 6), m));
+  }
+  return g;
+}
+// 땋은 머리: 가는 세 가닥이 번갈아 엮이고, 끝은 머리끈 아래로 살짝 풀림
+function braidTail(m, len, out, accent) {
+  const g = new THREE.Group(), n = 40, turns = 4.5, bx = t => out * t * t * 0.1;
+  for (let k = 0; k < 3; k++) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, ph = t * turns * Math.PI * 2 + k * Math.PI * 2 / 3, a = 0.04 * (1 - t * 0.3);
+      pts.push([bx(t) + Math.sin(ph) * a, -t * len, -t * 0.04 + Math.sin(ph * 2) * a * 0.5]);
+    }
+    g.add(mesh(taperTube(pts, 0.032, 0.022, 110, 7), m));
+  }
+  const tie = mesh(new THREE.TorusGeometry(0.035, 0.016, 6, 12), accent); tie.rotation.x = Math.PI / 2; tie.position.set(bx(1), -len - 0.01, -0.04); g.add(tie);
+  for (let k = 0; k < 6; k++) {
+    const a = k / 6 * Math.PI * 2, x0 = bx(1), z0 = -0.04;
+    g.add(mesh(taperTube([[x0, -len - 0.01, z0], [x0 + Math.cos(a) * 0.025, -len - 0.07, z0 + Math.sin(a) * 0.02], [x0 + Math.cos(a) * 0.04, -len - 0.14 - 0.02 * Math.sin(k * 3), z0 + Math.sin(a) * 0.03]], 0.02, 0.004, 10, 5), m));
+  }
   return g;
 }
 function buildHumanHair(H, P, o, hairM, hasHat) {
   const style = o.style || "short";
   const accent = o.hat && o.hat !== "#ffffff" ? o.hat : "#e9785b"; // 머리끈·핀 색
-  // 머리통을 덮는 기본 머리 (앞 가장자리는 이마 위) + 뒤통수 볼륨
-  const cap = mesh(new THREE.SphereGeometry(0.6, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.6), hairM);
-  cap.rotation.x = -0.8; cap.position.set(0, 0.02, -0.02); H.add(cap);
-  const back = mesh(new THREE.SphereGeometry(0.6, 24, 16), hairM); back.scale.set(1.02, 0.95, 0.92); back.position.set(0, 0.01, -0.1); H.add(back);
-  // 귀 앞 옆머리 (도톰한 덩어리)
-  if (style !== "pony") for (const s of [-1, 1]) H.add(hairPetal(hairM, s * 1.22, 0.05, 0.54, 0.11, style === "short" ? 0.19 : 0.25, 0.075, s * 0.12));
-  const tails = [];
+  hairM.side = THREE.DoubleSide;
+  if (style === "bob") H.children.forEach(c => { if (Math.abs(c.position.x) === 0.54) c.visible = false; }); // 단발은 귀를 덮음
+  const au = u => Math.abs(u), backW = u => smooth01(Math.PI / 2, Math.PI, Math.abs(u));
+  let cfg;
   if (style === "short") {
-    // 옆으로 쓸어 넘긴 앞머리 덩어리 4개 + 정수리에 동글동글 볼륨 + 작은 바보털
-    [[-0.5, 0.6, 0.2, 0.15, 0.5], [-0.18, 0.62, 0.22, 0.15, 0.45], [0.16, 0.6, 0.21, 0.14, 0.4], [0.48, 0.56, 0.17, 0.12, 0.35]]
-      .forEach(([t, e, w, h, rz]) => H.add(hairPetal(hairM, t, e, 0.56, w, h, 0.11, rz)));
-    if (!hasHat) {
-      for (const [t, e] of [[-0.5, 1.1], [0.35, 1.15], [Math.PI * 0.9, 1.05]]) H.add(hairPetal(hairM, t, e, 0.57, 0.2, 0.13, 0.11, 0.3));
-      const ahoge = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.022, 8, 14, Math.PI * 1.2), hairM); ahoge.position.set(0.04, 0.64, 0.02); ahoge.rotation.set(0, Math.PI / 2, 0.5); H.add(ahoge);
-    }
+    // 귀를 반쯤 덮고 뒷목에서 끝나는 짧은 머리, 앞머리는 옆으로 쓸려 내려옴
+    const front = u => smooth01(1.05, 0.6, au(u));
+    cfg = { front, endY: u => { const base = -0.1 + (-0.3 + 0.1) * backW(u); return base + (0.2 - base) * front(u); }, jag: 0.045, bangJag: 0.07, sweep: 0.35 };
   } else if (style === "bob") {
-    // 턱선까지 오는 단발: 옆·뒤를 도톰한 덩어리로 둘러 끝이 둥글게 안으로 말림 + 일자 앞머리 + 머리핀
-    for (let i = 0; i <= 10; i++) {
-      const t = 1.05 + i / 10 * (Math.PI * 2 - 2.1);
-      H.add(hairPetal(hairM, t, -0.05, 0.52, 0.22, 0.4, 0.17, 0));
-    }
-    [-0.42, -0.14, 0.14, 0.42].forEach(t => H.add(hairPetal(hairM, t, 0.6, 0.56, 0.18, 0.14, 0.11, 0)));
-    if (!hasHat) { const pin = mesh(new THREE.CapsuleGeometry(0.03, 0.16, 4, 8), accent); pin.position.set(0.38, 0.36, 0.36); pin.rotation.set(0.3, 0.6, 1.1); H.add(pin); }
+    // 턱선까지 곧게 흘러내리고 끝은 안으로 말리는 단발, 일자 앞머리, 옆 가르마
+    const front = u => smooth01(0.85, 0.6, au(u));
+    cfg = { front, hang: true, inward: 0.04, curl: 0.07, endY: u => { const base = -0.42 - 0.04 * backW(u); return base + (0.2 - base) * front(u); }, jag: 0.025, bangJag: 0.02, clumps: 18, part: 0.45 };
   } else if (style === "pony") {
-    // 한쪽으로 넘긴 앞머리 + 얼굴을 감싸는 옆머리 + 뒤로 높이 묶어 찰랑이는 포니테일
-    [[-0.45, 0.6, 0.22, 0.15, 0.4], [-0.1, 0.62, 0.22, 0.15, 0.35], [0.28, 0.58, 0.2, 0.14, 0.3]]
-      .forEach(([t, e, w, h, rz]) => H.add(hairPetal(hairM, t, e, 0.56, w, h, 0.11, rz)));
-    for (const s of [-1, 1]) H.add(hairPetal(hairM, s * 1.0, -0.02, 0.53, 0.09, 0.26, 0.07, s * 0.08));
-    const tieY = hasHat ? 0.08 : 0.26, tieZ = hasHat ? -0.64 : -0.62;
-    const tie = mesh(new THREE.TorusGeometry(0.1, 0.045, 8, 16), accent); tie.position.set(0, tieY, tieZ); tie.rotation.x = 1.1; H.add(tie);
-    const tail = hairTail(hairM, 0.62, 0.14, 0, false); tail.position.set(0, tieY - 0.02, tieZ - 0.1); tail.rotation.x = 0.85; H.add(tail); tails.push({ g: tail, rx: 0.85, rz: 0 });
+    // 뒤로 빗어 넘겨 묶은 머리 + 비스듬히 내려온 앞머리
+    const front = u => smooth01(1.0, 0.6, au(u));
+    cfg = { front, endY: u => { const base = -0.02 + (-0.28 + 0.02) * backW(u); return base + (0.24 + 0.06 * u - base) * front(u); }, jag: 0.02, bangJag: 0.06, sweep: -0.3, groove: 0.015 };
+  } else {
+    // 양갈래: 가운데 가르마, 앞머리는 양옆으로 갈라짐
+    const front = u => smooth01(1.0, 0.6, au(u));
+    cfg = { front, endY: u => { const base = -0.05 + (-0.28 + 0.05) * backW(u); return base + (0.22 + 0.05 * Math.min(1, au(u) / 0.5) - base) * front(u); }, jag: 0.02, bangJag: 0.05, sweep: u => Math.sign(u) * 0.3, part: 0, groove: 0.015 };
+  }
+  const shell = mesh(hairShellGeo(cfg), hairM); shell.position.z = -0.01; H.add(shell);
+  const tails = [];
+  if (style === "pony") {
+    const tieY = hasHat ? 0.08 : 0.26, tieZ = hasHat ? -0.62 : -0.6;
+    const tie = mesh(new THREE.TorusGeometry(0.08, 0.035, 8, 16), accent); tie.position.set(0, tieY, tieZ); tie.rotation.x = 1.1; H.add(tie);
+    const tail = ponyTail(hairM, 0.62); tail.position.set(0, tieY - 0.01, tieZ - 0.06); tail.rotation.x = 0.55; H.add(tail); tails.push({ g: tail, rx: 0.55, rz: 0 });
   } else if (style === "pigtail") {
-    // 가운데 가르마로 나뉜 앞머리 + 양 옆으로 땋아 내린 머리 + 방울 머리끈
-    [[-0.38, -0.35], [-0.13, -0.2], [0.13, 0.2], [0.38, 0.35]].forEach(([t, rz]) => H.add(hairPetal(hairM, t, 0.6, 0.56, 0.17, 0.14, 0.11, rz)));
     for (const s of [-1, 1]) {
-      const bob = mesh(new THREE.SphereGeometry(0.07, 12, 10), accent); bob.position.set(s * 0.56, 0.1, -0.2); H.add(bob);
-      const tail = hairTail(hairM, 0.5, 0.13, s, true); tail.position.set(s * 0.6, 0.04, -0.22); tail.rotation.z = s * 0.3; H.add(tail); tails.push({ g: tail, rx: 0, rz: s * 0.3 });
+      const bob = mesh(new THREE.SphereGeometry(0.055, 12, 10), accent); bob.position.set(s * 0.57, 0.02, -0.2); H.add(bob);
+      const tail = braidTail(hairM, 0.5, s, accent); tail.position.set(s * 0.58, -0.01, -0.22); tail.rotation.z = s * 0.25; H.add(tail); tails.push({ g: tail, rx: 0, rz: s * 0.25 });
     }
   }
   P.hairTails = tails;
