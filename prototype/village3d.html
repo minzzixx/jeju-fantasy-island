@@ -93,9 +93,16 @@
   #menu .ico { font-size: 20px; line-height: 1; }
 
   #challengeMini {
-    top: 120px; right: 14px; width: 190px; background: rgba(255,253,247,.94); border-radius: 14px;
-    padding: 8px 10px; font-size: 12px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.1); cursor: pointer;
+    top: 120px; right: 14px; width: auto; max-width: 200px; background: rgba(255,253,247,.94); border-radius: 14px;
+    padding: 8px 10px; font-size: 12px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.1);
   }
+  #chHead { border: 0; background: none; padding: 0; font: inherit; color: var(--basalt); cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  #chPct { color: var(--tangerine); font-weight: 800; }
+  #chCaret { font-size: 10px; color: var(--muted); transition: transform .2s; }
+  #chHead[aria-expanded="true"] #chCaret { transform: rotate(90deg); }
+  #chBody { display: none; width: 180px; }
+  #challengeMini.open #chBody { display: block; animation: folderIn .18s ease-out; }
+  #chMore { margin-top: 6px; border: 0; background: var(--canola-light); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; cursor: pointer; color: var(--basalt); }
   .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 5px; }
   .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--canola), var(--tangerine)); transition: width .6s; }
 
@@ -244,9 +251,12 @@
 </div>
 
 <div class="hud" id="challengeMini">
-  👣 이번 주 함께 걷기 챌린지
-  <div id="challengeText" style="font-weight:800;margin-top:2px"></div>
-  <div class="bar"><span id="challengeBar"></span></div>
+  <button type="button" id="chHead" aria-expanded="false" title="눌러서 챌린지 펼치기·접기">👣 이번 주 챌린지 <span id="chPct"></span> <span id="chCaret">▸</span></button>
+  <div id="chBody">
+    <div id="challengeText" style="font-weight:800;margin-top:4px"></div>
+    <div class="bar"><span id="challengeBar"></span></div>
+    <button type="button" id="chMore">자세히 보기 ›</button>
+  </div>
 </div>
 
 <div class="hud" id="toasts"></div>
@@ -3667,6 +3677,7 @@ function renderChallenge() {
   const ch = village.challenge;
   $("challengeText").textContent = `탐험대 발자국 ${ch.count} / ${ch.goal}`;
   $("challengeBar").style.width = `${Math.min(100, ch.count / ch.goal * 100)}%`;
+  $("chPct").textContent = `${Math.min(100, Math.round(ch.count / ch.goal * 100))}%`;
 }
 function addChallenge(n) {
   const ch = village.challenge;
@@ -3931,7 +3942,8 @@ $("islandBtn").addEventListener("click", () => toggleFolder("islandBtn", "tlFold
 $("emoteMoreBtn").addEventListener("click", () => toggleFolder("emoteMoreBtn", "emoteMore"));
 $("nbBtn").addEventListener("click", openNeighborList);
 $("chBtn").addEventListener("click", openChallenge);
-$("challengeMini").addEventListener("click", openChallenge);
+$("chHead").addEventListener("click", () => { const o = $("challengeMini").classList.toggle("open"); $("chHead").setAttribute("aria-expanded", o ? "true" : "false"); });
+$("chMore").addEventListener("click", openChallenge);
 
 function renderServerInfo() {
   const friends = Object.keys(village.friends).length;
