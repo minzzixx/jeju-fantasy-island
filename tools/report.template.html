@@ -77,6 +77,10 @@
   .seg dt { font-weight:700; color:var(--sea); margin-top:7px; font-size:12px; }
   .seg dd { margin:1px 0 0; }
   .seg dd.pain { color:#a4301f; } .seg dd.want { color:#1d6b3f; }
+  .seg .feat { margin-top:10px; background:#eaf7ef; border-left:4px solid var(--leaf); border-radius:8px; padding:8px 12px; font-size:13px; }
+  .seg .feat b { color:#1d6b3f; font-size:12px; }
+  .seg .feat ul { margin:4px 0 0; padding-left:18px; }
+  .seg .feat li { margin:3px 0; }
   .seg .warn { font-size:11.5px; color:#8a5a00; margin-top:8px; }
   @media (max-width:560px) { .segs { grid-template-columns:1fr; } }
   .kb { display:block; color:var(--mute); font-size:11px; }
@@ -263,10 +267,14 @@ document.getElementById('freeCard').innerHTML =
 /* ---------- 대표 응답자 그룹 (Q1 동행·Q2 체류 기준으로 규칙 분류, 한 사람은 한 그룹) ---------- */
 (function () {
   const SEGS = [
-    { name:'아이 없이 이용하는 교사·지도자', pick:r => r.a[0].includes('아이 없이') },
-    { name:'우리 동네 오름을 아는 도민 가족', pick:r => r.a[1].includes('도민') },
-    { name:'초등 자녀와 떠나온 여행 가족', pick:r => r.a[0].includes('초등') },
-    { name:'어린 자녀·청소년과 온 여행 가족', pick:() => true }
+    { name:'아이 없이 이용하는 교사·지도자', pick:r => r.a[0].includes('아이 없이'),
+      feat:['여러 아이를 위한 “단체 코스 카드” — 인원·학년을 넣으면 소요 시간·난이도·안전 구간·쉼터를 한 장으로 정리', '낯선 사람과 교류하지 않는 “학급·모둠 전용 방” 모드와 인솔자용 진행 현황 화면'] },
+    { name:'우리 동네 오름을 아는 도민 가족', pick:r => r.a[1].includes('도민'),
+      feat:['이미 아는 오름은 “숙제 퀘스트”로 — 새 이야기·숨은 동물·계절 미션을 주어 아이가 지루해하지 않게 하기', '날씨·바람이 나쁘면 가까운 대안 오름으로 바꿔 주는 자동 코스 변경 (월 1회 이상 가는 가정의 취소 방지)'] },
+    { name:'초등 자녀와 떠나온 여행 가족', pick:r => r.a[0].includes('초등'),
+      feat:['아이 나이·체력을 넣으면 맞는 오름만 추천하고, 어른 눈높이 정보를 아이 말투로 풀어 주는 코스 카드', '체류 기간(며칠·몇 주)에 맞춰 오름을 하나씩 깨우는 “여행 기간 퀘스트 지도”와 신화 동화 들려주기'] },
+    { name:'어린 자녀·청소년과 온 여행 가족', pick:() => true,
+      feat:['아이가 힘들어하면 버튼 한 번으로 남은 코스를 줄이고 가까운 출구·쉼터를 안내하는 “중간 포기 없는 코스”', '오름 경험이 없는 가정을 위한 “첫 오름” 쉬운 코스 한 개와 유모차·짧은 걷기 표시, 위치 정보 사용 안내'] }
   ];
   const buckets = SEGS.map(() => []);
   DATA.forEach(r => buckets[SEGS.findIndex(s => s.pick(r))].push(r));
@@ -285,7 +293,8 @@ document.getElementById('freeCard').innerHTML =
       `<dt>탐방 경험 (Q3)</dt><dd>${top(rows, 2, 2)}</dd>` +
       `<dt>가장 큰 불편 (Q4)</dt><dd class="pain">${top(rows, 3, 2)}</dd>` +
       `<dt>가장 원하는 기능 (Q8)</dt><dd class="want">${top(rows, 7, 2)}</dd>` +
-      `<dt>가장 큰 걱정 (Q9)</dt><dd>${top(rows, 8, 1)}</dd></dl>${small}</div>`;
+      `<dt>가장 큰 걱정 (Q9)</dt><dd>${top(rows, 8, 1)}</dd></dl>` +
+      `<div class="feat"><b>맞춤 기능 제안</b><ul>${SEGS[i].feat.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>${small}</div>`;
   }).join('');
   document.getElementById('segCard').innerHTML =
     '<h2>대표 응답자 그룹</h2><div class="sub">응답자를 아이 동행 형태(Q1)와 체류 형태(Q2)로 4그룹에 나눴습니다. 한 사람은 한 그룹에만 들어가고, 큰 그룹부터 보여 줍니다. 그룹 안 비율은 그 그룹 응답자 기준이며, 불편·기능·걱정은 복수 선택입니다.<br>※ 설문에 <b>이동 수단 문항이 없어</b> 체류 형태와 탐방 경험으로 대신했습니다. 이동 수단이 필요하면 문항을 추가해야 합니다.</div>' +
