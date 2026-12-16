@@ -254,6 +254,7 @@
   <button type="button" data-emote="bow"><span class="ico">🙇</span>고맙수다</button>
   <button type="button" data-emote="jump"><span class="ico">🎉</span>신난다</button>
   <button type="button" data-emote="harbang"><span class="ico">🪨</span>하르방 포즈</button>
+  <button type="button" data-emote="sad"><span class="ico">😢</span>속상해</button>
 </div>
 
 <div id="dim"></div>
@@ -337,7 +338,9 @@ const EMOTES = {
   gyul:    { text: "🍊 감귤 하나 줄게!", reply: "bow" },
   bow:     { text: "🙇 고맙수다!", reply: "bow" },
   jump:    { text: "🎉 신난다!", reply: "jump" },
-  harbang: { text: "🪨 돌하르방 포즈!", reply: "harbang" }
+  harbang: { text: "🪨 돌하르방 포즈!", reply: "harbang" },
+  sad:     { text: "😢 엉엉, 속상해…", reply: "cheer" },
+  cheer:   { text: "🤗 괜찮아~ 토닥토닥", reply: "cheer" }
 };
 
 /* 제주마·흑돼지 (체험용 동물) */
@@ -504,7 +507,7 @@ function addWind(material, strength = 1) {
 
 /* ===== 풀포기: 뾰족한 원뿔 대신, 바깥으로 휘어진 얇은 풀잎 여러 장을 모은 다발 =====
    꼭짓점 색으로 뿌리는 짙고 끝은 밝게. 법선을 위쪽으로 둬서 빛을 부드럽게 받음 */
-function grassClumpGeo({ blades = 7, h = 0.38, spread = 0.1, lean = 0.16, w = 0.055, segs = 3, seed = 1, plume = 0, baseC = 0.62, tipC = 1.12 } = {}) {
+function grassClumpGeo({ blades = 7, h = 0.38, spread = 0.1, lean = 0.16, w = 0.055, segs = 4, seed = 1, plume = 0, baseC = 0.62, tipC = 1.12, droop = 0.4 } = {}) {
   const rng = mulberry32(seed), pos = [], nor = [], col = [];
   const push = (p, n, c) => { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); col.push(c, c, c); };
   for (let b = 0; b < blades; b++) {
@@ -512,16 +515,26 @@ function grassClumpGeo({ blades = 7, h = 0.38, spread = 0.1, lean = 0.16, w = 0.
     const r0 = spread * (0.2 + rng() * 0.8), hh = h * (0.65 + rng() * 0.55), ll = lean * (0.6 + rng() * 0.8);
     const tw = rng() * 0.6 - 0.3; // 잎이 살짝 비틀림
     const px = -sa * Math.cos(tw) , pz = ca * Math.cos(tw); // 잎 너비 방향
+    // 넓적한 잎이 바깥으로 휘다가 끝이 아래로 살짝 늘어짐 (잎 가운데가 가장 넓고, 끝은 둥글게 마무리)
     const pt = (t, side) => {
-      const out = r0 + ll * t * t, ww = w * (1 - t * 0.7) * Math.sqrt(Math.max(0, 1 - t * t * 0.55)) * 0.5 * side; // 끝이 뾰족하지 않고 둥글게
-      return [ca * out + px * ww, hh * t * (1 - 0.18 * t * ll / Math.max(lean, 1e-3)), sa * out + pz * ww];
+      const out = r0 + ll * t * (0.4 + 0.9 * t), ww = w * (0.75 + 0.5 * Math.sin(t * Math.PI * 0.85)) * (1 - t * 0.35) * 0.5 * side;
+      return [ca * out + px * ww, hh * (t - droop * t * t * t), sa * out + pz * ww];
     };
     const n = (t) => { const v = new THREE.Vector3(ca * 0.35 * (0.3 + t), 1, sa * 0.35 * (0.3 + t)).normalize(); return [v.x, v.y, v.z]; };
     for (let s = 0; s < segs; s++) {
       const t0 = s / segs, t1 = (s + 1) / segs, c0 = baseC + (tipC - baseC) * t0, c1 = baseC + (tipC - baseC) * t1;
       const a0 = pt(t0, -1), b0 = pt(t0, 1), a1 = pt(t1, -1), b1 = pt(t1, 1);
       push(a0, n(t0), c0); push(b0, n(t0), c0); push(a1, n(t1), c1);
-      if (s < segs - 1) { push(b0, n(t0), c0); push(b1, n(t1), c1); push(a1, n(t1), c1); }
+      push(b0, n(t0), c0); push(b1, n(t1), c1); push(a1, n(t1), c1);
+    }
+    { // 둥근 잎끝: 끝 가장자리 위에 작은 반원 부채꼴
+      const a1 = pt(1, -1), b1 = pt(1, 1), m = pt(1, 0), half = [(b1[0] - a1[0]) / 2, (b1[1] - a1[1]) / 2, (b1[2] - a1[2]) / 2], r = Math.hypot(...half);
+      const fwd = [ca * r * 0.9, -r * 0.25, sa * r * 0.9], nn = n(1);
+      for (let k = 0; k < 4; k++) {
+        const u0 = Math.PI * k / 4, u1 = Math.PI * (k + 1) / 4;
+        const q = (u) => [m[0] - half[0] * Math.cos(u) + fwd[0] * Math.sin(u), m[1] - half[1] * Math.cos(u) + fwd[1] * Math.sin(u), m[2] - half[2] * Math.cos(u) + fwd[2] * Math.sin(u)];
+        push(m, nn, tipC); push(q(u0), nn, tipC); push(q(u1), nn, tipC);
+      }
     }
     // 억새 이삭: 잎 끝에 부드럽게 늘어진 은빛 깃털
     if (plume && b % 2 === 0) {
@@ -1282,8 +1295,8 @@ const cover = {};
 {
   const rng = mulberry32(5150);
   // 풀포기 두 종류: 낮게 퍼진 다발 + 조금 키 큰 다발, 섬 전체에 고르게 (패치를 많이, 넓게)
-  const tuft = grassClumpGeo({ blades: 12, h: 0.3, spread: 0.16, lean: 0.26, w: 0.1, seed: 7, baseC: 0.8, tipC: 1.1 });
-  const tuftTall = grassClumpGeo({ blades: 8, h: 0.46, spread: 0.1, lean: 0.3, w: 0.085, seed: 11, baseC: 0.76, tipC: 1.14 });
+  const tuft = grassClumpGeo({ blades: 14, h: 0.28, spread: 0.08, lean: 0.17, w: 0.085, seed: 7, baseC: 0.82, tipC: 1.1, droop: 0.3 });
+  const tuftTall = grassClumpGeo({ blades: 10, h: 0.42, spread: 0.07, lean: 0.2, w: 0.075, seed: 11, baseC: 0.78, tipC: 1.14, droop: 0.35 });
   cover.grass = scatter(1500, 130, 5.5, tuft, SM.grass, rng, [0.7, 1.3]);
   cover.grassTall = scatter(500, 70, 4, tuftTall, SM.grass, mulberry32(5151), [0.8, 1.3]);
   // 들판에 박힌 작은 현무암 돌
@@ -1639,18 +1652,18 @@ const oreumMats = {
   awake: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 }),
   sleep: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })
 };
-const oreumReedMat = addWind(new THREE.MeshStandardMaterial({ color: "#e2cd92", roughness: 0.9 }), 1.3);
+const oreumReedMat = addWind(new THREE.MeshStandardMaterial({ color: "#e2cd92", roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), 1.3);
 const OREUM_TINT = { spring: "#ffffff", summer: "#e6f2da", autumn: "#f7dfa4", winter: "#e3ddc8" };
 const REED_COLOR = { spring: "#a9c873", summer: "#6fa84f", autumn: "#e6d199", winter: "#cdbf9c" };
 
 /* 공유 도형 (매번 새로 만들지 않음) */
 function sharedGeo(g) { g.userData.shared = true; return g; }
 const FG = {
-  reed: sharedGeo(new THREE.ConeGeometry(0.045, 1.0, 4).translate(0, 0.5, 0)),
+  reed: grassClumpGeo({ blades: 6, h: 0.95, spread: 0.07, lean: 0.3, w: 0.07, seed: 77, plume: 0.5, baseC: 0.72, tipC: 1.05, droop: 0.25 }), // 오름 억새: 은빛 이삭이 달린 잎 다발
   crag: sharedGeo(new THREE.DodecahedronGeometry(0.5, 0).scale(1, 2.2, 1).translate(0, 0.6, 0)),
   step: sharedGeo(new THREE.BoxGeometry(0.46, 0.08, 0.24)),
   flower: sharedGeo(new THREE.SphereGeometry(0.14, 8, 6)),
-  tuft: grassClumpGeo({ blades: 11, h: 0.38, spread: 0.15, lean: 0.26, w: 0.1, seed: 31, baseC: 0.78, tipC: 1.1 }), // 오름 풀포기: 휘어진 풀잎 다발
+  tuft: grassClumpGeo({ blades: 13, h: 0.34, spread: 0.09, lean: 0.18, w: 0.085, seed: 31, baseC: 0.8, tipC: 1.1, droop: 0.3 }), // 오름 풀포기: 휘어진 풀잎 다발
   stone: sharedGeo(new THREE.DodecahedronGeometry(0.24, 0).scale(1.2, 0.7, 1)),
   pillar: sharedGeo(new THREE.CylinderGeometry(0.11, 0.17, 1.3, 5).translate(0, 0.6, 0))
 };
@@ -1974,12 +1987,9 @@ function makeDecor(icon) {
   const g = new THREE.Group();
   const rng = mulberry32(icon.codePointAt(0));
   if (icon === "🌾") {
-    for (let i = 0; i < 8; i++) {
-      const c = mesh(new THREE.ConeGeometry(0.07, 1.3 + rng() * 0.5, 5), "#d9c38a");
-      c.position.set((rng() - .5) * 0.8, 0.7, (rng() - .5) * 0.8);
-      c.rotation.z = (rng() - .5) * 0.5; c.rotation.x = (rng() - .5) * 0.5;
-      g.add(c);
-    }
+    const eok = grassClumpGeo({ blades: 9, h: 1.5, spread: 0.12, lean: 0.4, w: 0.09, seed: 21, plume: 0.75, baseC: 0.8, tipC: 1.08, droop: 0.25 });
+    const eokM = mat("#d9c38a", { vertexColors: true, side: THREE.DoubleSide });
+    for (let i = 0; i < 3; i++) { const c = mesh(eok, eokM); c.position.set((rng() - .5) * 0.6, 0, (rng() - .5) * 0.6); c.rotation.y = rng() * 6; c.scale.setScalar(0.8 + rng() * 0.3); g.add(c); }
   } else if (icon === "🪨") {
     [0.55, 0.42, 0.3].forEach((s, i) => { const st = mesh(new THREE.DodecahedronGeometry(s, 0), "#4b4f52"); st.position.y = [0.45, 1.15, 1.7][i]; st.rotation.y = i; g.add(st); });
   } else if (icon === "🌼") {
@@ -2170,6 +2180,9 @@ function buildNoruHead(H, P, o) {
     const sp = mesh(new THREE.SphereGeometry(0.028, 8, 6), NORU.cream); sp.scale.set(1, 1.3, 0.4); sp.position.set(x, y, Math.sqrt(Math.max(0, 0.58 * 0.58 - x * x - y * y)) * 0.95 - 0.005); H.add(sp);
   }
   H.add(eyes);
+  // 표정용 눈썹 (평소엔 숨기고 기쁠 때·슬플 때·추울 때만 보임)
+  const brows = [-1, 1].map(s => { const b = mesh(new THREE.BoxGeometry(0.12, 0.026, 0.02), "#5a3a26"); b.position.set(s * 0.21, 0.19, 0.53); b.rotation.z = -s * 0.1; H.add(b); return b; });
+  addExpression(H, P, { ex: 0.21, ey: 0.02, ez: 0.54, my: -0.2, mz: 0.64, brows, noru: true, noruMouth: mouth });
 }
 /* 어깨에 비스듬히 메는 작은 가방: 파란 복주머니 또는 도토리 가방 */
 function addCrossBag(B, type) {
@@ -2189,6 +2202,159 @@ function addCrossBag(B, type) {
   B.add(bag);
 }
 const HANBOK_SKIRT = { "#f4c430": "#d9443c", "#e98aa8": "#2f4b7c", "#7fae63": "#e98aa8", "#b48ad8": "#f4c430", "#7fb3d9": "#e98aa8" };
+
+/* ----- 💇 사람 머리카락: 둥근 머리 위에 머리 다발(가닥)을 하나하나 얹어 결이 보이게 ----- */
+// 위가 둥글고 끝이 가늘어지는 머리 다발 (위 끝이 원점, 아래로 늘어짐)
+const LOCK_GEO = new THREE.LatheGeometry([[0.001, 0], [0.05, -0.015], [0.078, -0.07], [0.076, -0.15], [0.058, -0.24], [0.03, -0.31], [0.001, -0.34]].map(([r, y]) => new THREE.Vector2(r, y)), 10);
+function hairLock(m, x, y, z, ry, rx, len = 1, wid = 1, rz = 0) {
+  const l = new THREE.Mesh(LOCK_GEO, m); l.castShadow = true;
+  l.rotation.order = "YXZ"; l.rotation.set(rx, ry, rz); l.scale.set(wid, len, wid * 0.62);
+  l.position.set(x, y, z); return l;
+}
+// 머리 표면 위 한 점 (가로 각 t: 0=정면, 세로 각 e: 0=적도), 머리 반지름 R
+const onHead = (t, e, R = 0.6) => [Math.sin(t) * Math.cos(e) * R, Math.sin(e) * R, Math.cos(t) * Math.cos(e) * R];
+// 묶은 머리 꼬리: 뿌리에서 아래로 점점 가늘어지며 휘어짐 (흔들리게 그룹으로 돌려줌)
+function hairTail(m, len, r0, out) {
+  const g = new THREE.Group(), n = 5;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), r = r0 * (1 - t * 0.6);
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); s.castShadow = true;
+    s.scale.set(1, 1.35, 1); s.position.set(out * t * t * 0.18, -t * len, -Math.sin(t * Math.PI) * 0.08 - t * 0.06); g.add(s);
+  }
+  const tip = new THREE.Mesh(LOCK_GEO, m); tip.scale.set(r0 * 6, 0.9, r0 * 6 * 0.7); tip.position.set(out * 0.18, -len * 0.92, -0.06); tip.rotation.z = out * 0.25; g.add(tip);
+  return g;
+}
+function buildHumanHair(H, P, o, hairM, hasHat) {
+  const style = o.style || "short";
+
+  const accent = o.hat && o.hat !== "#ffffff" ? o.hat : "#e9785b";       // 머리끈·핀 색
+  // 머리통을 덮는 기본 머리 + 뒤통수 볼륨
+  const cap = mesh(new THREE.SphereGeometry(0.6, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.6), hairM); // 앞쪽 가장자리를 이마 위로 올려, 앞머리 가닥이 이마를 덮게
+  cap.rotation.x = -0.8; cap.position.set(0, 0.02, -0.02); H.add(cap);
+  const back = mesh(new THREE.SphereGeometry(0.585, 24, 16), hairM); back.scale.set(1.02, 0.92, 0.9); back.position.set(0, 0.0, -0.1); H.add(back);
+  // 귀 앞 옆머리
+  for (const s of [-1, 1]) H.add(hairLock(hairM, s * 0.5, 0.2, 0.2, s * 0.9, -0.05, style === "short" ? 0.75 : 1.05, 0.95, s * 0.08));
+  const P2 = [];
+  if (style === "short") {
+    // 옆으로 살짝 넘긴 짧은 앞머리 5가닥 + 정수리 삐침 + 뒷목 잔머리
+    [-0.62, -0.38, -0.13, 0.12, 0.37, 0.6].forEach((t, i) => { const [x, y, z] = onHead(t, 0.78, 0.6); H.add(hairLock(hairM, x, y, z, t, -0.5, 0.78 - Math.abs(t) * 0.22, 1.5, 0.3 + i * 0.03)); });
+    if (!hasHat) {
+      for (const [t, rz] of [[-0.35, -0.5], [0.1, 0.35], [0.45, 0.7]]) { const [x, y, z] = onHead(t, 1.25, 0.58); H.add(hairLock(hairM, x, y + 0.02, z - 0.05, t, Math.PI + 0.4, 0.55, 0.9, rz)); } // 정수리에서 위로 뻗친 가닥
+      const ahoge = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 6, 12, Math.PI * 1.1), hairM); ahoge.position.set(0.02, 0.66, -0.02); ahoge.rotation.set(0, Math.PI / 2, 0.4); H.add(ahoge); // 바보털
+    }
+    for (let i = -2; i <= 2; i++) { const t = Math.PI + i * 0.32, [x, y, z] = onHead(t, -0.35, 0.56); H.add(hairLock(hairM, x, y, z, t, -0.2, 0.55, 1.1)); }
+  } else if (style === "bob") {
+    // 턱선까지 오는 둥근 단발: 얼굴 앞은 비우고 옆·뒤를 감싼 껍데기 + 안으로 말린 끝 가닥, 반듯한 앞머리, 머리핀
+    const shell = mesh(new THREE.SphereGeometry(0.64, 32, 18, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0.25, Math.PI * 0.55), hairM, { side: THREE.DoubleSide });
+    shell.position.set(0, 0.04, -0.02); shell.scale.set(1.02, 1.05, 1); H.add(shell);
+    for (let i = 0; i < 13; i++) { const t = Math.PI / 2 + 0.95 + (i / 12) * (Math.PI * 2 - 1.9) - Math.PI / 2, [x, , z] = onHead(t, 0, 0.6); H.add(hairLock(hairM, x * 1.02, -0.08, z, t, 0.35, 0.8, 1.35)); } // 안쪽으로 말린 끝
+    [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6].forEach(t => { const [x, y, z] = onHead(t, 0.66); H.add(hairLock(hairM, x, y, z, t, -0.45, 0.85, 1.45)); });
+    if (!hasHat) { const pin = mesh(new THREE.BoxGeometry(0.2, 0.05, 0.05), accent); pin.position.set(0.36, 0.36, 0.38); pin.rotation.set(0.3, 0.6, -0.5); H.add(pin); const dot = mesh(new THREE.SphereGeometry(0.045, 8, 6), "#ffffff"); dot.position.set(0.28, 0.4, 0.44); H.add(dot); }
+  } else if (style === "pony") {
+    // 옆으로 넘긴 앞머리 + 얼굴을 감싸는 긴 옆머리 + 뒤로 높이 묶은 포니테일 (걸으면 찰랑)
+    [-0.55, -0.3, -0.05, 0.22].forEach((t, i) => { const [x, y, z] = onHead(t, 0.7); H.add(hairLock(hairM, x, y, z, t, -0.45, 0.88 - i * 0.08, 1.45, 0.45)); });
+    for (const s of [-1, 1]) H.add(hairLock(hairM, s * 0.46, 0.05, 0.3, s * 0.7, -0.1, 1.15, 0.8, s * 0.05));
+    const tieY = hasHat ? 0.05 : 0.22, tieZ = hasHat ? -0.6 : -0.55;
+    const tie = mesh(new THREE.TorusGeometry(0.1, 0.045, 8, 16), accent); tie.position.set(0, tieY, tieZ); tie.rotation.x = 0.4; H.add(tie);
+    const tail = hairTail(hairM, 0.62, 0.15, 0); tail.position.set(0, tieY - 0.02, tieZ - 0.06); tail.rotation.x = 0.35; H.add(tail); P2.push({ g: tail, rx: 0.35, rz: 0 });
+  } else if (style === "pigtail") {
+    // 가운데 가르마 + 양쪽으로 갈라진 앞머리 + 양 옆으로 묶은 머리 (방울 머리끈)
+    const part = mesh(new THREE.BoxGeometry(0.03, 0.01, 0.42), "#e8c4a6"); part.position.set(0, 0.585, 0.1); part.rotation.x = 0.35; if (!hasHat) H.add(part);
+    [[-0.55, -0.25], [-0.3, -0.35], [0.3, 0.35], [0.55, 0.25]].forEach(([t, rz]) => { const [x, y, z] = onHead(t, 0.7); H.add(hairLock(hairM, x, y, z, t, -0.45, 0.85, 1.45, rz)); });
+    for (const s of [-1, 1]) {
+      const bob = mesh(new THREE.SphereGeometry(0.075, 10, 8), accent); bob.position.set(s * 0.56, 0.12, -0.2); H.add(bob);
+      const tail = hairTail(hairM, 0.5, 0.13, s); tail.position.set(s * 0.6, 0.08, -0.22); tail.rotation.z = s * 0.35; H.add(tail); P2.push({ g: tail, rx: 0, rz: s * 0.35 });
+    }
+  }
+  P.hairTails = P2;
+}
+
+/* ----- 😊 표정: 기본 미소 · 웃음(^^) · 슬픔(눈물) · 추위(덜덜, 입김) ----- */
+function addExpression(H, P, c) {
+  const E = { brows: c.brows || [], cheeks: c.cheeks || [], smile: c.smile || null };
+  E.happy = new THREE.Group();
+  for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.02, 6, 12, Math.PI), mat("#2a2422")); a.position.set(s * c.ex, c.ey - 0.03, c.ez + 0.03); E.happy.add(a); }
+  E.happy.visible = false; H.add(E.happy);
+  // 크게 웃는 입 (반달 + 혀)
+  E.open = new THREE.Group(); E.open.position.set(0, c.my, c.mz);
+  const mo = mesh(new THREE.SphereGeometry(0.1, 14, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), "#7a2e2a"); mo.scale.set(1.15, 1, 0.45);
+  const tg = mesh(new THREE.SphereGeometry(0.05, 10, 8), "#f08a8a"); tg.scale.set(1.2, 0.6, 0.5); tg.position.set(0, -0.06, 0.015);
+  E.open.add(mo, tg); E.open.visible = false; H.add(E.open);
+  // 시무룩한 입 (∩)
+  E.frown = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.016, 6, 14, Math.PI), mat("#a8463f")); E.frown.position.set(0, c.my - 0.045, c.mz); E.frown.visible = false; H.add(E.frown);
+  // 덜덜 떠는 물결 입
+  E.wavy = new THREE.Group(); E.wavy.position.set(0, c.my - 0.01, c.mz + 0.01);
+  for (let i = 0; i < 4; i++) { const b = mesh(new THREE.BoxGeometry(0.045, 0.016, 0.02), "#a8463f"); b.position.x = (i - 1.5) * 0.036; b.rotation.z = i % 2 ? -0.6 : 0.6; E.wavy.add(b); }
+  E.wavy.visible = false; H.add(E.wavy);
+  // 눈물: 눈가에서 볼을 타고 흐르는 줄기 + 떨어지는 방울
+  E.tears = new THREE.Group(); E.drops = [];
+  const tearM = mat("#7cc4f0", { transparent: true, opacity: 0.85, roughness: 0.1 });
+  for (const s of [-1, 1]) {
+    const st = mesh(new THREE.SphereGeometry(0.028, 8, 6), tearM); st.scale.set(1, 3.4, 0.6); st.position.set(s * (c.ex + 0.02), c.ey - 0.14, c.ez - 0.02); E.tears.add(st);
+    for (let i = 0; i < 3; i++) { const d = mesh(new THREE.SphereGeometry(0.032, 8, 6), tearM); d.scale.set(1, 1.35, 1); d.userData.s = s; d.userData.i = i; E.tears.add(d); E.drops.push(d); }
+  }
+  E.tears.visible = false; H.add(E.tears);
+  E.tearBase = [c.ex + 0.03, c.ey - 0.06, c.ez];
+  // 추울 때 빨개지는 코·볼
+  E.coldRed = new THREE.Group();
+  for (const s of [-1, 1]) { const ck = mesh(new THREE.SphereGeometry(0.085, 10, 8), "#ee6f6a"); ck.scale.set(1, 0.6, 0.4); ck.position.set(s * (c.ex + 0.12), c.my + 0.05, c.ez - 0.06); E.coldRed.add(ck); }
+  if (!c.noru) { const nz = mesh(new THREE.SphereGeometry(0.045, 8, 6), "#ee6f6a"); nz.position.set(0, c.my + 0.1, c.mz + 0.04); E.coldRed.add(nz); }
+  E.coldRed.visible = false; H.add(E.coldRed);
+  // 입김
+  E.puff = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, depthWrite: false }));
+  E.puff.visible = false; H.add(E.puff);
+  E.my = c.my; E.mz = c.mz;
+  E.browBase = E.brows.map(b => ({ y: b.position.y, rz: b.rotation.z, s: Math.sign(b.position.x) || 1 }));
+  E.noruMouth = c.noruMouth || null; E.hideBrows = !!c.noru;
+  P.expr = E;
+}
+const COLD_LINES = ["🥶 으으, 추워~", "🧣 목도리 덕분에 살았다!", "❄️ 손이 꽁꽁 얼었어", "🥶 덜덜덜…"];
+function setMood(c, type, dur) { c.mood = { type, t: 0, dur }; }
+function updateFace(c, dt) {
+  const P = c.obj.userData.parts, E = P.expr; if (!E) return;
+  if (c.mood) { c.mood.t += dt; if (c.mood.t >= c.mood.dur) c.mood = null; }
+  // 겨울엔 가끔 으슬으슬 떨기 (눈 오는 날엔 더 자주)
+  if (!c.mood && !c.reading && !c.mount && env.season === "winter" && c.obj.visible && Math.random() < dt / (env.snowing > 0.3 ? 8 : 16)) {
+    setMood(c, "cold", 3.2);
+    if (c.isPlayer ? Math.random() < 0.3 : c.rng() < 0.4) say(c, COLD_LINES[Math.floor(Math.random() * COLD_LINES.length)]);
+  }
+  const m = c.mood ? c.mood.type : null, t = c.mood ? c.mood.t : 0;
+  P.eyes.visible = m !== "happy"; E.happy.visible = m === "happy";
+  if (m === "cold") P.eyes.scale.y = Math.min(P.eyes.scale.y, 0.5);
+  if (m === "sad") P.eyes.scale.y = Math.min(P.eyes.scale.y, 0.78);
+  if (E.smile) E.smile.visible = !m;
+  E.open.visible = m === "happy" && !E.noruMouth; E.frown.visible = m === "sad"; E.wavy.visible = m === "cold";
+  if (m === "happy") E.open.scale.set(1, 0.75 + Math.abs(Math.sin(t * 11)) * 0.4, 1);
+  if (m === "cold") E.wavy.position.x = Math.sin(t * 46) * 0.012;
+  if (E.noruMouth) E.noruMouth.scale.set(1.3 * (m === "happy" ? 1.25 : m === "sad" ? 0.7 : 1), 0.7 * (m === "happy" ? 1.6 : m === "sad" ? 0.5 : 1), 0.4);
+  E.brows.forEach((b, i) => {
+    const B = E.browBase[i];
+    b.visible = !E.hideBrows || !!m;
+    b.position.y = B.y + (m === "happy" ? 0.04 : m === "cold" ? 0.03 : m === "sad" ? 0.02 : 0);
+    b.rotation.z = m === "sad" ? -B.s * 0.38 : m === "cold" ? -B.s * 0.22 : B.rz;
+  });
+  E.cheeks.forEach(ck => ck.scale.x = m === "happy" ? 1.25 : 1);
+  E.tears.visible = m === "sad";
+  if (m === "sad") for (const d of E.drops) { const ph = (t * 1.3 + d.userData.i / 3) % 1; d.position.set(d.userData.s * (E.tearBase[0] + ph * 0.04), E.tearBase[1] - ph * 0.42, E.tearBase[2] - ph * 0.06); d.scale.setScalar(1 - ph * 0.5); }
+  E.coldRed.visible = m === "cold";
+  E.puff.visible = m === "cold";
+  if (m === "cold") { const ph = (t % 1.3) / 1.3; E.puff.position.set(0, E.my - 0.02 + ph * 0.08, E.mz + 0.12 + ph * 0.45); E.puff.scale.setScalar(0.5 + ph * 1.8); E.puff.material.opacity = 0.55 * (1 - ph); }
+}
+/* 기분에 따른 몸짓 (가만히 서 있을 때) */
+function moodBody(c, P, moving) {
+  const m = c.mood && c.mood.type, t = c.mood ? c.mood.t : 0;
+  if (!m) return;
+  if (m === "cold") {
+    P.body.rotation.z += Math.sin(t * 45) * 0.03; P.head.rotation.z = Math.sin(t * 45 + 1) * 0.04;
+    if (!moving) { P.armL.rotation.set(-0.95, 0, 0.8); P.armR.rotation.set(-0.95, 0, -0.8); } // 팔짱 끼고 몸을 감싸기
+  } else if (m === "sad" && !moving) {
+    P.head.rotation.x = 0.28; P.body.position.y += Math.sin(t * 10) * 0.015; // 고개 숙이고 훌쩍
+    P.armL.rotation.set(-2.45 + Math.sin(t * 9) * 0.15, 0, 0.45); P.armR.rotation.set(-2.45 + Math.sin(t * 9 + 1.5) * 0.15, 0, -0.45); // 두 손으로 눈물 닦기
+  } else if (m === "happy" && !moving) {
+    P.body.position.y += Math.abs(Math.sin(t * 9)) * 0.05; P.head.rotation.z = Math.sin(t * 9) * 0.08;
+    P.armL.rotation.z = -0.5 - Math.abs(Math.sin(t * 9)) * 0.4; P.armR.rotation.z = 0.5 + Math.abs(Math.sin(t * 9)) * 0.4;
+  }
+}
 
 const AV = { hip: 0.45, body: 0.52, ride: 1.33 }; // 아바타 비율: 엉덩이 높이, 몸통 높이, 말 탈 때 높이
 function makeAvatar(o) {
@@ -2328,25 +2494,23 @@ function makeAvatar(o) {
   const face = mesh(new THREE.SphereGeometry(0.55, 28, 20), skin); face.scale.set(1, 0.95, 0.97);
   H.add(face);
   for (const s of [-1, 1]) { const ear = mesh(new THREE.SphereGeometry(0.1, 10, 8), skin); ear.scale.set(0.6, 1, 0.8); ear.position.set(s * 0.54, -0.02, 0); H.add(ear); }
-  const hairM = mat(o.hair || "#2a1f1a", { roughness: 0.7 });
-  const cap = mesh(new THREE.SphereGeometry(0.585, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), hairM);
-  cap.rotation.x = -0.42; cap.position.set(0, 0.02, -0.02); H.add(cap);
-  const bangs = mesh(new THREE.SphereGeometry(0.3, 16, 10), hairM); bangs.scale.set(1.5, 0.42, 0.62); bangs.position.set(0, 0.36, 0.36); bangs.rotation.x = 0.35; H.add(bangs);
-  if (o.style === "pony") { const pt = mesh(new THREE.SphereGeometry(0.2, 12, 10), hairM); pt.scale.set(0.9, 1.3, 0.9); pt.position.set(0, -0.05, -0.62); H.add(pt); }
-  if (o.style === "pigtail") for (const s of [-1, 1]) { const pt = mesh(new THREE.SphereGeometry(0.17, 12, 10), hairM); pt.scale.set(0.8, 1.3, 0.8); pt.position.set(s * 0.5, -0.12, -0.22); H.add(pt); const tie = mesh(new THREE.SphereGeometry(0.06, 8, 6), "#e9785b"); tie.position.set(s * 0.47, 0.05, -0.22); H.add(tie); }
-  if (o.style === "bob") { const bob = mesh(new THREE.SphereGeometry(0.6, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.72), hairM); bob.rotation.x = -0.6; bob.position.set(0, 0.02, -0.06); H.add(bob); }
+  const hairM = mat(o.hair || "#2a1f1a", { roughness: 0.55 });
+  const hasHat = (kind === "casual" && o.hat) || kind === "galot" || kind === "hiking" || kind === "haenyeo" || (kind === "hanbok" && o.style === "short");
+  buildHumanHair(H, P, o, hairM, hasHat);
   // 눈 (깜빡임), 눈썹, 입, 볼
   const eyes = new THREE.Group(); eyes.position.y = 0.02; P.eyes = eyes;
+  const brows = [], cheeks = [];
   for (const s of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), mat("#ffffff")); w.scale.set(1, 1.15, 0.5); w.position.set(s * 0.2, 0, 0.5);
     const p = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), mat("#2a2422")); p.position.set(s * 0.2, -0.01, 0.535);
     const hl = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat("#ffffff")); hl.position.set(s * 0.2 + 0.025, 0.025, 0.585);
     eyes.add(w, p, hl);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.028, 0.02), hairM); brow.position.set(s * 0.2, 0.17, 0.52); brow.rotation.z = -s * 0.12; H.add(brow);
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), mat("#f4a7a0")); cheek.scale.set(1, 0.6, 0.4); cheek.position.set(s * 0.32, -0.12, 0.45); H.add(cheek);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.028, 0.02), hairM); brow.position.set(s * 0.2, 0.17, 0.52); brow.rotation.z = -s * 0.12; H.add(brow); brows.push(brow);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), mat("#f4a7a0")); cheek.scale.set(1, 0.6, 0.4); cheek.position.set(s * 0.32, -0.12, 0.45); H.add(cheek); cheeks.push(cheek);
   }
   H.add(eyes);
   const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.018, 6, 14, Math.PI), mat("#c0504d")); mouth.rotation.z = Math.PI; mouth.position.set(0, -0.17, 0.52); H.add(mouth);
+  addExpression(H, P, { ex: 0.2, ey: 0.02, ez: 0.5, my: -0.17, mz: 0.52, brows, cheeks, smile: mouth });
   // 머리 위 (옷마다 다른 모자)
   if (kind === "casual" && o.hat) { // 벙거지
     const hatG = new THREE.Group(); hatG.position.y = 0.44; hatG.rotation.x = -0.08;
@@ -2381,7 +2545,8 @@ function makeAvatar(o) {
   }
   } // 사람 머리 끝
   B.add(H);
-  // 등에 메는 것
+  // 등에 메는 것 (누워서 책 읽을 땐 숨김)
+  const nBack = B.children.length;
   if (o.bag) addCrossBag(B, o.bag);
   else if (kind === "galot") { // 구덕 (대나무 바구니)
     const gd = mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 14, 1, true), "#c9a46a", { side: THREE.DoubleSide }); gd.position.set(0, 0.25, -0.5);
@@ -2406,6 +2571,7 @@ function makeAvatar(o) {
     B.add(pack, flap, roll);
     for (const s of [-1, 1]) { const st = mesh(new THREE.BoxGeometry(0.06, 0.5, 0.04), big ? "#2f3437" : "#8a5a2a"); st.position.set(s * 0.18, 0.3, 0.335); B.add(st); }
   }
+  P.backItems = B.children.slice(nBack).filter(m => m.position.z < -0.2);
   // 겨울 목도리
   P.scarf = new THREE.Group();
   const sc = mesh(new THREE.TorusGeometry(0.27, 0.09, 8, 20), "#d9443c"); sc.rotation.x = Math.PI / 2; sc.position.y = 0.62;
@@ -2460,6 +2626,8 @@ function doEmote(c, type) {
   c.emote = { type, t: 0 };
   c.target = null;
   say(c, EMOTES[type].text);
+  if (type === "sad") setMood(c, "sad", 4.2);
+  else if (type !== "cheer") setMood(c, "happy", 2.4);
 }
 /* 재료 건네기 — 고른 재료 그림을 손에 들고 이름을 말함 */
 const GIFT_LINE = { "🌾": "억새 한 다발", "🪨": "현무암 하나", "🌼": "유채꽃 한 송이", "🐚": "조개 하나", "🍊": "감귤 하나" };
@@ -2574,6 +2742,12 @@ function updateChar(c, dt) {
   c.blink -= dt;
   P.eyes.scale.y = c.blink < 0.12 ? 0.12 : 1;
   if (c.blink < 0) c.blink = 2 + Math.random() * 4;
+  updateFace(c, dt);
+  // 묶은 머리가 걸음에 맞춰 찰랑
+  if (P.hairTails && P.hairTails.length) {
+    const sw = Math.sin(c.walkT * 0.9), idle = Math.sin(simTime * 1.6 + c.walkT) * 0.04;
+    for (const h of P.hairTails) { h.g.rotation.x = h.rx + sw * 0.18 + idle + (c.reading ? -0.6 : 0); h.g.rotation.z = h.rz + Math.sin(c.walkT * 0.45) * 0.12; }
+  }
   // 계절·날씨 옷차림
   P.scarf.visible = env.season === "winter" || env.snowing > 0.5;
   P.umbrella.visible = env.rain > 0.35 && !c.mount;
@@ -2592,8 +2766,10 @@ function updateChar(c, dt) {
     if (e.type === "pet") { P.armR.rotation.x = -1.0 * s + Math.sin(e.t * 10) * 0.2 * s; P.body.rotation.x = 0.35 * s; }
     if (e.type === "net") { P.net.visible = k < 0.95; P.armR.rotation.x = k < 0.3 ? -2.6 * (k / 0.3) : -2.6 + 2.0 * Math.min(1, (k - 0.3) / 0.25); P.body.rotation.x = 0.3 * s; }
     if (e.type === "shake") { P.armL.rotation.x = -1.3 * s; P.armR.rotation.x = -1.3 * s; P.body.rotation.x = 0.15 * s + Math.sin(e.t * 30) * 0.05 * s; }
+    if (e.type === "sad") { P.armL.rotation.set(-2.45 * s + Math.sin(e.t * 9) * 0.15 * s, 0, 0.45 * s); P.armR.rotation.set(-2.45 * s + Math.sin(e.t * 9 + 1.5) * 0.15 * s, 0, -0.45 * s); P.head.rotation.x = 0.28 * s; P.body.position.y = AV.body + Math.sin(e.t * 10) * 0.015; }
+    if (e.type === "cheer") { P.armR.rotation.set(-1.35 * s + Math.sin(e.t * 12) * 0.25 * s, 0, -0.25 * s); P.body.rotation.x = 0.12 * s; } // 토닥토닥
     if (k >= 1) {
-      c.emote = null; P.gyul.visible = false; P.net.visible = false; P.body.scale.y = 1; P.body.rotation.x = 0;
+      c.emote = null; P.gyul.visible = false; P.net.visible = false; P.body.scale.y = 1; P.body.rotation.x = 0; P.head.rotation.x = 0;
       if (P.held) { P.armR.remove(P.held); P.held.material.map.dispose(); P.held.material.dispose(); P.held = null; }
       P.armL.rotation.set(0, 0, 0); P.armR.rotation.set(0, 0, 0); c.obj.position.y = startG;
     }
@@ -2618,17 +2794,18 @@ function updateChar(c, dt) {
     animateHorseLegs(h, dt, moving, 2.2);
     return;
   }
-  // 엎드려 책 읽는 자세 (몸 전체를 앞으로 눕히고, 턱을 들고, 팔꿈치를 괴고, 발을 번갈아 까딱)
+  // 벌렁 누워 책 읽는 자세 (두 팔은 머리 뒤로 베고, 다리는 꼬고 위쪽 발을 까딱까딱, 책장은 저절로 넘어감)
   if (c.reading) {
     const r = c.reading; r.t2 = (r.t2 || 0) + dt;
     c.obj.rotation.order = "YXZ"; c.obj.rotation.x = READ_TILT;
     pos.y = groundY(pos.x, pos.z) + READ_LIFT;
-    P.head.rotation.set(-0.84 + Math.sin(r.t2 * 0.5) * 0.05, 0, Math.sin(r.t2 * 0.8) * 0.07);
+    P.head.rotation.set(READ_POSE.head + Math.sin(r.t2 * 0.5) * 0.04, 0, Math.sin(r.t2 * 0.8) * 0.06);
     const flip = r.flipT > 0 ? Math.sin((1 - r.flipT / 0.8) * Math.PI) : 0; // 책장 넘기기
     if (r.flipT > 0) r.flipT -= dt; else if (Math.random() < dt / 7) r.flipT = 0.8;
-    P.armL.rotation.set(-2.25, 0, -0.3); P.armR.rotation.set(-2.25 + flip * 0.5, 0, 0.3 - flip * 0.5);
-    P.legL.rotation.set(1.15 + Math.sin(r.t2 * 2.2) * 0.45, 0, 0.12); P.legR.rotation.set(1.15 + Math.sin(r.t2 * 2.2 + Math.PI) * 0.45, 0, -0.12);
-    P.body.rotation.set(0, 0, 0); P.body.position.y = AV.body;
+    P.armL.quaternion.copy(READ_ARM_Q[0]); P.armR.quaternion.copy(READ_ARM_Q[1]); P.armL.scale.y = P.armR.scale.y = 1.45; // 두 팔을 머리 뒤로 (팔베개)
+    const tap = Math.sin(r.t2 * 2.6) * 0.18; // 꼰 다리 발끝 까딱
+    P.legL.rotation.set(...READ_POSE.legL); P.legR.rotation.set(READ_POSE.legR[0] + tap, READ_POSE.legR[1], READ_POSE.legR[2]);
+    P.body.rotation.set(0, 0, 0); P.body.position.y = AV.body + Math.sin(r.t2 * 1.1) * 0.01; // 숨 쉬듯 오르내림
     if (P.bookPage) P.bookPage.rotation.z = -0.22 - flip * 2.6;
     return;
   }
@@ -2697,7 +2874,9 @@ function updateChar(c, dt) {
     P.body.rotation.z *= 0.85;
     // 바람 부는 날엔 모자를 잡는 몸짓
     P.armL.rotation.z = env.wind > 0.8 && !c.isPlayer ? -0.4 + Math.sin(simTime * 3) * 0.1 : P.armL.rotation.z * 0.8;
+    P.armL.rotation.y *= 0.8; P.armR.rotation.y *= 0.8; P.head.rotation.y *= 0.8;
   }
+  moodBody(c, P, moving);
 }
 function keyboardMove(c, dt, speed) {
   if (keys.size === 0) return false;
@@ -2721,13 +2900,17 @@ function isRunner(c) {
 }
 const RUN_LINES = ["🏃 깡충깡충~ 달리기 좋다!", "💨 바람보다 빠르지?", "🌾 풀숲까지 한달음에!", "🏃 같이 달릴래?"];
 /* ----- 📖 엎드려 책 읽기 (힐링) ----- */
-// 팔꿈치를 괴고 엎드린 자세: 몸을 앞으로 READ_TILT만큼 눕히고 READ_LIFT만큼 띄움. 책은 머리 앞 땅 위(앞 2.35, 높이 -READ_LIFT)
-const READ_TILT = 1.25, READ_LIFT = 0.2;
-const READ_BOOK_AT = (() => { const f = 2.35, h = -READ_LIFT + 0.03, s = Math.sin(READ_TILT), co = Math.cos(READ_TILT); return new THREE.Vector3(0, f * s + h * co, f * co - h * s); })();
+// 등을 대고 벌렁 누운 자세: 두 팔을 머리 뒤로 베고, 다리를 꼬고, 배 위에 세운 책을 읽음.
+// 몸을 뒤로 READ_TILT(-90°)만큼 눕히고 READ_LIFT만큼 띄움 (등 두께). 책은 가슴 위에 얼굴 쪽으로 기울여 세움
+const READ_TILT = -Math.PI / 2, READ_LIFT = 0.38;
+const READ_BOOK_AT = new THREE.Vector3(0, 0.9, 0.78);
+// 팔·다리·머리 각도 [x, y, z] (몸 기준). 팔은 위로 들어 머리 뒤로 접고, 오른다리를 왼다리 위에 꼼
+const READ_POSE = { head: 0.42, legL: [0.55, 0, 0.05], legR: [0.2, 0, -0.42] };
+// 팔: 어깨에서 머리 뒤쪽(위·뒤·안쪽)을 향하도록 회전 (팔 안쪽이 원래 side*0.32 벌어져 있는 것을 감안)
+const READ_ARM_Q = [-1, 1].map(s => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(Math.sin(s * 0.32), -Math.cos(0.32), 0), new THREE.Vector3(-s * 0.1, 0.55, -0.42).normalize()));
 function makeBook(cover) {
-  // 아바타는 엎드리면 앞으로 90° 눕기 때문에, holder로 그 기울기를 되돌려 책이 땅에 반듯하게 놓이게 함
-  const holder = new THREE.Group(); holder.rotation.x = -READ_TILT;
-  const book = new THREE.Group(); book.rotation.x = -0.35; // 읽는 쪽으로 살짝 세움
+  const holder = new THREE.Group();
+  const book = new THREE.Group(); book.rotation.x = -0.55; // 책 윗부분이 얼굴 쪽으로 기울어짐
   const coverM = mesh(new THREE.BoxGeometry(0.74, 0.03, 0.5), shade(cover || "#c0504d", 0.8));
   const pageL = mesh(new THREE.BoxGeometry(0.34, 0.04, 0.46), "#fbf6e6"); pageL.position.set(-0.18, 0.04, 0); pageL.rotation.z = 0.22;
   const pageR = new THREE.Group(); pageR.rotation.z = -0.22; // 오른쪽 장은 책등을 축으로 넘어감
@@ -2747,12 +2930,15 @@ function startReading(c, spot, secs) {
   c.target = null; c.climb = null; c.onArrive = null;
   c.reading = { t: secs, spot, flipT: 0 };
   c.obj.rotation.order = "YXZ"; c.obj.rotation.y = spot.ry;
-  c.obj.position.set(spot.x - Math.sin(spot.ry) * 1.4, 0, spot.z - Math.cos(spot.ry) * 1.4); // 머리가 자리 가운데에 오게
+  c.obj.position.set(spot.x + Math.sin(spot.ry) * 0.75, 0, spot.z + Math.cos(spot.ry) * 0.75); // 누우면 머리가 뒤쪽으로 가므로, 몸통이 돗자리 가운데에 오게
+  P.head.position.z = 0.2; // 머리를 팔베개 위에 얹음
+  (P.backItems || []).forEach(m => m.visible = false);
 }
 function stopReading(c) {
   if (!c.reading) return;
   const P = c.obj.userData.parts;
   c.reading = null; c.obj.rotation.x = 0;
+  P.head.position.z = 0; P.armL.scale.y = P.armR.scale.y = 1; (P.backItems || []).forEach(m => m.visible = true);
   P.head.rotation.set(0, 0, 0); P.legL.rotation.set(0, 0, 0); P.legR.rotation.set(0, 0, 0); P.armL.rotation.set(0, 0, 0); P.armR.rotation.set(0, 0, 0);
   if (P.book) P.book.visible = false;
   c.obj.position.y = groundY(c.obj.position.x, c.obj.position.z);
@@ -2801,11 +2987,12 @@ function updateReading(c, dt) {
   if (r.t <= 0 || tooWet) {
     stopReading(c);
     say(c, tooWet ? "☔ 앗, 책 젖겠다!" : ["🙆 아~ 잘 쉬었다!", "📕 다 읽었다!", "🤸 기지개 쭉~"][Math.floor(c.rng() * 3)]);
+    if (tooWet) setMood(c, "sad", 2.2);
     c.idle = 4 + c.rng() * 3;
     return;
   }
   r.talk = (r.talk ?? 6 + c.rng() * 8) - dt;
-  if (r.talk <= 0) { r.talk = 14 + c.rng() * 16; if (c.rng() < 0.6) say(c, READ_LINES[Math.floor(c.rng() * READ_LINES.length)], 3); }
+  if (r.talk <= 0) { r.talk = 14 + c.rng() * 16; if (c.rng() < 0.6) { say(c, READ_LINES[Math.floor(c.rng() * READ_LINES.length)], 3); if (c.rng() < 0.5) setMood(c, "happy", 2); } }
 }
 
 /* 가상 이웃의 행동 */
@@ -3248,7 +3435,7 @@ window.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT") return;
   const k = e.key.toLowerCase();
   if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) { keys.add(k); e.preventDefault(); }
-  const num = { "1": "wave", "2": "gyul", "3": "bow", "4": "jump", "5": "harbang" }[k];
+  const num = { "1": "wave", "2": "gyul", "3": "bow", "4": "jump", "5": "harbang", "6": "sad" }[k];
   if (num && started) playerEmote(num);
   if (k === "escape" && started && player.mount) { dismount(); return; }
   if ((k === " " || k === "e") && started && promptAction && !e.repeat) { e.preventDefault(); promptAction(); } // 근처 행동 버튼
@@ -3558,7 +3745,9 @@ function playerEmote(type, focus) {
   if (focus) faceTo(player, focus.obj.position);
   doEmote(player, type);
   const now = performance.now();
-  chars.filter(c => !c.isPlayer && c.obj.visible && c.obj.position.distanceTo(player.obj.position) < 9).forEach((c, i) => {
+  const near = chars.filter(c => !c.isPlayer && c.obj.visible && c.obj.position.distanceTo(player.obj.position) < 9);
+  if (type === "sad" && near.length) later(3.6, () => { setMood(player, "happy", 2.4); say(player, "😊 고마워, 기운 났어!"); }); // 이웃이 토닥여 주면 다시 웃음
+  near.forEach((c, i) => {
     setTimeout(() => { faceTo(c, player.obj.position); doEmote(c, EMOTES[type].reply); }, 700 + i * 250);
     if (now - c.lastReact > 8000) { c.lastReact = now; addHeart(c.nb.id); }
   });
@@ -3682,10 +3871,10 @@ function fishPress() {
     rippleAt(bobber.position, 1.5);
     popSprite(fish.e, bobber.position.clone().setY(0.2), 1.3, 3.5, 1.3);
     const isNew = addDex("fish", fish, size);
-    endFishing(`🎣 ${fish.name} 낚았수다! (${size}cm)`);
+    endFishing(`🎣 ${fish.name} 낚았수다! (${size}cm)`); setMood(player, "happy", 2.6);
     halmangSay(`${isNew ? "처음 보는 물고기구나! " : ""}${fish.fact}`);
     if (Math.random() < 0.3) later(1.2, () => { giveMaterial("🐚"); toast("🐚 찌에 조개가 걸려 왔어요 (조개 +1)"); });
-  } else if (f.phase === "nibble") endFishing("앗, 너무 빨랐어! 도망갔다…");
+  } else if (f.phase === "nibble") { endFishing("앗, 너무 빨랐어! 도망갔다…"); setMood(player, "sad", 2.6); }
   else endFishing(null);
 }
 function updateFishing(dt) {
@@ -3721,7 +3910,7 @@ function updateFishing(dt) {
     }
     if (f.phase === "bite") {
       y = -0.75 + Math.sin(simTime * 30) * 0.04;
-      if (f.t > (f.fish.rare === 3 ? 0.75 : 1.0)) endFishing("놓쳤다… 미끼만 먹고 갔어요");
+      if (f.t > (f.fish.rare === 3 ? 0.75 : 1.0)) { endFishing("놓쳤다… 미끼만 먹고 갔어요"); setMood(player, "sad", 2.6); }
     }
     if (player.fishing) bobber.position.set(f.tgt.x, y, f.tgt.z);
   }
@@ -3805,11 +3994,11 @@ function catchBug(b) {
       const def = b.def; removeBug(b);
       const isNew = addDex("bug", def);
       popSprite(def.e, player.obj.position.clone().add(new THREE.Vector3(0, 3.6, 0)), 1.1, 0.6, 1.6);
-      say(player, `🫙 ${def.name} 잡았다! 관찰하고 놓아줬어요`, 3);
+      say(player, `🫙 ${def.name} 잡았다! 관찰하고 놓아줬어요`, 3); setMood(player, "happy", 2.4);
       halmangSay(`${isNew ? "새로운 친구를 만났구나! " : ""}${def.fact}`);
     } else {
       bugFlee(b);
-      say(player, "앗, 도망갔다!");
+      say(player, "앗, 도망갔다!"); setMood(player, "sad", 2.2);
       if (!still && !village.done.bugTip) { village.done.bugTip = true; saveVillage(); halmangSay("<b>살금살금</b>! 멈춰 선 다음에 잡으면 잘 잡힌단다."); }
     }
   });
@@ -4298,7 +4487,7 @@ function updateWildDeer(dt) {
   }
 }
 window.__spawnDeer = (k) => { deerCool = 0; spawnWildDeer(k); };
-window.__dev = { startReading, stopReading, READ_SPOT, get deer() { return wildDeer; } }; // 개발·테스트용
+window.__dev = { startReading, stopReading, READ_SPOT, READ_POSE, setMood, get deer() { return wildDeer; } }; // 개발·테스트용
 
 /* =========================================================
    반복 루프
