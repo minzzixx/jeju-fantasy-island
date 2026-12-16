@@ -92,8 +92,9 @@
   .links a.alt { background:#fff; color:var(--sea); border:1px solid var(--sea); }
   @media (max-width:560px) { .bar { grid-template-columns:1fr; } .bar .t { text-align:left; } .cols { height:180px; } }
   .toolbar { max-width:880px; margin:0 auto; padding:10px 16px 0; text-align:right; }
-  .toolbar button { cursor:pointer; border:0; border-radius:99px; padding:9px 18px; font:inherit; font-size:13px; font-weight:700; background:#fff; color:var(--deep); box-shadow:0 2px 8px rgba(10,74,95,.25); }
-  .toolbar button:hover { background:#eaf7fb; }
+  .toolbar button, .toolbar a.btn { display:inline-block; cursor:pointer; border:0; border-radius:99px; padding:9px 18px; margin-left:6px; font:inherit; font-size:13px; font-weight:700; background:#fff; color:var(--deep); text-decoration:none; box-shadow:0 2px 8px rgba(10,74,95,.25); }
+  .toolbar button:hover, .toolbar a.btn:hover { background:#eaf7fb; }
+  .toolbar button[disabled] { opacity:.6; cursor:wait; }
   .toolbar-wrap { background:var(--sea); }
   @page { size:A4; margin:12mm; }
   @media print {
@@ -112,7 +113,11 @@
 </style>
 </head>
 <body>
-<div class="toolbar-wrap no-print"><div class="toolbar"><button type="button" id="pdfBtn" title="A4 인쇄 화면에서 'PDF로 저장'을 선택하세요">📄 PDF로 저장</button></div></div>
+<div class="toolbar-wrap no-print"><div class="toolbar">
+  <button type="button" id="wordBtn" title="분석 결과·인사이트·대표 그룹·페르소나를 표로 담은 Word 파일(report.docx)">📝 Word로 받기</button>
+  <a class="btn" id="xlsxBtn" href="report.xlsx" download="report.xlsx" title="문항별 시트와 연결된 차트가 있는 Excel 파일(report.xlsx)">📊 Excel로 받기</a>
+  <button type="button" id="pdfBtn" title="A4 인쇄 화면에서 'PDF로 저장'을 선택하세요">📄 PDF로 저장</button>
+</div></div>
 <header>
   <h1>제주 오름 탐험 게임 수요 설문 — 결과 리포트</h1>
   <p id="headSub"></p>
@@ -166,6 +171,15 @@ const cnt = (qi, pred) => DATA.filter(r => { const a = r.a[qi]; return (Array.is
 const has = (...ks) => v => ks.some(k => String(v).includes(k));
 const P = n => `${pct(n)}%(${n}명)`;
 
+// Word 내보내기용: 화면에서 계산한 결과를 한곳에 모아 둔다
+const MODEL = { kpis:[], questions:[], free:null, insights:[], groups:[], personas:[] };
+const strip = h => String(h).replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const topPlain = (rows, qi, k = 1) => {
+  const m = new Map();
+  rows.forEach(r => (Array.isArray(r.a[qi]) ? r.a[qi] : [r.a[qi]]).forEach(v => v && m.set(v, (m.get(v) || 0) + 1)));
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, k).map(([v, n]) => `${v} ${Math.round(n / rows.length * 100)}%`).join(' · ') || '-';
+};
+
 /* ---------- 차트 ---------- */
 function donut(rows) {
   const R = 70, C = 2 * Math.PI * R; let off = 0;
@@ -218,6 +232,7 @@ Q.forEach((q, i) => {
   charts.insertAdjacentHTML('beforeend',
     `<div class="card"><h2>${esc(q.t)}</h2><div class="sub">${q.multi ? '복수 선택 · 응답자 수 기준' : '단일 선택'} · ${typeName}</div>${body}` +
     `<div class="analysis"><p>${topLine(rows, q.multi)}</p><p>${N ? INSIGHT[i]() : ''}</p></div></div>`);
+  MODEL.questions.push({ t:q.t, kind:q.multi ? '복수 선택 · 비율은 응답자 수 기준(합계가 100%를 넘을 수 있음)' : '단일 선택', rows, analysis:[strip(topLine(rows, q.multi)), N ? strip(INSIGHT[i]()) : ''].filter(Boolean) });
 });
 
 /* ---------- 주관식: 비슷한 내용끼리 묶기 ---------- */
@@ -246,6 +261,12 @@ document.getElementById('freeCard').innerHTML =
     c.items.sort((a, b) => b[1] - a[1]).map(it => `<li><span>${esc(it[0])}</span><em>×${it[1]}</em></li>`).join('') + '</ul></div>').join('') || '<p>아직 의견이 없습니다.</p>') +
   (list.length ? `<div class="analysis"><p>가장 많이 나온 주제는 <b>${esc(list[0][0])}</b>(${list[0][1].total}명)입니다.${list[1] ? ` 이어서 ${esc(list[1][0])}(${list[1][1].total}명)에 대한 의견이 많았습니다.` : ''}</p><p>의견은 키워드로 자동 분류한 것이라 경계에 있는 문장은 사람이 한 번 확인하면 좋습니다.</p></div>` : '');
 
+MODEL.free = {
+  t:'Q10. 자유 의견 — 비슷한 내용끼리 묶음', writers:N - blank, blank,
+  clusters:list.map(([g, c]) => ({ name:g, total:c.total, items:c.items })),
+  analysis:list.length ? [`가장 많이 나온 주제는 ${list[0][0]}(${list[0][1].total}명)입니다.${list[1] ? ` 이어서 ${list[1][0]}(${list[1][1].total}명)에 대한 의견이 많았습니다.` : ''}`, '의견은 키워드로 자동 분류한 것이라 경계에 있는 문장은 사람이 한 번 확인하면 좋습니다.'] : []
+};
+
 /* ---------- 핵심 인사이트 5가지 (숫자는 집계에서 직접 계산) ---------- */
 (function () {
   const g = (qi, ...ks) => cnt(qi, has(...ks));
@@ -272,6 +293,7 @@ document.getElementById('freeCard').innerHTML =
   INS.sort((a, b) => b.k - a.k || a.eff - b.eff);
   const EFF = ['', '낮음', '중간', '높음'];
   const WHENCLS = { 'MVP':'w1', '출시 전 필수':'w2', '다음 단계':'w3' };
+  MODEL.insights = INS.map(x => ({ t:x.t, k:x.k, kb:x.kb, eff:EFF[x.eff], when:x.when, ev:strip(x.ev), act:x.act }));
   const summary = '<table class="prio"><tr><th>순위</th><th>인사이트</th><th>근거 강도</th><th>구현 난이도</th><th>시기</th></tr>' +
     INS.map((x, i) => `<tr><td><b>${i + 1}위</b></td><td>${esc(x.t)}</td><td>${x.k}% <span class="kb">${esc(x.kb)}</span></td><td>${EFF[x.eff]}</td><td><span class="tag ${WHENCLS[x.when] || ''}">${esc(x.when)}</span></td></tr>`).join('') + '</table>';
   document.getElementById('insightCard').innerHTML =
@@ -304,6 +326,10 @@ document.getElementById('freeCard').innerHTML =
   const cards = order.filter(i => buckets[i].length).map(i => {
     const rows = buckets[i], n = rows.length;
     const small = n < 10 ? `<div class="warn">※ ${n}명이라 표본이 작아 참고용입니다.</div>` : '';
+    MODEL.groups.push({ name:SEGS[i].name, n, pct:pct(n), small:n < 10,
+      fields:[['동행·아이 연령 (Q1)', strip(top(rows, 0, 2))], ['체류 형태 (Q2)', strip(top(rows, 1, 2))], ['탐방 경험 (Q3)', strip(top(rows, 2, 2))],
+        ['가장 큰 불편 (Q4)', strip(top(rows, 3, 2))], ['가장 원하는 기능 (Q8)', strip(top(rows, 7, 2))], ['가장 큰 걱정 (Q9)', strip(top(rows, 8, 1))]],
+      feat:SEGS[i].feat });
     return `<div class="seg"><h3>${esc(SEGS[i].name)}</h3><div class="big">${pct(n)}%<small>${n}명</small></div><div class="meter"><i style="width:${pct(n)}%"></i></div>` +
       `<dl><dt>동행·아이 연령 (Q1)</dt><dd>${top(rows, 0, 2)}</dd>` +
       `<dt>체류 형태 (Q2)</dt><dd>${top(rows, 1, 2)}</dd>` +
@@ -323,18 +349,24 @@ document.getElementById('pdfBtn').addEventListener('click', () => window.print()
 /* ---------- 요약·구성 ---------- */
 const y = cnt(6, has('매우 그렇다', '그런 편'));
 const kids = cnt(0, has('초등'));
-document.getElementById('kpis').innerHTML = [
+const KPIS = [
   [N + '명', '응답자 수'],
   [pct(y) + '%', '오름 연동 게임에 긍정 (Q7)'],
   [pct(kids) + '%', '초등학생 자녀 가정 (Q1)'],
   [pct(cnt(2, has('자주'))) + '%', '월 1회 이상 탐방 (Q3)']
-].map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+];
+MODEL.kpis = KPIS;
+document.getElementById('kpis').innerHTML = KPIS.map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
 document.getElementById('headSub').textContent = IS_DUMMY
   ? '구글 폼 응답 형식으로 만든 가상 보호자 응답을 집계한 시연용 화면'
   : '구글 폼 응답을 집계한 결과';
 document.getElementById('xlsxLink').href = XLSX_PATH;
 const pm = new Map(); DATA.forEach(r => { if (r.persona) pm.set(r.persona, (pm.get(r.persona) || 0) + 1); });
 const pe = document.getElementById('personas');
+MODEL.personas = [...pm.entries()].sort((a, b) => b[1] - a[1]).map(([name, n]) => {
+  const rows = DATA.filter(r => r.persona === name);
+  return { name, n, pct:pct(n), f:[topPlain(rows, 0), topPlain(rows, 1), topPlain(rows, 3), topPlain(rows, 7)] };
+});
 if (pm.size) {
   document.getElementById('personaSub').textContent = '응답을 만들 때 쓴 가상 보호자 유형입니다.';
   pe.innerHTML = '<tr><th>유형</th><th>인원</th><th>비율</th></tr>' + [...pm.entries()].sort((a, b) => b[1] - a[1]).map(e => `<tr><td>${esc(e[0])}</td><td>${e[1]}명</td><td>${pct(e[1])}%</td></tr>`).join('');
@@ -342,6 +374,119 @@ if (pm.size) {
   document.getElementById('personaSub').textContent = '아이 나이(Q1)와 체류 형태(Q2) 기준입니다.';
   pe.innerHTML = '<tr><th>구분</th><th>인원</th></tr>' + tally(1).map(e => `<tr><td>${esc(e[0])}</td><td>${e[1]}명</td></tr>`).join('');
 }
+
+/* ---------- Word(.docx) 만들기: 위에서 모은 MODEL을 그래프 없이 표로 옮긴다 ---------- */
+const DOCX = (function () {
+  const x = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.i ? '<w:i/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : ''}</w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
+  const para = (inner, o = {}) => `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ''}${o.keep ? '<w:keepNext/>' : ''}${o.pb ? '<w:pageBreakBefore/>' : ''}${o.after != null ? `<w:spacing w:before="${o.before || 0}" w:after="${o.after}"/>` : ''}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}</w:pPr>${inner}</w:p>`;
+  const text = (t, o = {}) => para(run(t, o), o);
+  const cell = (t, w, o = {}) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>` : ''}<w:vAlign w:val="center"/></w:tcPr>` +
+    String(t).split('\n').map(line => para(run(line, { b:o.b, color:o.color, sz:o.sz || 18 }), { jc:o.jc, after:0, keep:o.keep })).join('') + '</w:tc>';
+  const table = (head, rows, widths, opt = {}) => {
+    const total = widths.reduce((a, b) => a + b, 0);
+    const bd = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="B7CBD2"/>`).join('');
+    const together = rows.length <= 12; // 작은 표는 한 쪽에 붙여 둔다(마지막 줄만 빼고 “다음 줄과 함께”)
+    const hd = head ? `<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${head.map((t, i) => cell(t, widths[i], { fill:'0F6E8C', color:'FFFFFF', b:true, jc:'center', sz:opt.sz, keep:true })).join('')}</w:tr>` : '';
+    const body = rows.map((r, ri) => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${r.map((t, i) => cell(t, widths[i], { jc:(opt.center || []).includes(i) ? 'center' : 'left', b:opt.labelCol && i === 0, fill:opt.labelCol && i === 0 ? 'EEF6F9' : null, sz:opt.sz, keep:together && ri < rows.length - 1 })).join('')}</w:tr>`).join('');
+    return `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${hd}${body}</w:tbl>` + para('', { after:100 });
+  };
+  const h1 = (t, pb) => para(run(t), { style:'Heading1', pb });
+  const h2 = t => para(run(t), { style:'Heading2', keep:true });
+  const note = t => text(t, { style:'Note' });
+  const analysis = lines => lines.map(l => para(run('분석  ', { b:true, color:'8A5A00' }) + run(l), { after:40 })).join('');
+  const W = 9638; // A4 본문 폭(2cm 여백)
+
+  function documentXml() {
+    const o = [];
+    o.push(text('제주 오름 탐험 게임 수요 설문 — 결과 리포트', { style:'Title' }));
+    o.push(note(`응답자 ${N}명 · 작성일 ${new Date().toLocaleDateString('ko-KR')}` + (IS_DUMMY ? ' · 집계 기준: 더미(가상) 응답' : '') + ' · 복수 선택 문항은 응답자 수 기준 비율이라 합계가 100%를 넘을 수 있습니다.'));
+    o.push(table(['핵심 지표', '값'], MODEL.kpis.map(k => [k[1], k[0]]), [6638, 3000], { center:[1], labelCol:true, sz:20 }));
+
+    o.push(h1('1. 분석 결과 — 문항별 집계'));
+    MODEL.questions.forEach(q => {
+      o.push(h2(q.t)); o.push(note(q.kind));
+      o.push(table(['보기', '응답 수(명)', '비율'], q.rows.map(r => [r[0], String(r[1]), pct(r[1]) + '%']), [W - 3600, 1800, 1800], { center:[1, 2] }));
+      o.push(analysis(q.analysis));
+    });
+    const f = MODEL.free;
+    o.push(h2(f.t)); o.push(note(`의견을 쓴 ${f.writers}명 / 무응답 ${f.blank}명 · 많이 나온 주제 순서`));
+    if (f.clusters.length) {
+      o.push(table(['주제', '인원(명)', '의견 중 비율'], f.clusters.map(c => [c.name, String(c.total), Math.round(c.total / Math.max(1, f.writers) * 100) + '%']), [W - 3600, 1800, 1800], { center:[1, 2] }));
+      const sent = []; f.clusters.forEach(c => c.items.forEach(it => sent.push([c.name, it[0], '×' + it[1]])));
+      o.push(table(['주제', '의견(많이 나온 순)', '횟수'], sent, [2600, W - 3600, 1000], { center:[2] }));
+    }
+    o.push(analysis(f.analysis));
+
+    o.push(h1('2. 핵심 인사이트 5가지 — 우선순위', true));
+    o.push(note('순위 기준: ① 근거 강도(해당 문항의 핵심 응답 비율)가 높은 순, ② 비슷하면 구현이 쉬운 순. 시기는 팀의 판단이며 “출시 전 필수”는 순위와 별개로 꼭 챙길 항목입니다.'));
+    o.push(table(['순위', '인사이트', '근거 강도', '구현 난이도', '시기'], MODEL.insights.map((x, i) => [(i + 1) + '위', x.t, `${x.k}%\n${x.kb}`, x.eff, x.when]), [800, 4338, 1900, 1300, 1300], { center:[0, 2, 3, 4] }));
+    MODEL.insights.forEach((x, i) => {
+      o.push(h2(`${i + 1}위. ${x.t}`));
+      o.push(table(null, [['근거', x.ev], ['앱 반영', x.act]], [1400, W - 1400], { labelCol:true }));
+    });
+    if (IS_DUMMY) o.push(note('※ 위 인사이트는 더미 데이터 집계 기준입니다. 실제 응답이 들어오면 숫자가 바뀌므로 해석을 다시 확인하세요.'));
+
+    o.push(h1('3. 대표 응답자 그룹', true));
+    o.push(note('응답자를 아이 동행 형태(Q1)와 체류 형태(Q2)로 나눴습니다. 한 사람은 한 그룹에만 들어가며, 그룹 안 비율은 그 그룹 응답자 기준입니다. 설문에 이동 수단 문항이 없어 체류 형태와 탐방 경험으로 대신했습니다.'));
+    o.push(table(['그룹', '비율', '인원'], MODEL.groups.map(g => [g.name, g.pct + '%', g.n + '명']), [W - 3200, 1600, 1600], { center:[1, 2] }));
+    MODEL.groups.forEach(g => {
+      o.push(h2(`${g.name} (${g.pct}%, ${g.n}명)`));
+      const rows = g.fields.map(fl => [fl[0], fl[1]]);
+      rows.push(['맞춤 기능 제안', g.feat.map(t => '• ' + t).join('\n')]);
+      o.push(table(null, rows, [2200, W - 2200], { labelCol:true }));
+      if (g.small) o.push(note(`※ ${g.n}명이라 표본이 작아 참고용입니다.`));
+    });
+
+    o.push(h1('4. 페르소나 — 응답자 유형', true));
+    if (MODEL.personas.length) {
+      o.push(note('응답을 만들 때 쓴 가상 보호자 유형별로, 가장 많이 나온 답을 정리했습니다.'));
+      o.push(table(['페르소나', '인원', '비율', '아이 연령 (Q1)', '체류 형태 (Q2)', '가장 큰 불편 (Q4)', '가장 원하는 기능 (Q8)'], MODEL.personas.map(p => [p.name, p.n + '명', p.pct + '%', ...p.f]), [1500, 700, 700, 1500, 1500, 1869, 1869], { center:[1, 2], sz:16 }));
+    } else {
+      o.push(note('이 응답 데이터에는 페르소나(응답자 유형) 정보가 없습니다. 대표 응답자 그룹을 참고하세요.'));
+    }
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + o.join('') +
+      '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  }
+
+  const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Malgun Gothic" w:hAnsi="Malgun Gothic" w:eastAsia="Malgun Gothic" w:cs="Malgun Gothic"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="ko-KR" w:eastAsia="ko-KR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr><w:rPr><w:b/><w:color w:val="0A4A5F"/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="0F6E8C"/></w:pBdr><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="0F6E8C"/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="240" w:after="60"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="0A4A5F"/><w:sz w:val="23"/><w:szCs w:val="23"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="80"/></w:pPr><w:rPr><w:color w:val="6B7F88"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style></w:styles>';
+  const CT = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>';
+  const RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  const DRELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+
+  // 압축 없이 묶는 최소 ZIP (docx는 ZIP 컨테이너)
+  function zip(files) {
+    const enc = new TextEncoder();
+    const tab = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+    const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = tab[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+    const parts = [], cd = []; let off = 0;
+    files.forEach(([name, txt]) => {
+      const nb = enc.encode(name), db = enc.encode(txt), c = crc(db);
+      const lh = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0), ...nb]);
+      cd.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(db.length), ...u32(db.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off), ...nb]));
+      parts.push(lh, db); off += lh.length + db.length;
+    });
+    const cdSize = cd.reduce((a, b) => a + b.length, 0);
+    const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), ...u16(0)]);
+    return new Blob([...parts, ...cd, end], { type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  }
+  return { build: () => zip([['[Content_Types].xml', CT], ['_rels/.rels', RELS], ['word/document.xml', documentXml()], ['word/styles.xml', STYLES], ['word/_rels/document.xml.rels', DRELS]]) };
+})();
+
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+document.getElementById('wordBtn').addEventListener('click', () => downloadBlob(DOCX.build(), 'report.docx'));
 </script>
 </body>
 </html>
