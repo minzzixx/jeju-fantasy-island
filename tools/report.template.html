@@ -66,6 +66,19 @@
   .tag.w3 { background:#fff1d6; color:#8a5a00; }
   table.prio { margin:4px 0 14px; }
   table.prio td, table.prio th { font-size:12.5px; vertical-align:top; }
+  .segs { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:12px; margin-top:6px; }
+  .seg { border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:linear-gradient(180deg,#fff,#f7fbfc); }
+  .seg h3 { margin:0 0 2px; font-size:15px; }
+  .seg .big { font-size:26px; font-weight:800; color:var(--sea); }
+  .seg .big small { font-size:12px; font-weight:600; color:var(--mute); margin-left:4px; }
+  .seg .meter { height:8px; border-radius:99px; background:#e6f1f5; margin:4px 0 10px; overflow:hidden; }
+  .seg .meter i { display:block; height:100%; background:linear-gradient(90deg,var(--sea),var(--sea2)); }
+  .seg dl { margin:0; font-size:13px; }
+  .seg dt { font-weight:700; color:var(--sea); margin-top:7px; font-size:12px; }
+  .seg dd { margin:1px 0 0; }
+  .seg dd.pain { color:#a4301f; } .seg dd.want { color:#1d6b3f; }
+  .seg .warn { font-size:11.5px; color:#8a5a00; margin-top:8px; }
+  @media (max-width:560px) { .segs { grid-template-columns:1fr; } }
   .kb { display:block; color:var(--mute); font-size:11px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; }
@@ -88,6 +101,7 @@
   <div id="charts"></div>
   <div class="card" id="freeCard"></div>
   <div class="card" id="insightCard"></div>
+  <div class="card" id="segCard"></div>
   <div class="card"><h2>응답자 구성</h2><div class="sub" id="personaSub"></div><table id="personas"></table></div>
   <div class="card links">
     <h2>데이터 받기</h2>
@@ -244,6 +258,38 @@ document.getElementById('freeCard').innerHTML =
     summary + '<div class="ins">' +
     INS.map((x, i) => `<div class="in"><h3><span class="n">${i + 1}</span>${esc(x.t)}<span class="tag ${WHENCLS[x.when] || ''}" style="margin-left:auto">${esc(x.when)}</span></h3><div class="row"><b>근거</b><span>${x.ev}</span></div><div class="row act"><b>앱 반영</b><span>${esc(x.act)}</span></div></div>`).join('') +
     '</div>' + note;
+})();
+
+/* ---------- 대표 응답자 그룹 (Q1 동행·Q2 체류 기준으로 규칙 분류, 한 사람은 한 그룹) ---------- */
+(function () {
+  const SEGS = [
+    { name:'아이 없이 이용하는 교사·지도자', pick:r => r.a[0].includes('아이 없이') },
+    { name:'우리 동네 오름을 아는 도민 가족', pick:r => r.a[1].includes('도민') },
+    { name:'초등 자녀와 떠나온 여행 가족', pick:r => r.a[0].includes('초등') },
+    { name:'어린 자녀·청소년과 온 여행 가족', pick:() => true }
+  ];
+  const buckets = SEGS.map(() => []);
+  DATA.forEach(r => buckets[SEGS.findIndex(s => s.pick(r))].push(r));
+  const top = (rows, qi, k = 1) => {
+    const m = new Map();
+    rows.forEach(r => (Array.isArray(r.a[qi]) ? r.a[qi] : [r.a[qi]]).forEach(v => v && m.set(v, (m.get(v) || 0) + 1)));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, k).map(([v, n]) => `${esc(v)} <b>${Math.round(n / rows.length * 100)}%</b>`).join(' · ') || '-';
+  };
+  const order = buckets.map((b, i) => i).sort((a, b) => buckets[b].length - buckets[a].length);
+  const cards = order.filter(i => buckets[i].length).map(i => {
+    const rows = buckets[i], n = rows.length;
+    const small = n < 10 ? `<div class="warn">※ ${n}명이라 표본이 작아 참고용입니다.</div>` : '';
+    return `<div class="seg"><h3>${esc(SEGS[i].name)}</h3><div class="big">${pct(n)}%<small>${n}명</small></div><div class="meter"><i style="width:${pct(n)}%"></i></div>` +
+      `<dl><dt>동행·아이 연령 (Q1)</dt><dd>${top(rows, 0, 2)}</dd>` +
+      `<dt>체류 형태 (Q2)</dt><dd>${top(rows, 1, 2)}</dd>` +
+      `<dt>탐방 경험 (Q3)</dt><dd>${top(rows, 2, 2)}</dd>` +
+      `<dt>가장 큰 불편 (Q4)</dt><dd class="pain">${top(rows, 3, 2)}</dd>` +
+      `<dt>가장 원하는 기능 (Q8)</dt><dd class="want">${top(rows, 7, 2)}</dd>` +
+      `<dt>가장 큰 걱정 (Q9)</dt><dd>${top(rows, 8, 1)}</dd></dl>${small}</div>`;
+  }).join('');
+  document.getElementById('segCard').innerHTML =
+    '<h2>대표 응답자 그룹</h2><div class="sub">응답자를 아이 동행 형태(Q1)와 체류 형태(Q2)로 4그룹에 나눴습니다. 한 사람은 한 그룹에만 들어가고, 큰 그룹부터 보여 줍니다. 그룹 안 비율은 그 그룹 응답자 기준이며, 불편·기능·걱정은 복수 선택입니다.<br>※ 설문에 <b>이동 수단 문항이 없어</b> 체류 형태와 탐방 경험으로 대신했습니다. 이동 수단이 필요하면 문항을 추가해야 합니다.</div>' +
+    `<div class="segs">${cards}</div>` + (IS_DUMMY ? '<div class="sub" style="margin-top:12px">※ 더미 데이터 기준이라 그룹별 특징은 실제 응답에서 달라질 수 있습니다.</div>' : '');
 })();
 
 /* ---------- 요약·구성 ---------- */
