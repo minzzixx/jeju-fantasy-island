@@ -112,7 +112,6 @@
 </style>
 </head>
 <body>
-<div class="dummy" id="dummyBanner" hidden>⚠ 테스트용 더미 데이터입니다. 실제 설문 결과가 아니며, 발표·보고서에 실제 결과로 쓰면 안 됩니다.</div>
 <div class="toolbar-wrap no-print"><div class="toolbar"><button type="button" id="pdfBtn" title="A4 인쇄 화면에서 'PDF로 저장'을 선택하세요">📄 PDF로 저장</button></div></div>
 <header>
   <h1>제주 오름 탐험 게임 수요 설문 — 결과 리포트</h1>
@@ -333,7 +332,6 @@ document.getElementById('kpis').innerHTML = [
 document.getElementById('headSub').textContent = IS_DUMMY
   ? '구글 폼 응답 형식으로 만든 가상 보호자 응답을 집계한 시연용 화면'
   : '구글 폼 응답을 집계한 결과';
-document.getElementById('dummyBanner').hidden = !IS_DUMMY;
 document.getElementById('xlsxLink').href = XLSX_PATH;
 const pm = new Map(); DATA.forEach(r => { if (r.persona) pm.set(r.persona, (pm.get(r.persona) || 0) + 1); });
 const pe = document.getElementById('personas');
