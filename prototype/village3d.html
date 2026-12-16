@@ -2375,15 +2375,21 @@ function updateChar(c, dt) {
   }
   P.rod.visible = false;
   let moving = false;
+  const runner = isRunner(c) && !c.climb, spd = c.speed * (runner ? (c.isPlayer ? 1.3 : 1.8) : 1); // 고라니는 깡충깡충 달려 다님
   if (c.climb && (keys.size || c.target)) c.climb = null; // 직접 움직이면 오르기 멈춤
   if (c.climb) moving = climbStep(c, dt);
   else {
-    if (c.isPlayer) moving = keyboardMove(c, dt, c.speed);
+    if (c.isPlayer) moving = keyboardMove(c, dt, spd);
     if (c.target) {
-      const r = moveToward(c.obj, c.target, c.speed, dt);
+      const r = moveToward(c.obj, c.target, spd, dt);
       if (r === "arrived") { c.target = null; const cb = c.onArrive; c.onArrive = null; if (cb) cb(); }
       else if (r === "blocked" && !c.isPlayer) c.target = null;
       else moving = true;
+      // 이웃이 울타리 같은 데 걸려 3초 넘게 제자리걸음이면 다른 곳으로
+      if (!c.isPlayer && c.target) {
+        c.stuckT = Math.hypot(pos.x - startX, pos.z - startZ) < spd * dt * 0.3 ? (c.stuckT || 0) + dt : 0;
+        if (c.stuckT > 3) { c.target = null; c.onArrive = null; c.stuckT = 0; }
+      }
     }
     collide(pos);
   }
@@ -2396,7 +2402,18 @@ function updateChar(c, dt) {
   }
   pos.y = groundY(pos.x, pos.z);
   P.body.rotation.x += (THREE.MathUtils.clamp(grade * 0.35, -0.15, 0.4) * (moving ? 1 : 0) - P.body.rotation.x) * Math.min(1, dt * 6);
-  if (moving) {
+  if (moving && runner) {
+    // 고라니 달리기: 다리를 크게 뻗고, 팔을 힘차게 흔들고, 몸을 앞으로 숙인 채 한 걸음마다 깡충
+    c.walkT += dt * (c.isPlayer ? 15 : 13);
+    const sw = Math.sin(c.walkT), hop = Math.abs(Math.cos(c.walkT));
+    P.legL.rotation.set(sw * 1.05 - 0.15, 0, 0); P.legR.rotation.set(-sw * 1.05 - 0.15, 0, 0);
+    P.armL.rotation.set(-sw * 1.0, 0, -0.28); P.armR.rotation.set(sw * 1.0, 0, 0.28);
+    P.body.rotation.x = 0.22;
+    P.body.position.y = AV.body + hop * 0.05;
+    P.body.rotation.z = sw * 0.05;
+    P.head.rotation.set(-0.14, 0, Math.sin(c.walkT * 0.5) * 0.05);
+    pos.y += hop * 0.24;
+  } else if (moving) {
     const uphill = grade > 0.15;
     c.walkT += dt * (c.isPlayer ? 12 : 8) * (uphill ? 0.8 : 1);
     const sw = Math.sin(c.walkT);
@@ -2408,7 +2425,7 @@ function updateChar(c, dt) {
     P.head.rotation.z = Math.sin(c.walkT * 0.5) * 0.04;
   } else {
     P.legL.rotation.x *= 0.8; P.legR.rotation.x *= 0.8; P.legL.rotation.z = 0; P.legR.rotation.z = 0;
-    P.armL.rotation.x *= 0.8; P.armR.rotation.x *= 0.8;
+    P.armL.rotation.x *= 0.8; P.armR.rotation.x *= 0.8; P.armR.rotation.z *= 0.8; P.head.rotation.x *= 0.85;
     P.body.position.y = AV.body + Math.sin(performance.now() / 500 + c.walkT) * 0.012;
     P.body.rotation.z *= 0.85;
     // 바람 부는 날엔 모자를 잡는 몸짓
@@ -2430,12 +2447,25 @@ function keyboardMove(c, dt, speed) {
   return true;
 }
 
+/* 고라니(플레이어가 고른 고라니, 이웃 라니)는 걷지 않고 달려 다님. 노루는 걸어 다님 */
+function isRunner(c) {
+  if (c.mount || c.fishing) return false;
+  return c.isPlayer ? (village.char === "gorani" || village.char === "goraniF") : !!(c.nb && c.nb.animal === "gorani");
+}
+const RUN_LINES = ["🏃 깡충깡충~ 달리기 좋다!", "💨 바람보다 빠르지?", "🌾 풀숲까지 한달음에!", "🏃 같이 달릴래?"];
+
 /* 가상 이웃의 행동 */
 function updateNeighbor(c, dt) {
   if (c.emote || c.target || c.climb) return;
   c.idle -= dt;
   if (c.idle > 0) return;
   c.idle = 2 + c.rng() * 4;
+  if (isRunner(c) && !visiting && c.rng() < 0.55) { // 라니: 쉬는 시간이 짧고, 멀리까지 달려감
+    c.idle = 0.8 + c.rng() * 1.6;
+    c.target = randomFree(c.rng, 1.2, c.obj.position, 20);
+    if (c.rng() < 0.25) say(c, RUN_LINES[Math.floor(c.rng() * RUN_LINES.length)]);
+    return;
+  }
   if (visiting && c.nb.id === visiting) {
     const p = player.obj.position;
     if (p.distanceTo(c.obj.position) > 5) c.target = randomFree(c.rng, 1, p, 3);
@@ -2608,6 +2638,66 @@ function createAnimal(kind, data, yard) {
 }
 HORSES.forEach(h => createAnimal("horse", h, horseYard));
 PIGS.forEach(p => createAnimal("pig", p, pigYard));
+
+/* ===== 노루 대원의 단짝 조랑말 '조랑이' =====
+   플레이어가 노루일 때, 작은 제주 조랑말이 옆에서 나란히 걸어 다님 (타는 말이 아니라 함께 걷는 친구) */
+const PONY_DATA = { id: "jorang", name: "조랑이", color: "#a8703f", mane: "#3b2a1e", blaze: true };
+let pony = null;
+function wantPony() { return started && player && village.char === "noru" && !player.mount && player.obj.visible; }
+function spawnPony() {
+  const obj = makeHorse(PONY_DATA);
+  obj.scale.setScalar(0.62);
+  const p = player.obj.position, ry = player.obj.rotation.y;
+  obj.position.set(p.x - Math.cos(ry) * 1.4 - Math.sin(ry) * 0.8, 0, p.z + Math.sin(ry) * 1.4 - Math.cos(ry) * 0.8);
+  obj.position.y = groundY(obj.position.x, obj.position.z);
+  obj.rotation.y = ry;
+  animalRoot.add(obj);
+  const tag = document.createElement("div"); tag.className = "tag animal"; tag.textContent = "🐴 " + PONY_DATA.name;
+  tagLayer.appendChild(tag);
+  pony = { obj, tag, name: PONY_DATA.name, walkT: 0, still: 0, bubble: null, bubbleT: 0, talk: 8 };
+  popSprite("✨", obj.position.clone().add(new THREE.Vector3(0, 1.6, 0)), 1, 1, 1);
+  say(pony, "히힝~ 같이 걷자!");
+}
+function removePony() {
+  if (!pony) return;
+  animalRoot.remove(pony.obj);
+  pony.obj.traverse(m => { if (m.isMesh) m.geometry.dispose(); });
+  pony.tag.remove(); if (pony.bubble) pony.bubble.remove();
+  pony = null;
+}
+const PONY_LINES = ["히힝~ 오늘 날씨 좋다!", "🥕 당근 냄새가 나는데?", "따각따각~ 같이 걸으니 좋다!", "히힝, 천천히 가자~", "🌼 저기 꽃 피었어!"];
+function updatePony(dt) {
+  if (!wantPony()) { removePony(); return; }
+  if (!pony) spawnPony();
+  const P = pony.obj.userData.parts, pos = pony.obj.position, pp = player.obj.position, ry = player.obj.rotation.y;
+  // 플레이어 왼쪽 옆, 반걸음 뒤에서 나란히
+  const side = new THREE.Vector3(pp.x + Math.cos(ry) * 1.4 - Math.sin(ry) * 0.5, 0, pp.z - Math.sin(ry) * 1.4 - Math.cos(ry) * 0.5);
+  const dist = Math.hypot(side.x - pos.x, side.z - pos.z);
+  let moving = false;
+  if (player.climb) {
+    // 오름에 오를 땐 탐방로 입구에서 풀 뜯으며 기다림
+    if (!pony.waiting) { pony.waiting = true; say(pony, "히힝~ 여기서 기다릴게!"); }
+  } else {
+    pony.waiting = false;
+    if (dist > 16) { pos.set(side.x, 0, side.z); }
+    else if (dist > 0.35) {
+      const r = moveToward(pony.obj, side, Math.min(9.5, 2 + dist * 3), dt);
+      moving = r === "moving";
+      if (r === "blocked") { pos.x += (side.x - pos.x) * Math.min(1, dt * 3); pos.z += (side.z - pos.z) * Math.min(1, dt * 3); moving = true; }
+    } else pony.obj.rotation.y = angleLerp(pony.obj.rotation.y, ry, Math.min(1, dt * 4));
+  }
+  pos.y = groundY(pos.x, pos.z);
+  pony.still = moving ? 0 : pony.still + dt;
+  // 다리: 플레이어가 빨리 걸으면 총총 종종걸음
+  animateHorseLegs(pony, dt, moving, moving ? Math.min(2.6, 0.9 + dist * 0.6) : 1);
+  if (moving) pos.y += Math.abs(Math.sin(pony.walkT)) * 0.05;
+  const grazing = pony.still > 3.5;
+  const want = grazing ? 0.55 + Math.sin(simTime * 6) * 0.04 : -0.55 + (moving ? Math.sin(pony.walkT) * 0.08 : Math.sin(simTime * 1.3) * 0.04);
+  P.neck.rotation.x += (want - P.neck.rotation.x) * Math.min(1, dt * 3);
+  pony.talk -= dt;
+  if (pony.talk <= 0) { pony.talk = 18 + Math.random() * 20; if (Math.random() < 0.6) say(pony, PONY_LINES[Math.floor(Math.random() * PONY_LINES.length)]); }
+  if (pony.bubbleT > 0) { pony.bubbleT -= dt; if (pony.bubbleT <= 0 && pony.bubble) pony.bubble.style.display = "none"; }
+}
 
 function inYard(an, p) { return Math.hypot(p.x - an.yard.x, p.z - an.yard.z) < an.yard.r - 1.1; }
 function animateHorseLegs(an, dt, moving, speedMul = 1) {
@@ -3751,7 +3841,7 @@ function loop() {
   render();
 }
 // 개발·테스트용: 화면이 안 보일 때도 시간을 흘려 볼 수 있게 (콘솔에서 __game.advance(5))
-window.__game = { advance(sec) { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); }, env, setWeather, applySeason, buildIsland, get player() { return player; }, chars, animals, bugs, trees, get balloon() { return balloon; }, set balloonT(v) { balloonT = v; } };
+window.__game = { advance(sec) { for (let i = 0; i < sec * 30; i++) step(1 / 30); render(); }, env, setWeather, applySeason, buildIsland, get player() { return player; }, get pony() { return pony; }, village, chars, animals, bugs, trees, get balloon() { return balloon; }, set balloonT(v) { balloonT = v; } };
 function step(dt) {
   simTime += dt;
   const t = simTime;
@@ -3771,6 +3861,7 @@ function step(dt) {
     if (player || a.state === "wander") updateAnimal(a, dt);
     if (a.bubbleT > 0) { a.bubbleT -= dt; if (a.bubbleT <= 0 && a.bubble) a.bubble.style.display = "none"; }
   }
+  updatePony(dt);
   // 나무가 바람에 흔들림
   for (const tr of trees) {
     const w = env.wind;
@@ -3820,6 +3911,11 @@ function render() {
     const top = a.obj.position.clone(); top.y += a.kind === "horse" ? 2.9 : 1.6 * a.data.size + 0.2;
     if (a.state !== "ridden") placeTag(a.tag, top, 34);
     if (a.bubble && a.bubbleT > 0) { top.y += 0.6; placeTag(a.bubble, top); }
+  }
+  if (pony) {
+    const top = pony.obj.position.clone(); top.y += 1.9;
+    placeTag(pony.tag, top, 34);
+    if (pony.bubble && pony.bubbleT > 0) { top.y += 0.6; placeTag(pony.bubble, top); }
   }
   for (const ot of oreumTags) placeTag(ot.el, ot.pos, ot.far || 0);
   for (const pt of placeTags) placeTag(pt.el, pt.pos, 60);
