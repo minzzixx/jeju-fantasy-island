@@ -520,6 +520,118 @@ const SM = {
   water: new THREE.MeshStandardMaterial({ color: "#8fd0e2", roughness: 0.35 })
 };
 
+/* ===== 오름 숲 (삼나무·구상나무 / 소나무 / 활엽수 · 덤불) =====
+   나무 한 그루를 여러 덩어리로 합친 도형을 InstancedMesh로 많이 심고,
+   그루마다 색·크기·기울기를 조금씩 다르게 해서 자연스러운 숲처럼 보이게 함 */
+function mergeParts(parts) {
+  const pos = [], nor = [];
+  for (const p of parts) {
+    const g = p.index ? p.toNonIndexed() : p;
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  out.userData.shared = true;
+  return out;
+}
+const TREE_GEO = {
+  // 삼나무·구상나무: 아래가 넓은 층층 원뿔 (층마다 살짝 돌려서 각이 겹치지 않게)
+  conifer: mergeParts([[0.56, 0.78, 0.62], [0.45, 0.72, 1.02], [0.33, 0.62, 1.38], [0.2, 0.5, 1.7]].map(([r, h, y], i) =>
+    new THREE.ConeGeometry(r, h, 7).rotateY(i * 0.45).translate(0, y, 0))),
+  coniferTrunk: mergeParts([new THREE.CylinderGeometry(0.05, 0.09, 0.62, 6).translate(0, 0.31, 0)]),
+  coniferSnow: mergeParts([[0.34, 0.2, 1.12], [0.24, 0.18, 1.47], [0.13, 0.16, 1.78]].map(([r, h, y]) =>
+    new THREE.ConeGeometry(r, h, 7).translate(0, y, 0))),
+  // 소나무(곰솔): 붉은 줄기가 길고, 솔잎이 납작한 뭉게구름처럼 층을 이룸
+  pine: mergeParts([[0, 1.12, 0, 0.46], [0.34, 0.92, 0.12, 0.34], [-0.32, 0.96, -0.14, 0.36], [0.05, 1.38, -0.04, 0.32], [-0.06, 0.8, 0.32, 0.28], [0.18, 1.2, -0.3, 0.28]].map(([x, y, z, r]) =>
+    new THREE.IcosahedronGeometry(r, 1).scale(1.2, 0.68, 1.2).translate(x, y, z))),
+  pineTrunk: mergeParts([
+    new THREE.CylinderGeometry(0.045, 0.085, 1.0, 6).translate(0, 0.5, 0),
+    new THREE.CylinderGeometry(0.025, 0.04, 0.42, 5).rotateZ(-0.9).translate(0.18, 0.88, 0.05),
+    new THREE.CylinderGeometry(0.025, 0.04, 0.4, 5).rotateZ(0.9).translate(-0.16, 0.9, -0.08)
+  ]),
+  // 활엽수(졸참나무·때죽나무 등): 둥근 잎 덩어리 여러 개
+  broad: mergeParts([[0, 1.08, 0, 0.5], [0.36, 0.92, 0.14, 0.36], [-0.33, 0.96, -0.1, 0.38], [0.06, 1.4, -0.12, 0.34], [-0.1, 0.9, 0.34, 0.3]].map(([x, y, z, r]) =>
+    new THREE.IcosahedronGeometry(r, 1).translate(x, y, z))),
+  broadTrunk: mergeParts([
+    new THREE.CylinderGeometry(0.05, 0.09, 0.9, 6).translate(0, 0.45, 0),
+    new THREE.CylinderGeometry(0.025, 0.04, 0.45, 5).rotateZ(-0.7).translate(0.15, 0.8, 0),
+    new THREE.CylinderGeometry(0.025, 0.04, 0.42, 5).rotateZ(0.75).translate(-0.14, 0.82, 0.04)
+  ]),
+  // 숲 아래 덤불 (조릿대·관목)
+  shrub: mergeParts([[0, 0.16, 0, 0.28], [0.22, 0.11, 0.08, 0.2], [-0.2, 0.12, -0.07, 0.22]].map(([x, y, z, r]) =>
+    new THREE.IcosahedronGeometry(r, 0).scale(1, 0.72, 1).translate(x, y, z)))
+};
+const FM = { // 숲 재질 (계절은 applySeason에서 맞춤, 바람에 살짝 흔들림)
+  conifer: addWind(new THREE.MeshStandardMaterial({ color: "#3f6b3a", roughness: 0.9, flatShading: true }), 0.16),
+  pine: addWind(new THREE.MeshStandardMaterial({ color: "#47703f", roughness: 0.9, flatShading: true }), 0.16),
+  broadA: addWind(new THREE.MeshStandardMaterial({ color: "#5a9a44", roughness: 0.85, flatShading: true }), 0.2),
+  broadB: addWind(new THREE.MeshStandardMaterial({ color: "#4a8a3a", roughness: 0.85, flatShading: true }), 0.2),
+  shrub: new THREE.MeshStandardMaterial({ color: "#4f7f3f", roughness: 0.9, flatShading: true }),
+  bark: new THREE.MeshStandardMaterial({ color: "#6e5038", roughness: 0.95 }),
+  pineBark: new THREE.MeshStandardMaterial({ color: "#8a4b32", roughness: 0.95 }),
+  sleep: new THREE.MeshStandardMaterial({ color: "#6f6a5c", roughness: 0.95, flatShading: true })
+};
+const _fd = new THREE.Object3D(), _fc = new THREE.Color();
+const forestSnow = new Set(); // 숲 눈 모자 (눈이 쌓일 때만 보임)
+let forestSnowOn = false;
+/* 심을 자리(items: p, s, ry, rx, rz, tint) → InstancedMesh. tint가 있으면 그루마다 색을 조금씩 다르게 */
+function forestMesh(geo, material, items, { shadow = true, tint = true } = {}) {
+  const im = new THREE.InstancedMesh(geo, material, Math.max(1, items.length));
+  items.forEach((it, i) => {
+    _fd.position.copy(it.p); _fd.rotation.set(it.rx || 0, it.ry || 0, it.rz || 0);
+    _fd.scale.set(it.s * (it.w || 1), it.s * (it.h || 1), it.s * (it.w || 1)); _fd.updateMatrix(); im.setMatrixAt(i, _fd.matrix);
+    if (tint) { const k = it.k ?? 1, hu = it.hue ?? 0; im.setColorAt(i, _fc.setRGB(k * (1 + hu * 0.6), k * (1 + hu * 0.25), k * (1 - hu * 0.5))); }
+  });
+  im.count = items.length; im.castShadow = shadow; im.receiveShadow = true;
+  return im;
+}
+/* 군락 배치: 숲 띠(rhoMin~rhoMax) 안에 군락 중심 몇 곳을 정하고 그 둘레에 모아 심음.
+   가운데 나무는 크고 가장자리는 작게, 서로 너무 붙지 않게, 탐방로 위는 비움 */
+function forestSpots(o, rng, { n, rhoMin, rhoMax, clusters = 4, spread = 0.28, gap = 0.42, sMin = 0.7, sMax = 1.1, skip, trail = true, taken = [] }) {
+  const gauss = () => (rng() + rng() + rng() - 1.5) / 1.5;
+  const centers = [];
+  for (let c = 0; c < clusters; c++) centers.push({ rho: rhoMin + rng() * (rhoMax - rhoMin), th: rng() * Math.PI * 2 });
+  const path = trail ? trailFor(o) : [];
+  const out = [];
+  for (let k = 0; k < n * 6 && out.length < n; k++) {
+    let rho, th, d = 0;
+    if (clusters > 0 && rng() < 0.8) {
+      const c = centers[Math.floor(rng() * centers.length)];
+      const cx = Math.cos(c.th) * c.rho, cz = Math.sin(c.th) * c.rho;
+      const dx = gauss() * spread, dz = gauss() * spread;
+      rho = Math.hypot(cx + dx, cz + dz); th = Math.atan2(cz + dz, cx + dx); d = Math.hypot(dx, dz) / spread;
+    } else { rho = rhoMin + rng() * (rhoMax - rhoMin); th = rng() * Math.PI * 2; d = 1; }
+    if (rho < rhoMin || rho > rhoMax || (skip && skip(rho, th))) continue;
+    const x = o.x + Math.cos(th) * rho * o.r, z = o.z + Math.sin(th) * rho * o.r;
+    if (path.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < 0.36)) continue;
+    const s = (sMin + rng() * (sMax - sMin)) * (1.12 - Math.min(1, d) * 0.3);
+    if (taken.some(q => (q.x - x) ** 2 + (q.z - z) ** 2 < (gap * (s + q.s) * 0.5) ** 2)) continue;
+    taken.push({ x, z, s });
+    out.push({ x, z, s, p: oreumPoint(o, rho, th, -0.06), ry: rng() * 6.3, rx: (rng() - 0.5) * 0.1, rz: (rng() - 0.5) * 0.1,
+      k: 0.82 + rng() * 0.28, hue: (rng() - 0.5) * 0.24, h: 0.9 + rng() * 0.25 });
+  }
+  return out;
+}
+/* 종류별로 심기: conifer(삼나무·구상나무) · pine(소나무) · broad(활엽수) */
+function plantForest(g, kind, items, awake = true) {
+  if (!items.length) return;
+  const sleep = !awake;
+  if (kind === "conifer") {
+    g.add(forestMesh(TREE_GEO.coniferTrunk, FM.bark, items, { tint: false }));
+    g.add(forestMesh(TREE_GEO.conifer, sleep ? FM.sleep : FM.conifer, items));
+    if (awake) { const sn = forestMesh(TREE_GEO.coniferSnow, SM.snow, items, { shadow: false, tint: false }); sn.visible = forestSnowOn; forestSnow.add(sn); g.add(sn); }
+  } else if (kind === "pine") {
+    g.add(forestMesh(TREE_GEO.pineTrunk, FM.pineBark, items.map(it => ({ ...it, h: 1 })), { tint: false }));
+    g.add(forestMesh(TREE_GEO.pine, sleep ? FM.sleep : FM.pine, items.map(it => ({ ...it, h: 1 }))));
+  } else {
+    g.add(forestMesh(TREE_GEO.broadTrunk, FM.bark, items, { tint: false }));
+    const a = items.filter((_, i) => i % 3 !== 0), b = items.filter((_, i) => i % 3 === 0); // 두 가지 잎색이 섞인 숲
+    g.add(forestMesh(TREE_GEO.broad, sleep ? FM.sleep : FM.broadA, a));
+    g.add(forestMesh(TREE_GEO.broad, sleep ? FM.sleep : FM.broadB, b));
+  }
+}
+
 /* ===== 바다·섬 ===== */
 const sea = new THREE.Mesh(new THREE.CircleGeometry(340, 64), SM.water);
 sea.rotation.x = -Math.PI / 2; sea.position.y = -0.45; sea.receiveShadow = true;
@@ -634,8 +746,23 @@ halla.add(baengnokdam);
     im.castShadow = true; im.receiveShadow = true; halla.add(im);
     return im;
   };
-  band(120, 0.36, 0.6, new THREE.ConeGeometry(0.32, 1.1, 6).translate(0, 0.55, 0), SM.evergreen, 0.7, 1.15); // 구상나무
-  band(90, 0.62, 0.96, new THREE.IcosahedronGeometry(0.55, 0).translate(0, 0.55, 0), SM.leafA, 0.8, 1.3);    // 활엽수 숲
+  // 높이에 따라 활엽수 숲 → 구상나무 숲. 숲이 얼룩덜룩 군락을 이루도록 잡음(noise)이 높은 곳에만 심음
+  const hallaForest = (n, rMin, rMax, sMin, sMax, seed) => {
+    const out = [];
+    for (let k = 0; k < n * 8 && out.length < n; k++) {
+      const rho = rMin + rng() * (rMax - rMin), th = rng() * Math.PI * 2;
+      const x = Math.cos(th) * rho * HALLA.R, z = Math.sin(th) * rho * HALLA.R;
+      const patch = Math.sin(x * 0.55 + seed) * Math.sin(z * 0.6 - seed * 0.7) + Math.sin(th * 5 + seed) * 0.35;
+      if (patch < -0.25) continue;
+      const s = (sMin + rng() * (sMax - sMin)) * (0.85 + Math.min(0.3, patch * 0.3));
+      if (out.some(q => (q.x - x) ** 2 + (q.z - z) ** 2 < (0.4 * (s + q.s)) ** 2)) continue;
+      out.push({ x, z, s, p: new THREE.Vector3(x, hallaHeightLocal(x, z) - 0.06, z), ry: rng() * 6.3, rx: (rng() - .5) * 0.1, rz: (rng() - .5) * 0.1, k: 0.8 + rng() * 0.3, hue: (rng() - .5) * 0.24, h: 0.9 + rng() * 0.25 });
+    }
+    return out;
+  };
+  plantForest(halla, "conifer", hallaForest(170, 0.36, 0.62, 0.5, 0.85, 1.3)); // 구상나무 (한국 특산, 한라산 높은 곳)
+  plantForest(halla, "broad", hallaForest(130, 0.6, 0.97, 0.65, 1.1, 4.1));    // 활엽수 숲
+  plantForest(halla, "conifer", hallaForest(24, 0.62, 0.95, 0.6, 0.95, 7.7));   // 숲 사이 침엽수
   var hallaAzalea = band(80, 0.16, 0.33, new THREE.SphereGeometry(0.16, 6, 4).translate(0, 0.1, 0), mat("#e86fa0"), 0.5, 0.9); // 봄 철쭉
   band(12, 0.16, 0.24, new THREE.DodecahedronGeometry(0.3, 0), mat("#6a645e", { flatShading: true }), 0.6, 1.1); // 정상 아래 바위
   band(140, 0.17, 0.36, new THREE.IcosahedronGeometry(0.22, 0).scale(1, 0.55, 1).translate(0, 0.06, 0), mat("#5f8f45", { flatShading: true }), 0.7, 1.4); // 선작지왓 조릿대
@@ -1006,6 +1133,9 @@ function applySeason() {
   hallaMat.color.set(OREUM_TINT[env.season]); landMat.color.set(OREUM_TINT[env.season]); tuftMat.color.set(TUFT_COLOR[env.season]);
   hallaAzalea.visible = env.season === "spring";
   SM.cedar.color.set(env.season === "winter" ? "#35583a" : env.season === "spring" ? "#4a7a40" : "#3f6b3a");
+  FM.conifer.color.copy(SM.cedar.color); FM.pine.color.set(env.season === "spring" ? "#55804a" : env.season === "winter" ? "#3f6440" : "#47703f");
+  FM.broadA.color.set(S.leafA).lerp(new THREE.Color("#3f6e3a"), 0.25); FM.broadB.color.set(S.leafB).lerp(new THREE.Color("#3f6e3a"), 0.2); // 숲은 마을 나무보다 조금 짙게
+  FM.shrub.color.set(env.season === "autumn" ? "#8a8a4a" : env.season === "winter" ? "#6a6a52" : "#4f7f3f");
   SM.eoksae.color.set(env.season === "winter" ? "#c9bc98" : "#e2cd92");
   const bare = env.season === "winter";
   for (const t of trees) {
@@ -1094,6 +1224,7 @@ function updateEnv(dt) {
   if (snowy !== lastSnowy) {
     lastSnowy = snowy;
     for (const t of trees) t.snow.visible = snowy && t.canopy.visible;
+    forestSnowOn = snowy; for (const m of forestSnow) m.visible = snowy;
   }
 
   // 등불
@@ -1265,14 +1396,11 @@ const REED_COLOR = { spring: "#a9c873", summer: "#6fa84f", autumn: "#e6d199", wi
 /* 공유 도형 (매번 새로 만들지 않음) */
 function sharedGeo(g) { g.userData.shared = true; return g; }
 const FG = {
-  pine: sharedGeo(new THREE.ConeGeometry(0.42, 1.3, 7).translate(0, 0.85, 0)),
-  trunk: sharedGeo(new THREE.CylinderGeometry(0.07, 0.1, 0.4, 5).translate(0, 0.2, 0)),
   reed: sharedGeo(new THREE.ConeGeometry(0.045, 1.0, 4).translate(0, 0.5, 0)),
   crag: sharedGeo(new THREE.DodecahedronGeometry(0.5, 0).scale(1, 2.2, 1).translate(0, 0.6, 0)),
   step: sharedGeo(new THREE.BoxGeometry(0.46, 0.08, 0.24)),
   flower: sharedGeo(new THREE.SphereGeometry(0.14, 8, 6)),
   tuft: sharedGeo(new THREE.ConeGeometry(0.16, 0.42, 5).translate(0, 0.18, 0)),
-  bush: sharedGeo(new THREE.IcosahedronGeometry(0.38, 0).scale(1, 0.7, 1).translate(0, 0.15, 0)),
   stone: sharedGeo(new THREE.DodecahedronGeometry(0.24, 0).scale(1.2, 0.7, 1)),
   pillar: sharedGeo(new THREE.CylinderGeometry(0.11, 0.17, 1.3, 5).translate(0, 0.6, 0))
 };
@@ -1353,19 +1481,6 @@ function terrainGeo(o, awake) {
 }
 
 /* 오름별 지형지물 */
-function pineItems(o, rng, n, rhoMin, rhoMax, skip) {
-  const out = [];
-  for (let k = 0; k < n * 3 && out.length < n; k++) {
-    const rho = rhoMin + rng() * (rhoMax - rhoMin), th = rng() * Math.PI * 2;
-    if (skip && skip(rho, th)) continue;
-    out.push({ p: oreumPoint(o, rho, th, -0.05), s: 0.65 + rng() * 0.5, ry: rng() * 6 });
-  }
-  return out;
-}
-function addPines(g, o, items, awake) {
-  g.add(instanced(FG.pine, awake ? SM.cedar : mat("#6f6a5c", { flatShading: true }), items));
-  g.add(instanced(FG.trunk, mat("#7a5a3c"), items));
-}
 function addReeds(g, o, rng, n, rhoMin, rhoMax) {
   const items = [];
   for (let k = 0; k < n; k++) {
@@ -1447,7 +1562,7 @@ function addSurfaceDetail(g, o, awake, rng) {
   for (let k = 0; k < 14; k++) { const rho = 0.2 + rng() * 0.8, th = rng() * Math.PI * 2; stones.push({ p: oreumPoint(o, rho, th, -0.06), s: 0.6 + rng() * 0.9, ry: rng() * 6, rx: rng() }); }
   if (awake) {
     g.add(instanced(FG.tuft, tuftMat, tufts, false));
-    g.add(instanced(FG.bush, SM.evergreen, bushes));
+    g.add(forestMesh(TREE_GEO.shrub, FM.shrub, bushes.map(b => ({ ...b, k: 0.85 + (b.ry % 1) * 0.25 }))));
   }
   g.add(instanced(FG.stone, mat("#4b4f52", { flatShading: true }), stones));
   // 탐방로 입구 표지석 (현무암 + 이름판)
@@ -1470,7 +1585,7 @@ function buildFeatures(g, o, awake) {
   addSurfaceDetail(g, o, awake, mulberry32(o.id.length * 71 + o.r * 10));
   const top = oreumPoint(o, 0, 0);
   if (o.id === "darangshi") {
-    addPines(g, o, pineItems(o, rng, 26, 0.72, 0.97), true); // 아래 기슭 삼나무 숲
+    plantForest(g, "conifer", forestSpots(o, rng, { n: 34, rhoMin: 0.7, rhoMax: 0.98, clusters: 5, spread: 0.16, sMin: 0.55, sMax: 0.95 })); // 아래 기슭 삼나무 숲
     const deck = mesh(new THREE.BoxGeometry(1.2, 0.08, 0.7), "#a07a52"); deck.position.copy(oreumPoint(o, 0.46, -Math.PI / 2, 0.05)); g.add(deck);
   } else if (o.id === "yongnuni") {
     addReeds(g, o, rng, 90, 0.2, 0.95); // 낮은 풀밭과 억새
@@ -1478,13 +1593,14 @@ function buildFeatures(g, o, awake) {
     for (let k = 0; k < 26; k++) { const th = Math.PI * 0.4 + k / 26 * Math.PI * 1.2; fence.push({ p: oreumPoint(o, 1.02, th, 0), s: 1 }); }
     g.add(instanced(new THREE.CylinderGeometry(0.04, 0.05, 0.6, 5).translate(0, 0.3, 0), mat("#8a6440"), fence)); // 목장 울타리
   } else if (o.id === "nokkome") {
-    addPines(g, o, pineItems(o, rng, 70, 0.08, 0.96), true); // 빽빽한 숲
-    const items = [];
-    for (let k = 0; k < 40; k++) { const rho = 0.15 + rng() * 0.8, th = rng() * Math.PI * 2; items.push({ p: oreumPoint(o, rho, th, -0.05), s: 0.8 + rng() * 0.6, ry: rng() * 6 }); }
-    g.add(instanced(new THREE.IcosahedronGeometry(0.5, 0).translate(0, 0.6, 0), SM.leafB, items));
+    // 빽빽한 숲: 활엽수 군락 사이사이 삼나무·구상나무, 숲 바닥엔 덤불
+    const taken = [];
+    plantForest(g, "broad", forestSpots(o, rng, { n: 44, rhoMin: 0.08, rhoMax: 0.97, clusters: 6, spread: 0.22, gap: 0.5, sMin: 0.7, sMax: 1.15, taken }));
+    plantForest(g, "conifer", forestSpots(o, rng, { n: 40, rhoMin: 0.1, rhoMax: 0.97, clusters: 5, spread: 0.2, gap: 0.42, sMin: 0.6, sMax: 1.05, taken }));
+    g.add(forestMesh(TREE_GEO.shrub, FM.shrub, forestSpots(o, rng, { n: 46, rhoMin: 0.1, rhoMax: 0.99, clusters: 0, gap: 0.3, sMin: 0.7, sMax: 1.2 }), { shadow: false }));
   }
   if (o.id === "dodubong") {
-    addPines(g, o, pineItems(o, rng, 12, 0.22, 0.7), awake);
+    plantForest(g, "pine", forestSpots(o, rng, { n: 16, rhoMin: 0.32, rhoMax: 0.85, clusters: 3, spread: 0.18, gap: 0.5, sMin: 0.6, sMax: 0.95 }), awake); // 공항 옆 소나무
     const deck = new THREE.Group();
     const floor = mesh(new THREE.BoxGeometry(1.3, 0.1, 1.3), "#a07a52"); floor.position.y = 0.12;
     deck.add(floor);
@@ -1497,7 +1613,9 @@ function buildFeatures(g, o, awake) {
     deck.position.copy(top); deck.rotation.y = -seaAngle(o) - Math.PI / 2;
     g.add(deck);
   } else if (o.id === "sarabong") {
-    addPines(g, o, pineItems(o, rng, 30, 0.22, 0.92), awake);
+    const taken = [];
+    plantForest(g, "pine", forestSpots(o, rng, { n: 30, rhoMin: 0.36, rhoMax: 0.95, clusters: 4, spread: 0.2, gap: 0.5, sMin: 0.65, sMax: 1.0, taken }), awake); // 소나무 숲
+    plantForest(g, "broad", forestSpots(o, rng, { n: 8, rhoMin: 0.6, rhoMax: 0.95, clusters: 2, spread: 0.15, gap: 0.5, sMin: 0.6, sMax: 0.9, taken }), awake);
     // 정상 팔각정
     const pav = new THREE.Group();
     const base = mesh(new THREE.CylinderGeometry(0.82, 0.9, 0.16, 8), "#9a948a"); base.position.y = 0.08;
@@ -1529,7 +1647,7 @@ function buildFeatures(g, o, awake) {
     const hut = mesh(new THREE.BoxGeometry(0.7, 0.45, 0.5), "#cfc8bb"); hut.position.set(0.6, 0.22, 0);
     tower.add(hut); tower.position.copy(rim);
     g.add(tower);
-    addPines(g, o, pineItems(o, rng, 8, 0.8, 0.95), awake);
+    plantForest(g, "conifer", forestSpots(o, rng, { n: 12, rhoMin: 0.78, rhoMax: 0.97, clusters: 3, spread: 0.12, sMin: 0.55, sMax: 0.9 }), awake); // 기슭 삼나무
   } else if (o.id === "saebyeol") {
     if (awake) addReeds(g, o, rng, 320, 0.15, 0.97);
   } else if (o.id === "akkeun") {
@@ -1545,12 +1663,13 @@ function buildFeatures(g, o, awake) {
       rocks.push({ p: oreumPoint(o, 0.7 + rng() * 0.05, th, -0.15), sx: 1.0 + rng() * 0.6, sy: 0.35 + rng() * 0.55, sz: 1.0 + rng() * 0.6, ry: rng() * 6, rz: (rng() - .5) * 0.25 });
     }
     g.add(instanced(FG.crag, mat(awake ? "#86806a" : "#8f8578", { flatShading: true }), rocks));
-    if (awake) addPines(g, o, pineItems(o, rng, 6, 0.78, 0.95, (rho, th) => Math.cos(th - seaAngle(o)) > -0.2), awake);
+    if (awake) plantForest(g, "pine", forestSpots(o, rng, { n: 8, rhoMin: 0.78, rhoMax: 0.97, clusters: 2, spread: 0.12, gap: 0.5, sMin: 0.5, sMax: 0.8, skip: (rho, th) => Math.cos(th - seaAngle(o)) > -0.2 })); // 바닷바람 맞는 곰솔
   }
 }
 
 function disposeTree(root) {
   root.traverse(m => {
+    forestSnow.delete(m);
     if (m.isInstancedMesh) m.dispose();
     if (m.geometry && !m.geometry.userData.shared) m.geometry.dispose();
     if (m.isSprite) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); }
@@ -1679,8 +1798,10 @@ function landPiece(cx, cz, R, hf, cf, y = 0, opts = {}) {
   };
   landPiece(S.x, S.z, S.R, hf, cf);
   const rng = mulberry32(395), trees = [];
-  for (let i = 0; i < 40; i++) { const rho = Math.sqrt(rng()) * 0.55, th = rng() * Math.PI * 2, x = Math.cos(th) * rho * S.R, z = Math.sin(th) * rho * S.R; trees.push({ p: new THREE.Vector3(S.x + x, hf(x, z) - 0.08, S.z + z), s: 0.38 + rng() * 0.3, ry: rng() * 6 }); }
-  landRoot.add(instanced(new THREE.IcosahedronGeometry(0.5, 0).translate(0, 0.45, 0), SM.evergreen, trees));
+  for (let i = 0; i < 40; i++) { const rho = Math.sqrt(rng()) * 0.55, th = rng() * Math.PI * 2, x = Math.cos(th) * rho * S.R, z = Math.sin(th) * rho * S.R; trees.push({ p: new THREE.Vector3(S.x + x, hf(x, z) - 0.08, S.z + z), s: 0.5 + rng() * 0.35, ry: rng() * 6, k: 0.8 + rng() * 0.3, hue: (rng() - .5) * 0.2 }); }
+  // 꼭대기 상록수 숲 (구실잣밤나무·후박나무 같은 늘푸른 활엽수)
+  landRoot.add(forestMesh(TREE_GEO.broadTrunk, FM.bark, trees, { tint: false }));
+  landRoot.add(forestMesh(TREE_GEO.broad, SM.evergreen, trees));
   const sea = Math.atan2(S.z, S.x), cx = Math.cos(sea) * S.R * 0.82, cz = Math.sin(sea) * S.R * 0.82;
   const cave = mesh(new THREE.SphereGeometry(0.32, 12, 8), "#2a2522"); cave.scale.set(1, 0.7, 0.35);
   cave.position.set(S.x + cx, hf(cx, cz) * 0.95 + 0.1, S.z + cz); cave.rotation.y = -sea + Math.PI / 2; landRoot.add(cave);
