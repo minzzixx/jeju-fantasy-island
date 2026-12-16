@@ -91,11 +91,29 @@
   .links a { display:inline-block; margin:4px 8px 0 0; padding:8px 14px; border-radius:99px; background:var(--sea); color:#fff; text-decoration:none; font-size:13px; }
   .links a.alt { background:#fff; color:var(--sea); border:1px solid var(--sea); }
   @media (max-width:560px) { .bar { grid-template-columns:1fr; } .bar .t { text-align:left; } .cols { height:180px; } }
-  @media print { .dummy { position:static; } body { background:#fff; } .card, .kpi { box-shadow:none; border:1px solid var(--line); break-inside:avoid; } }
+  .toolbar { max-width:880px; margin:0 auto; padding:10px 16px 0; text-align:right; }
+  .toolbar button { cursor:pointer; border:0; border-radius:99px; padding:9px 18px; font:inherit; font-size:13px; font-weight:700; background:#fff; color:var(--deep); box-shadow:0 2px 8px rgba(10,74,95,.25); }
+  .toolbar button:hover { background:#eaf7fb; }
+  .toolbar-wrap { background:var(--sea); }
+  @page { size:A4; margin:12mm; }
+  @media print {
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .no-print, .toolbar-wrap, .links { display:none !important; }
+    .dummy { position:static; }
+    body { background:#fff; font-size:12px; }
+    header { padding:18px 12px 22px; }
+    main { margin:0 auto; max-width:none; padding:0; }
+    .card, .kpi { box-shadow:none; border:1px solid var(--line); margin-bottom:10px; }
+    /* 그래프가 있는 카드·항목은 페이지 중간에서 자르지 않음 */
+    #charts .card, .kpi, .kpis, .in, .seg, .cluster, .analysis, .donut, .cols, .bar, table.prio tr, #personas tr, li { break-inside:avoid; page-break-inside:avoid; }
+    .card h2, .card .sub { break-after:avoid; page-break-after:avoid; }
+    .segs { grid-template-columns:1fr; }
+  }
 </style>
 </head>
 <body>
 <div class="dummy" id="dummyBanner" hidden>⚠ 테스트용 더미 데이터입니다. 실제 설문 결과가 아니며, 발표·보고서에 실제 결과로 쓰면 안 됩니다.</div>
+<div class="toolbar-wrap no-print"><div class="toolbar"><button type="button" id="pdfBtn" title="A4 인쇄 화면에서 'PDF로 저장'을 선택하세요">📄 PDF로 저장</button></div></div>
 <header>
   <h1>제주 오름 탐험 게임 수요 설문 — 결과 리포트</h1>
   <p id="headSub"></p>
@@ -300,6 +318,8 @@ document.getElementById('freeCard').innerHTML =
     '<h2>대표 응답자 그룹</h2><div class="sub">응답자를 아이 동행 형태(Q1)와 체류 형태(Q2)로 4그룹에 나눴습니다. 한 사람은 한 그룹에만 들어가고, 큰 그룹부터 보여 줍니다. 그룹 안 비율은 그 그룹 응답자 기준이며, 불편·기능·걱정은 복수 선택입니다.<br>※ 설문에 <b>이동 수단 문항이 없어</b> 체류 형태와 탐방 경험으로 대신했습니다. 이동 수단이 필요하면 문항을 추가해야 합니다.</div>' +
     `<div class="segs">${cards}</div>` + (IS_DUMMY ? '<div class="sub" style="margin-top:12px">※ 더미 데이터 기준이라 그룹별 특징은 실제 응답에서 달라질 수 있습니다.</div>' : '');
 })();
+
+document.getElementById('pdfBtn').addEventListener('click', () => window.print());
 
 /* ---------- 요약·구성 ---------- */
 const y = cnt(6, has('매우 그렇다', '그런 편'));
