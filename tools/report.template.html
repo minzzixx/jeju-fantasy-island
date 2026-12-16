@@ -53,6 +53,13 @@
   .cluster li { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px dashed var(--line); font-size:13px; }
   .cluster li:last-child { border-bottom:0; }
   .cluster li em { font-style:normal; color:var(--mute); white-space:nowrap; }
+  .ins { display:grid; gap:12px; margin-top:6px; }
+  .in { border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:linear-gradient(180deg,#fff,#f7fbfc); }
+  .in .n { display:inline-flex; width:26px; height:26px; border-radius:50%; background:var(--sea); color:#fff; font-weight:700; font-size:13px; align-items:center; justify-content:center; margin-right:8px; }
+  .in h3 { margin:0 0 8px; font-size:15px; display:flex; align-items:center; }
+  .in .row { display:flex; gap:8px; font-size:13.5px; margin:4px 0; }
+  .in .row > b { flex:none; min-width:62px; color:var(--sea); }
+  .in .row.act > b { color:var(--leaf); }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; }
   th { color:var(--mute); font-weight:600; }
@@ -73,6 +80,7 @@
   <div class="kpis" id="kpis"></div>
   <div id="charts"></div>
   <div class="card" id="freeCard"></div>
+  <div class="card" id="insightCard"></div>
   <div class="card"><h2>응답자 구성</h2><div class="sub" id="personaSub"></div><table id="personas"></table></div>
   <div class="card links">
     <h2>데이터 받기</h2>
@@ -195,6 +203,34 @@ document.getElementById('freeCard').innerHTML =
   (list.map(([g, c]) => `<div class="cluster"><div class="h"><span>${esc(g)}</span><em>${c.total}명 · 의견의 ${Math.round(c.total / Math.max(1, N - blank) * 100)}%</em></div><ul>` +
     c.items.sort((a, b) => b[1] - a[1]).map(it => `<li><span>${esc(it[0])}</span><em>×${it[1]}</em></li>`).join('') + '</ul></div>').join('') || '<p>아직 의견이 없습니다.</p>') +
   (list.length ? `<div class="analysis"><p>가장 많이 나온 주제는 <b>${esc(list[0][0])}</b>(${list[0][1].total}명)입니다.${list[1] ? ` 이어서 ${esc(list[1][0])}(${list[1][1].total}명)에 대한 의견이 많았습니다.` : ''}</p><p>의견은 키워드로 자동 분류한 것이라 경계에 있는 문장은 사람이 한 번 확인하면 좋습니다.</p></div>` : '');
+
+/* ---------- 핵심 인사이트 5가지 (숫자는 집계에서 직접 계산) ---------- */
+(function () {
+  const g = (qi, ...ks) => cnt(qi, has(...ks));
+  const topClusters = list.slice(0, 2).map(([n, c]) => `${n} ${c.total}명`).join(', ');
+  const INS = [
+    { t:'코스 정보를 “아이 기준”으로 바꿔 보여 주세요',
+      ev:`코스 선택이 어려운 이유로 정보·난이도·체력 적합도를 꼽은 응답 ${P(g(3, '정보', '소요', '난이도', '나이·체력'))} (Q4), 필요한 기능으로 아이 기준 코스 조정을 꼽은 응답 ${P(g(7, '줄여', '아이 기준'))} (Q8)`,
+      act:'오름 상세 화면에 “아이 걸음 기준 소요 시간·경사·쉼터·화장실”을 한 카드로 보여 주고, 아이 나이를 입력하면 맞는 코스만 추천하세요.' },
+    { t:'날씨가 나쁜 날의 “대안 코스”가 취소를 줄입니다',
+      ev:`날씨로 계획을 바꾸는 가정 ${P(g(4, '실내', '옮겨'))}, 그냥 취소하는 가정 ${P(g(4, '취소'))} (Q5), 날씨 기반 코스 조정을 원하는 응답 ${P(g(7, '날씨'))} (Q8)`,
+      act:'출발 전 날씨를 확인해 바람·비가 심하면 같은 날 가능한 실내·낮은 오름 대안을 설문대할망이 먼저 제안하게 하세요.' },
+    { t:'컨셉 반응은 좋고, 입문 가정이 많아 “첫 오름”이 중요합니다',
+      ev:`“오름에 다녀와야 깨어나는 게임”에 긍정 ${P(g(6, '매우 그렇다', '그런 편'))} (Q7), 탐방 경험이 한두 번이거나 없는 가정 ${P(g(2, '한두 번', '가 본 적'))} (Q3)`,
+      act:'처음 시작하면 가장 쉬운 오름 하나만 “첫 퀘스트”로 열어 주고, 다녀온 뒤 마을의 오름이 깨어나는 장면을 바로 보여 주세요.' },
+    { t:'보호자의 신뢰가 핵심: 위치·화면 시간·낯선 사람',
+      ev:`걱정으로 화면 시간·게임 몰입 ${P(g(8, '화면', '게임에만'))}, 위치 정보 수집 ${P(g(8, '위치'))}, 낯선 사람과의 교류 ${P(g(8, '낯선'))} (Q9)`,
+      act:'위치는 방문 인증 순간에만 쓰고 저장하지 않으며, 하루 플레이 시간 한도와 보호자 확인 화면을 두고, 아이 간 채팅 기능은 넣지 마세요.' },
+    { t:'이야기와 수집 중심의 콘텐츠가 잘 맞습니다',
+      ev:`동물 키우기·꾸미기형 게임을 즐기는 응답 ${P(g(5, '동물', '꾸미기'))}, 모험·퀘스트형 ${P(g(5, '모험', '퀘스트'))} (Q6), 자유 의견 상위 주제: ${topClusters || '없음'} (Q10)`,
+      act:'오름마다 짧은 제주 신화 동화와 만날 수 있는 동물을 하나씩 두고, 방문하면 동물이 마을에 정착하는 수집형 보상으로 설계하세요. 퀴즈는 선택 기능으로 두세요.' }
+  ];
+  const note = IS_DUMMY ? '<div class="sub" style="margin-top:12px">※ 위 인사이트는 더미 데이터 집계 기준입니다. 실제 응답이 들어오면 숫자가 바뀌므로 해석을 다시 확인하세요.</div>' : '';
+  document.getElementById('insightCard').innerHTML =
+    '<h2>핵심 인사이트 5가지</h2><div class="sub">위 집계 결과에서 도출 · 각 인사이트에 근거 숫자와 앱 반영 방안을 붙였습니다.</div><div class="ins">' +
+    INS.map((x, i) => `<div class="in"><h3><span class="n">${i + 1}</span>${esc(x.t)}</h3><div class="row"><b>근거</b><span>${x.ev}</span></div><div class="row act"><b>앱 반영</b><span>${esc(x.act)}</span></div></div>`).join('') +
+    '</div>' + note;
+})();
 
 /* ---------- 요약·구성 ---------- */
 const y = cnt(6, has('매우 그렇다', '그런 편'));
