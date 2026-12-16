@@ -182,6 +182,22 @@ function checkOnly() {
   Logger.log('예시 1번 응답: ' + JSON.stringify(plan[0].a));
 }
 
+// 3) 리포트용: 폼에 들어온 응답을 JSON으로 실행 로그에 출력 (10건씩 나눠 출력)
+function exportResponses() {
+  var form = FormApp.getActiveForm();
+  var rows = form.getResponses().map(function (r) {
+    var a = {};
+    r.getItemResponses().forEach(function (ir) {
+      var m = ir.getItem().getTitle().match(/^Q(\d+)\./);
+      if (m) a['q' + m[1]] = ir.getResponse();
+    });
+    a.t = Utilities.formatDate(r.getTimestamp(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+    return a;
+  });
+  Logger.log('TOTAL ' + rows.length);
+  for (var i = 0; i < rows.length; i += 10) Logger.log('ROWS ' + i + ' ' + JSON.stringify(rows.slice(i, i + 10)));
+}
+
 // 2) 확인 뒤 실행: 50건 제출
 function submitDummyResponses() {
   var f = formItems_();
