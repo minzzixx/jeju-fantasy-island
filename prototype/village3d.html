@@ -2238,82 +2238,126 @@ function hairShellGeo(cfg) {
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-// 점점 가늘어지는 관 (머리 가닥)
-function taperTube(pts, r0, r1, seg = 28, rad = 8) {
-  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
-  const g = new THREE.TubeGeometry(curve, seg, 1, rad, false);
-  const A = g.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
+// ── 머리 다발(클럼프): 뿌리는 머리 속에 묻히고, 가운데가 넓고, 끝은 뾰족하게 모이는 납작한 머리 다발
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const hdir = (u, e) => V3(Math.sin(u) * Math.cos(e), Math.sin(e), Math.cos(u) * Math.cos(e));
+function clumpGeo(pts, w0, th, outward, both = false, seg = 20, rad = 8) {
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const pos = [], idx = [], T = V3(0, 0, 0), N = V3(0, 0, 0), B = V3(0, 0, 0), p = V3(0, 0, 0);
   for (let i = 0; i <= seg; i++) {
-    const t = i / seg; curve.getPointAt(t, c);
-    const r = r0 + (r1 - r0) * Math.pow(t, 1.4);
-    for (let j = 0; j <= rad; j++) { const n = i * (rad + 1) + j; v.fromBufferAttribute(A, n).sub(c).multiplyScalar(r).add(c); A.setXYZ(n, v.x, v.y, v.z); }
-  }
-  g.computeVertexNormals(); return g;
-}
-// 포니테일: 가는 머리 가닥 여러 개가 함께 흘러내림
-function ponyTail(m, len) {
-  const g = new THREE.Group();
-  g.add(mesh(taperTube([[0, 0, 0], [0, -0.1, -0.1], [0, -len * 0.55, -0.15], [0, -len * 0.95, -0.08]], 0.085, 0.02), m));
-  for (let k = 0; k < 9; k++) {
-    const a = k / 9 * Math.PI * 2, ox = Math.cos(a) * 0.055, oz = Math.sin(a) * 0.045, l = len * (0.9 + 0.12 * Math.sin(k * 2.7));
-    g.add(mesh(taperTube([[ox * 0.4, 0, oz * 0.4], [ox, -0.1, -0.1 + oz], [ox * 1.35, -l * 0.55, -0.15 + oz * 1.2], [ox * 0.9 + Math.sin(k) * 0.03, -l, -0.07 + oz]], 0.04, 0.006, 24, 6), m));
-  }
-  return g;
-}
-// 땋은 머리: 가는 세 가닥이 번갈아 엮이고, 끝은 머리끈 아래로 살짝 풀림
-function braidTail(m, len, out, accent) {
-  const g = new THREE.Group(), n = 40, turns = 4.5, bx = t => out * t * t * 0.1;
-  for (let k = 0; k < 3; k++) {
-    const pts = [];
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, ph = t * turns * Math.PI * 2 + k * Math.PI * 2 / 3, a = 0.04 * (1 - t * 0.3);
-      pts.push([bx(t) + Math.sin(ph) * a, -t * len, -t * 0.04 + Math.sin(ph * 2) * a * 0.5]);
+    const t = i / seg; curve.getPointAt(t, p); curve.getTangentAt(t, T);
+    N.copy(outward(p)); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-6) N.set(0, 0, 1); N.normalize(); B.crossVectors(T, N).normalize();
+    const prof = both ? Math.pow(Math.sin(Math.PI * Math.min(0.999, Math.max(0.001, t))), 0.55)
+      : (0.55 + 1.8 * Math.min(t, 0.25)) * Math.pow(1 - t, 0.8);
+    const w = w0 * prof, h = th * prof;
+    for (let j = 0; j < rad; j++) {
+      const a = j / rad * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      // 가장자리가 머리 쪽으로 살짝 휜 납작한 단면
+      pos.push(p.x + B.x * c * w + N.x * (s * h - c * c * w * 0.22), p.y + B.y * c * w + N.y * (s * h - c * c * w * 0.22), p.z + B.z * c * w + N.z * (s * h - c * c * w * 0.22));
     }
-    g.add(mesh(taperTube(pts, 0.032, 0.022, 110, 7), m));
   }
-  const tie = mesh(new THREE.TorusGeometry(0.035, 0.016, 6, 12), accent); tie.rotation.x = Math.PI / 2; tie.position.set(bx(1), -len - 0.01, -0.04); g.add(tie);
-  for (let k = 0; k < 6; k++) {
-    const a = k / 6 * Math.PI * 2, x0 = bx(1), z0 = -0.04;
-    g.add(mesh(taperTube([[x0, -len - 0.01, z0], [x0 + Math.cos(a) * 0.025, -len - 0.07, z0 + Math.sin(a) * 0.02], [x0 + Math.cos(a) * 0.04, -len - 0.14 - 0.02 * Math.sin(k * 3), z0 + Math.sin(a) * 0.03]], 0.02, 0.004, 10, 5), m));
+  for (let i = 0; i < seg; i++) for (let j = 0; j < rad; j++) {
+    const a = i * rad + j, b = i * rad + (j + 1) % rad, c = a + rad, d = b + rad;
+    idx.push(a, c, b, b, c, d);
   }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
+}
+// 여러 다발을 한 덩어리로 합침 (그리기 횟수 줄이기)
+function mergeGeos(list) {
+  const pos = [], nor = [], idx = []; let off = 0;
+  for (const g of list) {
+    const P = g.attributes.position.array, Nn = g.attributes.normal.array;
+    for (let i = 0; i < P.length; i++) { pos.push(P[i]); nor.push(Nn[i]); }
+    for (const v of g.index.array) idx.push(v + off);
+    off += P.length / 3; g.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  return g;
+}
+// 정수리 근처에서 나와 머리를 따라 내려오는 다발 (hang이면 어깨 쪽으로 흘러내림)
+function headLock(o) {
+  const { u, y, R = 0.615, eS = 1.3, hang = false, sweep = 0, flare = 0.03, curl = 0, w = 0.12, th = 0.04 } = o;
+  const eEnd = Math.asin(Math.max(-0.95, Math.min(0.95, y / R))), stopE = hang ? Math.max(eEnd, 0) : eEnd;
+  const s1 = R * (eS - stopE), S = s1 + (hang && y < 0 ? -y : 0), n = 10, pts = [];
+  for (let k = 0; k <= n; k++) {
+    const t = k / n, s = t * S, uu = u + sweep * Math.pow(t, 1.5);
+    const e = s <= s1 ? eS - s / R : stopE, d = s <= s1 ? 0 : s - s1;
+    const rr = R - 0.04 * (1 - smooth01(0, 0.3, t)) - curl * smooth01(0.7, 1, t); // 뿌리는 머리 속에 묻힘, 끝은 안으로 말림
+    const hr = d > 0 ? rr + flare * d : rr * Math.cos(e), yy = d > 0 ? -d : rr * Math.sin(e);
+    pts.push(V3(Math.sin(uu) * hr, yy, Math.cos(uu) * hr));
+  }
+  return clumpGeo(pts, w, th, p => p.clone().normalize());
+}
+// 이마 선에서 묶은 곳(tie 방향)까지 빗어 넘긴 다발
+function backLock(u1, e1, tie, R = 0.612, w = 0.11) {
+  const a = hdir(u1, e1), b = tie.clone().normalize(), om = Math.acos(Math.max(-1, Math.min(1, a.dot(b)))), pts = [];
+  for (let k = 0; k <= 10; k++) {
+    const t = k / 10, v = a.clone().multiplyScalar(Math.sin((1 - t) * om)).addScaledVector(b, Math.sin(t * om)).divideScalar(Math.sin(om));
+    pts.push(v.multiplyScalar(R + 0.015 * Math.sin(Math.PI * t) - 0.035 * (1 - smooth01(0, 0.3, t)))); // 이마 쪽 끝은 머리 속에 묻힘
+  }
+  return clumpGeo(pts, w, 0.035, p => p.clone().normalize(), true);
+}
+// 묶은 꼬리: 길이가 조금씩 다른 다발이 함께 흘러내려 끝이 뾰족뾰족
+function tailBundle(m, len, n, out, wid) {
+  const list = [];
+  for (let k = 0; k < n; k++) {
+    const a = k / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), ox = ca * 0.06, oz = sa * 0.05;
+    const l = len * (0.75 + 0.25 * ((k * 7) % 5) / 4), sw = 0.03 * Math.sin(k * 1.7);
+    const pts = [V3(ox * 0.3, 0.02, oz * 0.3), V3(ox * 1.2, -0.1, -0.05 + oz), V3(ox * 1.6 + out * 0.06 + sw, -l * 0.5, -0.09 + oz * 1.3),
+      V3(ox * 1.2 + out * 0.1 + sw * 2, -l * 0.82, -0.05 + oz * 1.1), V3(ox * 0.6 + out * 0.13 + sw * 3, -l, oz * 0.6 + 0.03)];
+    list.push(clumpGeo(pts, wid * (0.85 + 0.3 * ((k * 3) % 4) / 3), wid * 0.36, () => V3(ca, 0, sa), false, 22, 7));
+  }
+  return mesh(mergeGeos(list), m);
 }
 function buildHumanHair(H, P, o, hairM, hasHat) {
   const style = o.style || "short";
-  const accent = o.hat && o.hat !== "#ffffff" ? o.hat : "#e9785b"; // 머리끈·핀 색
+  const accent = o.hat && o.hat !== "#ffffff" ? o.hat : "#e9785b"; // 머리끈 색
   hairM.side = THREE.DoubleSide;
   if (style === "bob") H.children.forEach(c => { if (Math.abs(c.position.x) === 0.54) c.visible = false; }); // 단발은 귀를 덮음
   const au = u => Math.abs(u), backW = u => smooth01(Math.PI / 2, Math.PI, Math.abs(u));
-  let cfg;
+  const locks = [], tails = [];
+  const ring = (n, skip, f) => { for (let i = 0; i < n; i++) { const u = -Math.PI + (i + 0.5) / n * Math.PI * 2; if (au(u) >= skip) locks.push(headLock(f(u, i))); } };
+  let base;
   if (style === "short") {
-    // 귀를 반쯤 덮고 뒷목에서 끝나는 짧은 머리, 앞머리는 옆으로 쓸려 내려옴
-    const front = u => smooth01(1.05, 0.6, au(u));
-    cfg = { front, endY: u => { const base = -0.1 + (-0.3 + 0.1) * backW(u); return base + (0.2 - base) * front(u); }, jag: 0.045, bangJag: 0.07, sweep: 0.35 };
+    // 레이어드 짧은 머리: 뒤·옆은 귀와 뒷목에서 뾰족하게, 정수리에 겹친 층, 옆으로 쓸린 앞머리
+    base = { front: u => smooth01(1.0, 0.6, au(u)), endY: u => -0.03 + (-0.2 + 0.03) * backW(u) + 0.3 * smooth01(1.0, 0.6, au(u)) };
+    ring(18, 0.75, (u, i) => ({ u, y: -0.08 + (-0.32 + 0.08) * backW(u) - 0.04 * (i % 2), sweep: 0.12 * Math.sin(i * 2.3), w: 0.12 }));
+    for (let k = 0; k < 5; k++) locks.push(headLock({ u: Math.PI + (k - 2) * 0.45, y: 0.4, eS: 1.5, R: 0.63, w: 0.13, sweep: 0.1 * (k - 2) })); // 정수리 층
+    for (let k = 0; k < 7; k++) locks.push(headLock({ u: -0.78 + k * 0.26, y: 0.16 + 0.05 * (k % 2), eS: 1.25, R: 0.62 + 0.006 * (k % 2), sweep: 0.38, w: 0.11 }));
   } else if (style === "bob") {
-    // 턱선까지 곧게 흘러내리고 끝은 안으로 말리는 단발, 일자 앞머리, 옆 가르마
-    const front = u => smooth01(0.85, 0.6, au(u));
-    cfg = { front, hang: true, inward: 0.04, curl: 0.07, endY: u => { const base = -0.42 - 0.04 * backW(u); return base + (0.2 - base) * front(u); }, jag: 0.025, bangJag: 0.02, clumps: 18, part: 0.45 };
-  } else if (style === "pony") {
-    // 뒤로 빗어 넘겨 묶은 머리 + 비스듬히 내려온 앞머리
-    const front = u => smooth01(1.0, 0.6, au(u));
-    cfg = { front, endY: u => { const base = -0.02 + (-0.28 + 0.02) * backW(u); return base + (0.24 + 0.06 * u - base) * front(u); }, jag: 0.02, bangJag: 0.06, sweep: -0.3, groove: 0.015 };
+    // 단발: 턱선까지 흘러내리고 끝이 안으로 말림, 가운데가 살짝 갈라진 앞머리, 얼굴 옆 다발
+    base = { front: u => smooth01(0.8, 0.6, au(u)), hang: true, inward: 0.0, curl: 0.04, endY: u => -0.34 + 0.6 * smooth01(0.8, 0.6, au(u)) };
+    ring(22, 0.62, (u, i) => ({ u, y: -0.42 - 0.04 * backW(u) - 0.04 * (i % 2), hang: true, flare: 0.04, curl: 0.06, R: 0.615 + 0.006 * (i % 2), sweep: 0.06 * Math.sin(i * 1.9), w: 0.13 }));
+    for (let k = 0; k < 7; k++) locks.push(headLock({ u: -0.72 + k * 0.24, y: 0.19 - 0.035 * (k % 2), eS: 1.2, R: 0.62 + 0.005 * (k % 2), sweep: 0.05 * (k - 3) / 3, w: 0.11 }));
+    for (const s of [-1, 1]) locks.push(headLock({ u: s * 0.7, y: -0.32, eS: 1.1, hang: true, flare: 0.02, curl: 0.03, R: 0.625, w: 0.085, sweep: s * 0.05 }));
   } else {
-    // 양갈래: 가운데 가르마, 앞머리는 양옆으로 갈라짐
-    const front = u => smooth01(1.0, 0.6, au(u));
-    cfg = { front, endY: u => { const base = -0.05 + (-0.28 + 0.05) * backW(u); return base + (0.22 + 0.05 * Math.min(1, au(u) / 0.5) - base) * front(u); }, jag: 0.02, bangJag: 0.05, sweep: u => Math.sign(u) * 0.3, part: 0, groove: 0.015 };
-  }
-  const shell = mesh(hairShellGeo(cfg), hairM); shell.position.z = -0.01; H.add(shell);
-  const tails = [];
-  if (style === "pony") {
-    const tieY = hasHat ? 0.08 : 0.26, tieZ = hasHat ? -0.62 : -0.6;
-    const tie = mesh(new THREE.TorusGeometry(0.08, 0.035, 8, 16), accent); tie.position.set(0, tieY, tieZ); tie.rotation.x = 1.1; H.add(tie);
-    const tail = ponyTail(hairM, 0.62); tail.position.set(0, tieY - 0.01, tieZ - 0.06); tail.rotation.x = 0.55; H.add(tail); tails.push({ g: tail, rx: 0.55, rz: 0 });
-  } else if (style === "pigtail") {
-    for (const s of [-1, 1]) {
-      const bob = mesh(new THREE.SphereGeometry(0.055, 12, 10), accent); bob.position.set(s * 0.57, 0.02, -0.2); H.add(bob);
-      const tail = braidTail(hairM, 0.5, s, accent); tail.position.set(s * 0.58, -0.01, -0.22); tail.rotation.z = s * 0.25; H.add(tail); tails.push({ g: tail, rx: 0, rz: s * 0.25 });
+    // 묶은 머리: 이마에서 묶은 곳까지 빗어 넘긴 다발 + 앞머리 + 얼굴 옆으로 내려오는 잔머리
+    const pony = style === "pony";
+    base = { front: u => smooth01(1.0, 0.6, au(u)), endY: u => -0.06 + (-0.42 + 0.06) * backW(u) + 0.36 * smooth01(1.0, 0.6, au(u)), groove: 0.01 };
+    const ties = pony ? [V3(0, hasHat ? 0.08 : 0.26, -0.56)] : [V3(-0.52, 0.04, -0.26), V3(0.52, 0.04, -0.26)];
+    for (let k = 0; k < 12; k++) {
+      const u = -1.45 + k / 11 * 2.9, e = 0.62 - 0.45 * smooth01(0.7, 1.45, au(u));
+      const tie = pony ? ties[0] : ties[u < 0 ? 0 : 1];
+      locks.push(backLock(u, e, tie, 0.612 + 0.006 * (k % 2)));
+    }
+    for (let k = 0; k < 6; k++) locks.push(backLock(Math.PI + (k - 2.5) * 0.4, -0.5, pony ? ties[0] : ties[k < 3 ? 0 : 1], 0.61, 0.12)); // 뒷머리도 묶은 곳으로
+    if (pony) for (let k = 0; k < 7; k++) locks.push(headLock({ u: -0.75 + k * 0.24, y: 0.14 + 0.025 * k + 0.03 * (k % 2), eS: 1.25, R: 0.625 + 0.005 * (k % 2), sweep: -0.4, w: 0.12 })); // 비스듬한 앞머리
+    else for (let k = 0; k < 6; k++) { const u = -0.66 + k * 0.264; locks.push(headLock({ u, y: 0.15 + 0.04 * (k % 2), eS: 1.25, R: 0.625 + 0.005 * (k % 2), sweep: Math.sign(u) * 0.32, w: 0.12 })); } // 가르마에서 양옆으로
+    for (const s of [-1, 1]) locks.push(headLock({ u: s * 0.82, y: -0.22, eS: 0.9, hang: true, flare: 0.015, R: 0.63, w: 0.06, th: 0.025, sweep: s * 0.04 })); // 얼굴 옆 잔머리
+    for (const [i, t] of ties.entries()) {
+      const s = pony ? 0 : (i === 0 ? -1 : 1);
+      const tie = mesh(new THREE.TorusGeometry(pony ? 0.075 : 0.06, 0.03, 8, 16), accent); tie.position.copy(t).multiplyScalar(1.07);
+      tie.lookAt(t.clone().multiplyScalar(3)); H.add(tie);
+      const tail = tailBundle(hairM, pony ? 0.75 : 0.62, pony ? 11 : 9, s, pony ? 0.075 : 0.065);
+      const g = new THREE.Group(); g.add(tail); g.position.copy(t).multiplyScalar(1.1);
+      const rx = pony ? 0.5 : 0.15, rz = s * 0.35; g.rotation.set(rx, 0, rz); H.add(g); tails.push({ g, rx, rz });
     }
   }
+  const shell = mesh(hairShellGeo({ R: 0.6, jag: 0, bangJag: 0, groove: 0.012, ...base }), hairM); shell.position.z = -0.01; H.add(shell);
+  H.add(mesh(mergeGeos(locks), hairM));
   P.hairTails = tails;
 }
 
