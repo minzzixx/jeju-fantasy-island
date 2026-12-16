@@ -60,6 +60,13 @@
   .in .row { display:flex; gap:8px; font-size:13.5px; margin:4px 0; }
   .in .row > b { flex:none; min-width:62px; color:var(--sea); }
   .in .row.act > b { color:var(--leaf); }
+  .tag { display:inline-block; padding:2px 9px; border-radius:99px; font-size:11.5px; font-weight:700; background:#e6f1f5; color:var(--deep); white-space:nowrap; }
+  .tag.w1 { background:#e3f5ea; color:#1d6b3f; }
+  .tag.w2 { background:#fdebe8; color:#a4301f; }
+  .tag.w3 { background:#fff1d6; color:#8a5a00; }
+  table.prio { margin:4px 0 14px; }
+  table.prio td, table.prio th { font-size:12.5px; vertical-align:top; }
+  .kb { display:block; color:var(--mute); font-size:11px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; }
   th { color:var(--mute); font-weight:600; }
@@ -209,26 +216,33 @@ document.getElementById('freeCard').innerHTML =
   const g = (qi, ...ks) => cnt(qi, has(...ks));
   const topClusters = list.slice(0, 2).map(([n, c]) => `${n} ${c.total}명`).join(', ');
   const INS = [
-    { t:'코스 정보를 “아이 기준”으로 바꿔 보여 주세요',
+    { t:'코스 정보를 “아이 기준”으로 바꿔 보여 주세요', k:pct(g(3, '정보', '소요', '난이도', '나이·체력')), kb:'Q4 정보·난이도 어려움', eff:2, when:'MVP',
       ev:`코스 선택이 어려운 이유로 정보·난이도·체력 적합도를 꼽은 응답 ${P(g(3, '정보', '소요', '난이도', '나이·체력'))} (Q4), 필요한 기능으로 아이 기준 코스 조정을 꼽은 응답 ${P(g(7, '줄여', '아이 기준'))} (Q8)`,
       act:'오름 상세 화면에 “아이 걸음 기준 소요 시간·경사·쉼터·화장실”을 한 카드로 보여 주고, 아이 나이를 입력하면 맞는 코스만 추천하세요.' },
-    { t:'날씨가 나쁜 날의 “대안 코스”가 취소를 줄입니다',
+    { t:'날씨가 나쁜 날의 “대안 코스”가 취소를 줄입니다', k:pct(g(7, '날씨')), kb:'Q8 날씨 기반 조정 원함', eff:3, when:'다음 단계',
       ev:`날씨로 계획을 바꾸는 가정 ${P(g(4, '실내', '옮겨'))}, 그냥 취소하는 가정 ${P(g(4, '취소'))} (Q5), 날씨 기반 코스 조정을 원하는 응답 ${P(g(7, '날씨'))} (Q8)`,
       act:'출발 전 날씨를 확인해 바람·비가 심하면 같은 날 가능한 실내·낮은 오름 대안을 설문대할망이 먼저 제안하게 하세요.' },
-    { t:'컨셉 반응은 좋고, 입문 가정이 많아 “첫 오름”이 중요합니다',
+    { t:'컨셉 반응은 좋고, 입문 가정이 많아 “첫 오름”이 중요합니다', k:pct(g(6, '매우 그렇다', '그런 편')), kb:'Q7 컨셉 긍정', eff:1, when:'MVP',
       ev:`“오름에 다녀와야 깨어나는 게임”에 긍정 ${P(g(6, '매우 그렇다', '그런 편'))} (Q7), 탐방 경험이 한두 번이거나 없는 가정 ${P(g(2, '한두 번', '가 본 적'))} (Q3)`,
       act:'처음 시작하면 가장 쉬운 오름 하나만 “첫 퀘스트”로 열어 주고, 다녀온 뒤 마을의 오름이 깨어나는 장면을 바로 보여 주세요.' },
-    { t:'보호자의 신뢰가 핵심: 위치·화면 시간·낯선 사람',
+    { t:'보호자의 신뢰가 핵심: 위치·화면 시간·낯선 사람', k:pct(g(8, '화면', '게임에만')), kb:'Q9 화면 시간 걱정', eff:2, when:'출시 전 필수',
       ev:`걱정으로 화면 시간·게임 몰입 ${P(g(8, '화면', '게임에만'))}, 위치 정보 수집 ${P(g(8, '위치'))}, 낯선 사람과의 교류 ${P(g(8, '낯선'))} (Q9)`,
       act:'위치는 방문 인증 순간에만 쓰고 저장하지 않으며, 하루 플레이 시간 한도와 보호자 확인 화면을 두고, 아이 간 채팅 기능은 넣지 마세요.' },
-    { t:'이야기와 수집 중심의 콘텐츠가 잘 맞습니다',
+    { t:'이야기와 수집 중심의 콘텐츠가 잘 맞습니다', k:pct(g(5, '동물', '꾸미기')), kb:'Q6 동물·꾸미기형 선호', eff:2, when:'MVP',
       ev:`동물 키우기·꾸미기형 게임을 즐기는 응답 ${P(g(5, '동물', '꾸미기'))}, 모험·퀘스트형 ${P(g(5, '모험', '퀘스트'))} (Q6), 자유 의견 상위 주제: ${topClusters || '없음'} (Q10)`,
       act:'오름마다 짧은 제주 신화 동화와 만날 수 있는 동물을 하나씩 두고, 방문하면 동물이 마을에 정착하는 수집형 보상으로 설계하세요. 퀴즈는 선택 기능으로 두세요.' }
   ];
   const note = IS_DUMMY ? '<div class="sub" style="margin-top:12px">※ 위 인사이트는 더미 데이터 집계 기준입니다. 실제 응답이 들어오면 숫자가 바뀌므로 해석을 다시 확인하세요.</div>' : '';
+  // 우선순위: 근거 강도(핵심 응답 비율) 높은 순 → 같으면 구현이 쉬운 순
+  INS.sort((a, b) => b.k - a.k || a.eff - b.eff);
+  const EFF = ['', '낮음', '중간', '높음'];
+  const WHENCLS = { 'MVP':'w1', '출시 전 필수':'w2', '다음 단계':'w3' };
+  const summary = '<table class="prio"><tr><th>순위</th><th>인사이트</th><th>근거 강도</th><th>구현 난이도</th><th>시기</th></tr>' +
+    INS.map((x, i) => `<tr><td><b>${i + 1}위</b></td><td>${esc(x.t)}</td><td>${x.k}% <span class="kb">${esc(x.kb)}</span></td><td>${EFF[x.eff]}</td><td><span class="tag ${WHENCLS[x.when] || ''}">${esc(x.when)}</span></td></tr>`).join('') + '</table>';
   document.getElementById('insightCard').innerHTML =
-    '<h2>핵심 인사이트 5가지</h2><div class="sub">위 집계 결과에서 도출 · 각 인사이트에 근거 숫자와 앱 반영 방안을 붙였습니다.</div><div class="ins">' +
-    INS.map((x, i) => `<div class="in"><h3><span class="n">${i + 1}</span>${esc(x.t)}</h3><div class="row"><b>근거</b><span>${x.ev}</span></div><div class="row act"><b>앱 반영</b><span>${esc(x.act)}</span></div></div>`).join('') +
+    '<h2>핵심 인사이트 5가지 — 우선순위</h2><div class="sub">순위 기준: ① 근거 강도(해당 문항의 핵심 응답 비율)가 높은 순, ② 비슷하면 구현이 쉬운 순. 시기는 팀의 판단으로, “출시 전 필수”는 순위와 별개로 꼭 챙길 항목입니다.</div>' +
+    summary + '<div class="ins">' +
+    INS.map((x, i) => `<div class="in"><h3><span class="n">${i + 1}</span>${esc(x.t)}<span class="tag ${WHENCLS[x.when] || ''}" style="margin-left:auto">${esc(x.when)}</span></h3><div class="row"><b>근거</b><span>${x.ev}</span></div><div class="row act"><b>앱 반영</b><span>${esc(x.act)}</span></div></div>`).join('') +
     '</div>' + note;
 })();
 
