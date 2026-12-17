@@ -84,13 +84,41 @@
   .mat { background: rgba(255,253,247,.94); border-radius: 10px; padding: 4px 8px; font-size: 13px; font-weight: 800; box-shadow: 0 2px 0 rgba(0,0,0,.08); }
   .mat.bump { animation: bump .5s ease; }
   @keyframes bump { 50% { transform: scale(1.3); background: var(--canola); } }
-  #menu { display: flex; gap: 6px; }
-  #menu button, #menu a {
-    border: 0; cursor: pointer; background: rgba(255,253,247,.94); border-radius: 14px;
-    padding: 7px 10px; font-size: 12px; font-weight: 800; color: var(--basalt); text-decoration: none;
-    box-shadow: 0 3px 0 rgba(0,0,0,.1); display: flex; flex-direction: column; align-items: center; gap: 2px;
+  /* 📚 탐험 책장: 평소엔 책장 버튼 하나, 누르면 나무 책장에 메뉴 책들이 꽂혀 나옴 */
+  #topRight { z-index: 6; }
+  #shelfWrap { position: relative; }
+  #shelfBtn {
+    border: 0; cursor: pointer; border-radius: 14px; padding: 7px 12px; font-size: 13px; font-weight: 800;
+    color: #fff8ec; background: linear-gradient(#a8774b, #8a5d37); box-shadow: 0 3px 0 #5e3d22, inset 0 1px 0 rgba(255,255,255,.25);
+    display: flex; align-items: center; gap: 5px;
   }
-  #menu .ico { font-size: 20px; line-height: 1; }
+  #shelfBtn .ico { font-size: 18px; line-height: 1; }
+  #shelfCaret { font-size: 10px; opacity: .8; transition: transform .2s; }
+  #shelfBtn[aria-expanded="true"] #shelfCaret { transform: rotate(180deg); }
+  #menu {
+    display: none; position: absolute; top: calc(100% + 8px); right: 0; gap: 4px; align-items: flex-end;
+    padding: 10px 12px 0; border-radius: 12px 12px 6px 6px;
+    background: linear-gradient(#7a5230, #6a4628); /* 책장 뒤판 */
+    box-shadow: inset 0 0 0 5px #9a6a40, 0 6px 14px rgba(0,0,0,.25);
+    border-bottom: 12px solid #b07d4c; /* 선반 판자 */
+  }
+  #menu.open { display: flex; animation: folderIn .18s ease-out; }
+  #menu .book {
+    border: 0; cursor: pointer; text-decoration: none; color: #3b3330; font-weight: 800; font-size: 12px;
+    width: 40px; height: 104px; padding: 7px 0 6px; border-radius: 5px 5px 2px 2px;
+    background: linear-gradient(90deg, rgba(0,0,0,.08), transparent 25%, rgba(255,255,255,.25) 50%, transparent 75%, rgba(0,0,0,.1)), var(--bk);
+    /* 책등 위아래 띠 */
+    box-shadow: inset 0 12px 0 -8px rgba(255,255,255,.55), inset 0 -14px 0 -9px rgba(0,0,0,.18);
+    display: flex; flex-direction: column; align-items: center; gap: 5px; transition: transform .15s;
+  }
+  #menu .book:nth-child(2) { height: 96px; }
+  #menu .book:nth-child(3) { height: 110px; }
+  #menu .book:nth-child(4) { height: 100px; }
+  #menu .book.lean { transform: rotate(7deg); transform-origin: bottom left; margin-left: 4px; }
+  #menu .book:hover { transform: translateY(-8px); }
+  #menu .book.lean:hover { transform: rotate(7deg) translateY(-8px); }
+  #menu .book .tt { writing-mode: vertical-rl; letter-spacing: 1px; }
+  #menu .ico { font-size: 19px; line-height: 1; }
 
   #challengeMini {
     top: 120px; right: 14px; width: auto; max-width: 200px; background: rgba(255,253,247,.94); border-radius: 14px;
@@ -219,7 +247,7 @@
     #challengeMini { top: auto; bottom: 210px; right: 10px; width: 160px; }
     #emotes button { min-width: 52px; padding: 5px 4px; font-size: 10px; }
     #prompt { bottom: 88px; }
-    #menu button, #menu a { padding: 6px 7px; font-size: 11px; }
+    #menu .book { width: 34px; font-size: 11px; }
     #panel { right: 50%; top: auto; bottom: 0; transform: translate(50%, 110%); border-radius: 22px 22px 0 0; max-height: 75vh; width: 100%; max-width: 100%; }
     #panel.show { transform: translate(50%, 0); }
   }
@@ -241,12 +269,15 @@
 
 <div class="hud" id="topRight">
   <div id="materials"></div>
-  <div id="menu">
-    <button type="button" id="nbBtn"><span class="ico">🐾</span>이웃</button>
-    <button type="button" id="chBtn"><span class="ico">👣</span>챌린지</button>
-    <button type="button" id="dexBtn"><span class="ico">📖</span>도감</button>
-    <button type="button" id="wardrobeBtn"><span class="ico">👗</span>옷장</button>
-    <a href="index.html"><span class="ico">👵</span>코스 묻기</a>
+  <div id="shelfWrap">
+    <button type="button" id="shelfBtn" aria-expanded="false" title="눌러서 책장 열기·닫기"><span class="ico">📚</span>탐험 책장 <span id="shelfCaret">▾</span></button>
+    <div id="menu" class="shelf">
+      <button type="button" id="nbBtn" class="book" style="--bk:#f4a6b8"><span class="ico">🐾</span><span class="tt">이웃</span></button>
+      <button type="button" id="chBtn" class="book" style="--bk:#f6dc8a"><span class="ico">👣</span><span class="tt">챌린지</span></button>
+      <button type="button" id="dexBtn" class="book" style="--bk:#a8dcc4"><span class="ico">📖</span><span class="tt">도감</span></button>
+      <button type="button" id="wardrobeBtn" class="book" style="--bk:#c3a6e0"><span class="ico">👗</span><span class="tt">옷장</span></button>
+      <a href="index.html" class="book lean" style="--bk:#a6cdee"><span class="ico">👵</span><span class="tt">코스 묻기</span></a>
+    </div>
   </div>
 </div>
 
@@ -1037,6 +1068,7 @@ scene.add(halla);
 
 /* 장애물 (부딪히면 밀려남) · 예약 구역 (나무를 심지 않는 곳) */
 // 한라산·오름은 걸어서 올라갈 수 있음(oreum 표시 = 배치 때만 피함). 백록담 호수에는 들어가지 않음
+const detours = []; // 밭·과수원처럼 담을 따라 돌아가야 하는 곳 {x, z, r}
 const obstacles = [{ x: 0, z: -2, r: 11.2, oreum: true }, { x: 0, z: -2, r: HALLA.R * HALLA.rc * 0.55 }];
 ALL_PEAKS.forEach(o => obstacles.push({ x: o.x, z: o.z, r: o.r + 0.6, oreum: true })); // 오름은 걸어서 올라갈 수 있음 (배치 때만 피함)
 obstacles.push({ x: SANBANG.x, z: SANBANG.z, r: SANBANG.R * 0.92 }); // 산방산은 자연 보호로 오를 수 없음
@@ -1223,11 +1255,13 @@ function makeTree(type, x, z, s, rng) {
   // 감귤 과수원 (돌담 안)
   const ox = 25, oz = -24;
   zones.push({ x: ox, z: oz, r: 5.2 });
+  detours.push({ x: ox, z: oz, r: 6.4 });
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) makeTree("gyul", ox + i * 3, oz + j * 3, 0.85, rng);
   for (let k = 0; k < 18; k++) {
     const a = k / 18 * Math.PI * 2;
     if (Math.abs(a - 2.4) < 0.3) continue;
     const w = stoneWallPiece(rng, 2); w.position.set(ox + Math.cos(a) * 5.2, 0, oz + Math.sin(a) * 5.2); w.rotation.y = -a + Math.PI / 2; scene.add(w);
+    obstacles.push({ x: ox + Math.cos(a) * 5.2, z: oz + Math.sin(a) * 5.2, r: 1.0 }); // 돌담은 넘지 않고 따라 돌아감
   }
   addPlaceTag("🍊 감귤 과수원", new THREE.Vector3(ox, 4.2, oz));
   // 삼나무 숲 (한라산 기슭)
@@ -1253,14 +1287,14 @@ const fields = [];
   const rng = mulberry32(2024);
   const paths = [...OREUMS, { x: horseYard.gate.x, z: horseYard.gate.z }, { x: pigYard.gate.x, z: pigYard.gate.z }].map(o => [0, 24, o.x, o.z]);
   const segDist = (px, pz, [ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
+  // 상추밭 · 오이밭 · 고추밭 — 작물마다 잎·열매·지지대를 따로 만들어 한눈에 알아보게
   const CROPS = [
-    { name: "무밭", leaf: "#5f9e47", r: 0.16 },      // 겨울 무·월동채소
-    { name: "메밀밭", leaf: "#f3efe4", r: 0.12 },    // 하얀 메밀꽃
-    { name: "보리밭", leaf: "#d8bf6a", r: 0.11 },    // 누런 보리
-    { name: "감자밭", leaf: "#7aae55", r: 0.15 },
-    { name: "당근밭", leaf: "#6fb04a", r: 0.13 }
+    { name: "상추밭", ico: "🥬" },  // 둥글게 펼쳐진 연두 잎
+    { name: "오이밭", ico: "🥒" },  // 지지대를 타고 오르는 덩굴 + 길쭉한 오이 + 노란 꽃
+    { name: "고추밭", ico: "🌶️" }   // 작은 포기에 빨간·초록 고추가 주렁주렁
   ];
   const wallStones = [], crops = CROPS.map(() => []);
+  const fieldWalls = []; // 밭담 충돌 (돌을 따라 촘촘히 → 밭을 밟지 않고 담을 따라 돌아감)
   for (let tries = 0; tries < 400 && fields.length < 6; tries++) {
     const a = rng() * Math.PI * 2, d = 17 + rng() * 19, x = Math.cos(a) * d, z = Math.sin(a) * d;
     const W = 4.4 + rng() * 1.6, D = 3.0 + rng() * 1.0, R = Math.hypot(W, D) / 2;
@@ -1285,6 +1319,7 @@ const fields = [];
       const L = Math.hypot(bx - ax, bz - az), n = Math.round(L / 0.42);
       for (let k = 0; k <= n; k++) {
         const t = k / n;
+        if (k % 2 === 0) { const q = toW(ax + (bx - ax) * t, az + (bz - az) * t); fieldWalls.push({ x: q.x, z: q.z, r: 0.55 }); }
         if (side === 0 && Math.abs(t - 0.5) < 0.12) continue;
         const wob = (rng() - .5) * 0.12;
         const p = toW(ax + (bx - ax) * t + (side % 2 ? wob : 0), az + (bz - az) * t + (side % 2 ? 0 : wob));
@@ -1294,7 +1329,10 @@ const fields = [];
     });
     fields.push({ x, z, R, name: cr.name });
     zones.push({ x, z, r: R });
+    addPlaceTag(`${cr.ico} ${cr.name}`, new THREE.Vector3(x, 1.6, z));
   }
+  fieldWalls.forEach(w => obstacles.push(w));
+  fields.forEach(f => detours.push({ x: f.x, z: f.z, r: f.R + 0.7 }));
   const dm = new THREE.Object3D();
   const inst = (geo, material, items, shadow) => {
     if (!items.length) return;
@@ -1303,7 +1341,24 @@ const fields = [];
     im.castShadow = shadow; im.receiveShadow = true; scene.add(im);
   };
   inst(new THREE.DodecahedronGeometry(0.2, 0).scale(1.2, 0.85, 1), mat("#45494c", { flatShading: true }), wallStones, true);
-  CROPS.forEach((cr, i) => inst(new THREE.IcosahedronGeometry(cr.r, 0).scale(1, 0.75, 1), mat(cr.leaf, { flatShading: true }), crops[i], false));
+  // 포기마다 잎·열매를 조금씩 비껴 놓는 도우미 (it.p 기준, it.ry 방향으로 dx만큼, 높이 y)
+  const at = (it, dx, y, extra = {}) => ({ p: new THREE.Vector3(it.p.x + Math.cos(it.ry) * dx, it.p.y + y * it.s, it.p.z + Math.sin(it.ry) * dx), s: it.s, ry: it.ry, ...extra });
+  const flat = { flatShading: true };
+  // 🥬 상추: 바깥 진초록 잎 + 안쪽 연두 속잎
+  const lettuce = crops[0];
+  inst(new THREE.IcosahedronGeometry(0.17, 0).scale(1, 0.5, 1), mat("#6fbf4f", flat), lettuce.map(it => at(it, 0, 0.06)), false);
+  inst(new THREE.IcosahedronGeometry(0.1, 0).scale(1, 0.8, 1), mat("#c4e98c", flat), lettuce.map(it => at(it, 0, 0.13)), false);
+  // 🥒 오이: 나무 지지대 + 덩굴 잎 두 층 + 매달린 오이 + 노란 꽃
+  const cuke = crops[1];
+  inst(new THREE.CylinderGeometry(0.014, 0.018, 0.8, 5), mat("#9a7650"), cuke.map(it => at(it, 0, 0.4, { s: 1 })), true);
+  inst(new THREE.IcosahedronGeometry(0.13, 0).scale(1, 0.75, 1), mat("#4f9a3a", flat), cuke.flatMap(it => [at(it, 0.06, 0.28), at(it, -0.06, 0.55)]), false);
+  inst(new THREE.CylinderGeometry(0.036, 0.028, 0.24, 6), mat("#3d7a2e"), cuke.filter((_, i) => i % 2 === 0).map(it => at(it, 0.17, 0.32)), false);
+  inst(new THREE.IcosahedronGeometry(0.055, 0), mat("#f4d23c", flat), cuke.filter((_, i) => i % 2 === 1).map(it => at(it, -0.1, 0.7)), false);
+  // 🌶️ 고추: 짙은 초록 포기 + 아래로 매달린 빨간 고추(가끔 초록 고추)
+  const pepper = crops[2];
+  inst(new THREE.IcosahedronGeometry(0.14, 0).scale(1, 0.9, 1), mat("#4a8f38", flat), pepper.map(it => at(it, 0, 0.2)), false);
+  inst(new THREE.ConeGeometry(0.042, 0.2, 6), mat("#e2372a"), pepper.flatMap(it => [at(it, 0.16, 0.22, { rx: Math.PI }), at(it, -0.15, 0.26, { rx: Math.PI })]), false);
+  inst(new THREE.ConeGeometry(0.036, 0.17, 6), mat("#5fae3c"), pepper.filter((_, i) => i % 2 === 1).map(it => at(it, 0.03, 0.3, { rx: Math.PI, ry: it.ry + 1.6 })), false);
 }
 
 /* 돌담 (섬 가장자리) */
@@ -2829,13 +2884,39 @@ function collide(p) {
 function angleLerp(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
 
 /* 목표 지점으로 이동 (막히면 둘레를 따라 돌아감). 움직였으면 true */
+/* 밭·과수원 돌담 앞에서는 가로질러 밟지 않고, 담을 따라 빙 돌아가는 방향을 알려 줌 */
+function detourDir(pos, target, dx, dz, dist) {
+  for (const b of detours) {
+    const ox = pos.x - b.x, oz = pos.z - b.z, d0 = Math.hypot(ox, oz);
+    if (d0 < b.r - 0.3 || d0 > b.r + 2.5) continue;               // 담 안쪽이거나 아직 멀면 그대로
+    if (Math.hypot(target.x - b.x, target.z - b.z) < b.r) continue; // 담 안으로 가는 길이면 그대로
+    const ux = dx / dist, uz = dz / dist, t = -(ox * ux + oz * uz);
+    if (t <= 0) continue;                                           // 이미 멀어지는 중
+    const k = Math.min(t, dist), cx = ox + ux * k, cz = oz + uz * k;
+    if (Math.hypot(cx, cz) >= b.r) continue;                        // 곧장 가도 담에 안 닿음
+    let tx = -oz / d0, tz = ox / d0;                                // 담을 따라 도는 방향 (목표 쪽으로)
+    let ccw = tx * dx + tz * dz >= 0;
+    if (Math.hypot(b.x, b.z) + b.r > 39.5) {                         // 섬 가장자리에 붙은 담: 바다 쪽은 길이 없으니 안쪽으로 돎
+      const wrap = a => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const ap = Math.atan2(oz, ox), span = wrap(Math.atan2(target.z - b.z, target.x - b.x) - ap);
+      ccw = !(wrap(Math.atan2(b.z, b.x) - ap) < span);
+    }
+    if (!ccw) { tx = -tx; tz = -tz; }
+    const push = d0 < b.r ? 0.6 : 0;                                // 너무 붙었으면 살짝 바깥으로
+    const nx = tx + ox / d0 * push, nz = tz + oz / d0 * push, nl = Math.hypot(nx, nz);
+    return [nx / nl, nz / nl];
+  }
+  return null;
+}
 function moveToward(obj, target, speed, dt, useCollide = true) {
   const pos = obj.position;
   const dx = target.x - pos.x, dz = target.z - pos.z, dist = Math.hypot(dx, dz);
   if (dist < 0.2) return "arrived";
   const step = Math.min(speed * dt, dist);
   const start = pos.clone();
-  pos.x += dx / dist * step; pos.z += dz / dist * step;
+  const dd = useCollide ? detourDir(pos, target, dx, dz, dist) : null;
+  if (dd) { pos.x += dd[0] * step; pos.z += dd[1] * step; }
+  else { pos.x += dx / dist * step; pos.z += dz / dist * step; }
   if (useCollide) {
     collide(pos);
     if (start.distanceTo(pos) < step * 0.4) {
@@ -3939,6 +4020,8 @@ function toggleFolder(btnId, boxId, force) {
   if (btnId === "emoteMoreBtn") $(btnId).lastChild.textContent = open ? "닫기 ▾" : "더보기 ▴";
 }
 $("islandBtn").addEventListener("click", () => toggleFolder("islandBtn", "tlFolder"));
+$("shelfBtn").addEventListener("click", () => toggleFolder("shelfBtn", "menu"));
+document.querySelectorAll("#menu .book").forEach(b => b.addEventListener("click", () => toggleFolder("shelfBtn", "menu", false)));
 $("emoteMoreBtn").addEventListener("click", () => toggleFolder("emoteMoreBtn", "emoteMore"));
 $("nbBtn").addEventListener("click", openNeighborList);
 $("chBtn").addEventListener("click", openChallenge);
@@ -4647,13 +4730,13 @@ function removeWildDeer() {
   if (!wildDeer) return;
   scene.remove(wildDeer.obj);
   wildDeer.obj.traverse(m => { if (m.geometry) m.geometry.dispose(); });
-  wildDeer = null;
+  wildDeer = null; deerCool = 8; // 한 마리가 지나가면 잠깐 쉬었다가 다음 친구가 나옴
 }
 function updateWildDeer(dt) {
   deerCool -= dt;
   if (!wildDeer) {
-    // 밤(아주 어두울 때) · 비가 안 올 때 · 1초마다 1/300 확률 → 밤마다 나올까 말까 할 만큼 드물게
-    if (started && !visiting && nightF > 0.7 && env.rain < 0.4 && deerCool <= 0) { deerCool = 1; if (Math.random() < 1 / 300) spawnWildDeer(); }
+    // 밤(아주 어두울 때) · 비가 안 올 때 · 1초마다 1/40 확률 → 밤이 되면 금방(평균 40초) 나오고, 한 밤에 서너 번 지나감
+    if (started && !visiting && nightF > 0.7 && env.rain < 0.4 && deerCool <= 0) { deerCool = 1; if (Math.random() < 1 / 40) spawnWildDeer(); }
     return;
   }
   const d = wildDeer, P = d.obj.userData.parts, len = d.from.distanceTo(d.to);
@@ -4691,7 +4774,7 @@ function updateWildDeer(dt) {
   }
 }
 window.__spawnDeer = (k) => { deerCool = 0; spawnWildDeer(k); };
-window.__dev = { startReading, stopReading, READ_SPOT, READ_POSE, setMood, makeAvatar, scene, get deer() { return wildDeer; } }; // 개발·테스트용
+window.__dev = { startReading, stopReading, READ_SPOT, READ_POSE, setMood, makeAvatar, scene, fields, moveToward, get deer() { return wildDeer; } }; // 개발·테스트용
 
 /* =========================================================
    반복 루프
