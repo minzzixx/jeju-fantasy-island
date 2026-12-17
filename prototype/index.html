@@ -53,6 +53,9 @@
     background: rgba(255,255,255,.2); color: #fff; border: 0;
     border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer;
   }
+  header.bar .bar-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  header.bar #gameBtn { background: #fff; color: #2f6f4f; text-decoration: none; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+  header.bar #gameBtn:hover { transform: translateY(-1px); }
   .badges-strip { font-size: 18px; letter-spacing: 2px; }
   main { flex: 1; padding: 22px 20px 26px; display: flex; flex-direction: column; }
   .screen { display: none; flex-direction: column; flex: 1; animation: fade .35s ease; }
@@ -376,7 +379,7 @@
   <header class="bar">
     <span>🏔️ 설문대할망 오름 탐험대</span>
     <span class="badges-strip" id="badgeStrip" title="모은 배지"></span>
-    <button id="homeBtn" type="button">처음으로</button>
+    <span class="bar-btns"><a id="gameBtn" href="village3d.html" title="3D 마을 게임으로 돌아가기">🏡 게임으로</a><button id="homeBtn" type="button">처음으로</button></span>
   </header>
 
   <main>
