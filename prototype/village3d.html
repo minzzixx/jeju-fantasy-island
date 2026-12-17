@@ -251,6 +251,29 @@
     #panel { right: 50%; top: auto; bottom: 0; transform: translate(50%, 110%); border-radius: 22px 22px 0 0; max-height: 75vh; width: 100%; max-width: 100%; }
     #panel.show { transform: translate(50%, 0); }
   }
+  /* ===== 게임 방법 안내 (인트로 다음) ===== */
+  #guide { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(28,44,52,.45); padding: 16px; }
+  #guide.show { display: flex; animation: folderIn .2s ease-out; }
+  #guide .gcard { background: var(--paper); border-radius: 24px; width: 100%; max-width: 460px; padding: 20px 22px 18px; box-shadow: 0 14px 40px rgba(0,0,0,.25); border: 3px solid #f3e6c4; position: relative; }
+  #guide .gtop { display: flex; align-items: center; justify-content: space-between; font-weight: 800; color: var(--oreum-dark); font-size: 13px; }
+  #guide .gskip { border: 0; background: none; color: var(--muted); font-size: 13px; cursor: pointer; padding: 4px; }
+  #guide .gpage { display: none; min-height: 268px; }
+  #guide .gpage.on { display: block; animation: fade .25s ease; }
+  #guide .gbig { font-size: 42px; text-align: center; margin: 6px 0 2px; }
+  #guide h2 { margin: 0 0 10px; text-align: center; font-size: 20px; color: var(--basalt); }
+  #guide ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+  #guide li { display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 7px 10px; font-size: 13.5px; line-height: 1.45; }
+  #guide li .k { flex: 0 0 auto; min-width: 74px; text-align: center; font-weight: 800; font-size: 12px; color: #4a3a20; }
+  #guide kbd { display: inline-block; min-width: 20px; padding: 1px 5px; margin: 1px; border-radius: 6px; background: #fff6d6; border: 1px solid #e0c97a; box-shadow: 0 2px 0 #e0c97a; font: 800 11.5px/1.5 inherit; }
+  #guide .qstep { counter-increment: q; }
+  #guide .qstep .k { font-size: 22px; min-width: 40px; }
+  #guide .gnav { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  #guide .gnav .btn { margin-top: 0; flex: 1; padding: 10px; }
+  #guide .gdots { display: flex; gap: 6px; justify-content: center; flex: 0 0 auto; }
+  #guide .gdots span { width: 8px; height: 8px; border-radius: 50%; background: #ddd3bd; transition: all .2s; }
+  #guide .gdots span.on { background: var(--tangerine); width: 20px; border-radius: 6px; }
+  #guide .gfoot { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; justify-content: center; }
+  @media (max-width: 640px) { #guide .gcard { padding: 16px 14px 14px; } #guide li { font-size: 12.5px; } #guide li .k { min-width: 62px; } #guide .gpage { min-height: 250px; } }
 </style>
 </head>
 <body>
@@ -276,6 +299,7 @@
       <button type="button" id="chBtn" class="book" style="--bk:#f6dc8a"><span class="ico">👣</span><span class="tt">챌린지</span></button>
       <button type="button" id="dexBtn" class="book" style="--bk:#a8dcc4"><span class="ico">📖</span><span class="tt">도감</span></button>
       <button type="button" id="wardrobeBtn" class="book" style="--bk:#c3a6e0"><span class="ico">👗</span><span class="tt">옷장</span></button>
+      <button type="button" id="guideBtn" class="book" style="--bk:#f7c08a"><span class="ico">🧭</span><span class="tt">게임 방법</span></button>
       <a href="index.html" class="book lean" style="--bk:#a6cdee"><span class="ico">👵</span><span class="tt">코스 묻기</span></a>
     </div>
   </div>
@@ -313,6 +337,71 @@
 
 <div id="dim"></div>
 <div id="panel"><button class="close-x" type="button" id="panelClose">✕</button><div id="panelBody"></div></div>
+
+<!-- 게임 방법 안내: 인트로(섬에 들어가기) 다음에 나옴, 📚 탐험 책장 '게임 방법'으로 다시 보기 -->
+<div id="guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="gcard">
+    <div class="gtop"><span id="guideTitle">🧭 탐험대원 안내서 <span id="gNum">1 / 5</span></span><button type="button" class="gskip" id="gSkip">건너뛰기 ✕</button></div>
+
+    <div class="gpage on">
+      <div class="gbig">🚶</div><h2>섬을 걸어 다녀요</h2>
+      <ul>
+        <li><span class="k">🖱️ 땅 누르기</span><span>가고 싶은 곳을 <b>누르거나 탭</b>하면 그쪽으로 걸어가요</span></li>
+        <li><span class="k"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>키보드로 앞·왼쪽·뒤·오른쪽으로 걸어요 (<kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 방향키도 돼요)</span></li>
+        <li><span class="k">🖲️ 마우스 휠</span><span>섬을 <b>가까이·멀리</b> 볼 수 있어요</span></li>
+        <li><span class="k">🧱 돌담·밭</span><span>밭은 밟지 않고 담을 따라 빙 돌아가요</span></li>
+      </ul>
+    </div>
+
+    <div class="gpage">
+      <div class="gbig">✋</div><h2>가까이 가서 행동해요</h2>
+      <ul>
+        <li><span class="k"><kbd>Space</kbd> / <kbd>E</kbd></span><span>무언가 가까이 가면 아래에 <b>행동 버튼</b>이 떠요. 눌러도 되고 키로 해도 돼요</span></li>
+        <li><span class="k">👋 이웃</span><span>이웃 대원을 누르면 이야기하고 <b>재료를 선물</b>해 하트를 모아요</span></li>
+        <li><span class="k">🐴 🐷</span><span>제주마를 타고, 흑돼지와 산책해요. <kbd>Space</kbd> 또는 <kbd>Esc</kbd>로 내려요</span></li>
+        <li><span class="k">🌳 🎣 🫙</span><span>나무 흔들기, 바닷가 낚시(❗가 뜨면 <kbd>Space</kbd>!), 곤충 잡기</span></li>
+        <li><span class="k"><kbd>1</kbd>~<kbd>6</kbd></span><span>몸짓: 인사·감귤·고맙수다·신난다·하르방·속상해 (아래 몸짓 바도 돼요)</span></li>
+      </ul>
+    </div>
+
+    <div class="gpage">
+      <div class="gbig">⛰️</div><h2>퀘스트: 오름을 깨워요</h2>
+      <ul>
+        <li class="qstep"><span class="k">①</span><span><b>📚 탐험 책장 → 👵 코스 묻기</b>에서 할망에게 오늘 갈 오름 코스를 추천받아요</span></li>
+        <li class="qstep"><span class="k">②</span><span>가족과 <b>진짜 오름</b>에 다녀오면, 섬의 잠든 오름(💤)이 <b>깨어나요</b> 🌱</span></li>
+        <li class="qstep"><span class="k">③</span><span>오름이 깨어나면 <b>재료</b>를 받고, 그 오름의 <b>동물 친구</b>가 이사 와요</span></li>
+        <li class="qstep"><span class="k">④</span><span>오름 앞 <b>👣 방명록</b>에 스티커 발자국을 남기면 챌린지에 +1</span></li>
+      </ul>
+    </div>
+
+    <div class="gpage">
+      <div class="gbig">🏅</div><h2>모으고, 함께 채워요</h2>
+      <ul>
+        <li><span class="k">👣 챌린지</span><span>마을 대원 모두의 발자국으로 <b>이번 주 목표</b>를 채우면 할망이 🍊 감귤을 보내요</span></li>
+        <li><span class="k">📖 도감</span><span>물고기·곤충을 모으고, 오름·한라산 <b>정상 도장</b>을 찍어요</span></li>
+        <li><span class="k">🏇 배지</span><span>승마 체험, 흑돼지 산책을 하면 배지를 받아요</span></li>
+        <li><span class="k">🌾🪨🌼🐚🍊</span><span>억새·현무암·유채꽃·조개·감귤 재료는 이웃에게 선물할 수 있어요</span></li>
+      </ul>
+    </div>
+
+    <div class="gpage">
+      <div class="gbig">🗺️</div><h2>화면 둘러보기</h2>
+      <ul>
+        <li><span class="k">🏝️ 제주도</span><span>왼쪽 위 배너를 누르면 <b>서버·계절·날씨</b> 창이 펼쳐져요</span></li>
+        <li><span class="k">📚 탐험 책장</span><span>오른쪽 위: 이웃·챌린지·도감·옷장·게임 방법·코스 묻기</span></li>
+        <li><span class="k">👣 챌린지</span><span>오른쪽 줄을 누르면 진행 상황이 펼쳐져요</span></li>
+        <li><span class="k">🌙 밤·계절</span><span>시간이 흐르면 밤이 오고 계절이 바뀌어요. 맑은 밤엔 별똥별과 노루가 나타나요!</span></li>
+      </ul>
+    </div>
+
+    <div class="gnav">
+      <button type="button" class="btn secondary" id="gPrev">‹ 이전</button>
+      <div class="gdots" id="gDots"></div>
+      <button type="button" class="btn" id="gNext">다음 ›</button>
+    </div>
+    <label class="gfoot"><input type="checkbox" id="gHide"> 다음부터 바로 시작하기 (책장에서 다시 볼 수 있어요)</label>
+  </div>
+</div>
 
 <div id="start">
   <div class="card">
@@ -4614,6 +4703,46 @@ $("enterBtn").disabled = !nameOk();
 $("nameInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && nameOk()) enter(); });
 $("enterBtn").addEventListener("click", enter);
 
+/* =========================================================
+   🧭 게임 방법 안내 (인트로 다음, 책장에서 다시 보기)
+   ========================================================= */
+const guidePages = [...document.querySelectorAll("#guide .gpage")];
+let guideAt = 0, guideDone = null;
+$("gDots").innerHTML = guidePages.map(() => "<span></span>").join("");
+function guideShow(i) {
+  guideAt = Math.max(0, Math.min(guidePages.length - 1, i));
+  guidePages.forEach((p, j) => p.classList.toggle("on", j === guideAt));
+  $("gDots").querySelectorAll("span").forEach((d, j) => d.classList.toggle("on", j === guideAt));
+  $("gNum").textContent = `${guideAt + 1} / ${guidePages.length}`;
+  $("gPrev").style.visibility = guideAt ? "visible" : "hidden";
+  $("gNext").textContent = guideAt === guidePages.length - 1 ? "🏝️ 탐험 시작!" : "다음 ›";
+}
+function openGuide(onDone) {
+  guideDone = onDone || null;
+  $("gHide").checked = localStorage.getItem("jeju_guide_hide") === "1";
+  keys.clear(); guideShow(0); $("guide").classList.add("show"); $("gNext").focus();
+}
+function closeGuide() {
+  if (!$("guide").classList.contains("show")) return;
+  $("guide").classList.remove("show");
+  localStorage.setItem("jeju_guide_hide", $("gHide").checked ? "1" : "0");
+  const f = guideDone; guideDone = null; if (f) f();
+}
+const guideOpen = () => $("guide").classList.contains("show");
+$("gPrev").addEventListener("click", () => guideShow(guideAt - 1));
+$("gNext").addEventListener("click", () => guideAt === guidePages.length - 1 ? closeGuide() : guideShow(guideAt + 1));
+$("gSkip").addEventListener("click", closeGuide);
+$("guide").addEventListener("click", (e) => { if (e.target.id === "guide") closeGuide(); });
+window.addEventListener("keydown", (e) => {
+  if (!guideOpen()) return;
+  e.stopImmediatePropagation(); // 안내를 보는 동안에는 캐릭터가 움직이지 않음
+  if (e.key === "ArrowRight") guideShow(guideAt + 1);
+  else if (e.key === "ArrowLeft") guideShow(guideAt - 1);
+  else if (e.key === "Escape") closeGuide();
+  else if (e.key === "Enter" && e.target.tagName !== "BUTTON") $("gNext").click();
+}, true);
+$("guideBtn").addEventListener("click", () => started && openGuide());
+
 function enter() {
   village.name = $("nameInput").value.trim().slice(0, 6);
   village.shirt = chosenShirt; village.hair = chosenHair; village.outfit = chosenOutfit; village.char = chosenChar;
@@ -4623,9 +4752,11 @@ function enter() {
   $("start").style.display = "none";
   renderServerInfo();
   const S = SEASONS[env.season];
-  setTimeout(() => {
+  const greet = () => setTimeout(() => {
     halmangSay(`안녕하우꽈, <b>${village.name}</b> 대원! 반갑수다~ 지금 섬은 <b>${S.icon} ${S.name}</b>이란다. 땅을 눌러 걸어 보렴 (WASD도 돼). 아래쪽 <b>🐴 제주마 목장</b>과 <b>🐷 흑돼지 마당</b>에도 들러 보렴!`);
   }, 300);
+  // 인트로 다음에 게임 방법 안내 (다음부터 안 보기를 고르면 바로 시작)
+  if (localStorage.getItem("jeju_guide_hide") === "1") greet(); else openGuide(greet);
   const near = chars.find(c => c.nb && c.nb.id === "yuchae");
   near.obj.position.set(3, 0, 19); near.idle = 3;
   setTimeout(() => { faceTo(near, player.obj.position); doEmote(near, "wave"); }, 1500);
