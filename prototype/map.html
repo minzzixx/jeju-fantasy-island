@@ -269,6 +269,15 @@
 
   /* ===== 첫 장면: 흙빛 섬 → 지진 → 초록 섬 ===== */
   .genesis { position: fixed; inset: 0; z-index: 40; background: linear-gradient(#5db6d6, #5db6d6); overflow: hidden; transition: opacity .9s; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .g-bob { animation: gBob 3.4s ease-in-out infinite; transform-box: fill-box; }
+  .g-bob2 { animation-duration: 2.6s; animation-delay: -1s; }
+  @keyframes gBob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+  .g-spout { transform-box: fill-box; transform-origin: 50% 100%; animation: gSpout 3.4s ease-in-out infinite; }
+  @keyframes gSpout { 0%, 55% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.05) translateY(-4px); opacity: 0; } }
+  .g-bubble { transform-box: fill-box; animation: gRise 4.8s ease-in infinite; }
+  @keyframes gRise { 0% { translate: 0 18px; opacity: 0; } 20% { opacity: 1; } 100% { translate: 6px -46px; opacity: 0; } }
+  .g-twinkle { transform-box: fill-box; transform-origin: center; animation: gTwinkle 2.4s ease-in-out infinite; }
+  @keyframes gTwinkle { 0%, 100% { transform: scale(.3); opacity: .2; } 50% { transform: scale(1); opacity: .95; } }
   .genesis.bye { opacity: 0; pointer-events: none; }
   .genesis > svg { position: absolute; left: 0; right: 0; top: 30px; bottom: 118px; width: 100%; height: calc(100% - 148px); overflow: visible; }
   .g-flash { position: absolute; inset: 0; background: #fffbe6; opacity: 0; pointer-events: none; transition: opacity .35s; }
@@ -1866,8 +1875,49 @@ function buildGenesis() {
     <filter id="crackBlur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>
 
   </defs>`;
-  el("rect", { x: -1000, y: -700, width: 3000, height: 2000, fill: "url(#seaG)" }, svg);
-  el("rect", { x: -1000, y: -700, width: 3000, height: 2000, fill: "url(#waves)" }, svg);
+  // 귀여운 바다: 말랑한 하늘색, 비늘 같은 동글동글 물결, 방울, 아기 고래와 물고기
+  const sdefs = el("defs", {}, svg);
+  sdefs.innerHTML = `
+    <linearGradient id="gCuteSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a6ecf0"/><stop offset="50%" stop-color="#6fd0e6"/><stop offset="100%" stop-color="#4bb6dc"/>
+    </linearGradient>
+    <pattern id="gScallop" width="80" height="40" patternUnits="userSpaceOnUse">
+      <path d="M-20 12 Q0 -4 20 12 T60 12 T100 12" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-20 32 Q0 16 20 32 T60 32 T100 32" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
+      <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="80 0" dur="9s" repeatCount="indefinite"/>
+    </pattern>
+    <filter id="gBlur" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>`;
+  el("rect", { x: -1000, y: -700, width: 3000, height: 2000, fill: "url(#gCuteSea)" }, svg);
+  el("rect", { x: -1000, y: -700, width: 3000, height: 2000, fill: "url(#gScallop)" }, svg);
+  el("ellipse", { cx: 500, cy: 270, rx: 560, ry: 235, fill: "#d9fbf5", opacity: .55, filter: "url(#gBlur)" }, svg);   // 섬 둘레 얕고 맑은 물
+  const critters = el("g", { "pointer-events": "none" }, svg);
+  // 아기 고래
+  const whale = el("g", { class: "g-bob", transform: "translate(34,34) scale(.9)" }, critters);
+  whale.innerHTML = `
+    <g class="g-spout"><path d="M64 14 q-4 -18 -12 -24 M64 14 q4 -18 12 -24 M64 14 v-26" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".9"/></g>
+    <path d="M118 52 q22 -2 26 -22 q-14 6 -24 -4 q-4 14 -2 26z" fill="#5aa6e0"/>
+    <ellipse cx="62" cy="58" rx="62" ry="40" fill="#74b9ee"/>
+    <path d="M10 66 q52 34 108 -6 q-10 30 -56 32 q-40 0 -52 -26z" fill="#dff1ff"/>
+    <circle cx="42" cy="48" r="5.5" fill="#23324a"/><circle cx="44" cy="46" r="1.8" fill="#fff"/>
+    <ellipse cx="30" cy="62" rx="7" ry="4.5" fill="#ff9db3" opacity=".7"/>
+    <path d="M44 66 q9 9 19 0" stroke="#23324a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  // 물고기 친구들
+  const fish = (x, y, c, s, flip) => {
+    const f = el("g", { class: "g-bob g-bob2", transform: `translate(${x},${y}) scale(${flip ? -s : s},${s})` }, critters);
+    f.innerHTML = `<path d="M30 0 L48 -14 L48 14 Z" fill="${c}" opacity=".85"/><ellipse cx="0" cy="0" rx="32" ry="20" fill="${c}"/>
+      <ellipse cx="-4" cy="6" rx="18" ry="8" fill="#fff" opacity=".35"/><circle cx="-16" cy="-4" r="4.5" fill="#23324a"/><circle cx="-15" cy="-5.5" r="1.5" fill="#fff"/>
+      <path d="M-22 6 q5 5 10 0" stroke="#23324a" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="-8" cy="10" rx="5" ry="3" fill="#ff8aa0" opacity=".6"/>`;
+  };
+  fish(890, 420, "#ffb347", 1, false);
+  fish(925, 120, "#ff8fb0", .8, true);
+  fish(60, 250, "#ffd166", .6, false);
+  // 방울과 반짝이
+  [[190, 330, 9], [225, 295, 6], [815, 360, 8], [850, 325, 5], [140, 60, 7], [905, 60, 6]].forEach(([x, y, r], i) => {
+    el("circle", { class: "g-bubble", cx: x, cy: y, r, fill: "#fff", "fill-opacity": .25, stroke: "#fff", "stroke-opacity": .8, "stroke-width": 2, style: `animation-delay:${i * .7}s` }, critters);
+  });
+  [[300, 450], [700, 455], [60, 250], [950, 260], [520, 30]].forEach(([x, y], i) => {
+    el("path", { class: "g-twinkle", d: `M${x} ${y - 9} L${x + 3} ${y - 3} L${x + 9} ${y} L${x + 3} ${y + 3} L${x} ${y + 9} L${x - 3} ${y + 3} L${x - 9} ${y} L${x - 3} ${y - 3}Z`, fill: "#fff", style: `animation-delay:${i * .5}s` }, critters);
+  });
   const shake = el("g", { id: "gShake" }, svg);
   const d = smoothClosed(COAST);
   el("path", { d, fill: "#d8b888", transform: "translate(0,5)" }, shake);
