@@ -268,10 +268,9 @@
   .intro-card .bubble { margin: 14px 0; border-radius: 18px; text-align: left; }
 
   /* ===== 첫 장면: 흙빛 섬 → 지진 → 초록 섬 ===== */
-  .genesis { position: fixed; inset: 0; z-index: 40; background: linear-gradient(#cdeef5 0%, #6cc3dc 40%, #2f8fb8 100%); overflow: hidden; perspective: 1300px; perspective-origin: 50% 20%; transition: opacity .9s; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .genesis { position: fixed; inset: 0; z-index: 40; background: linear-gradient(#bfe3ea, #8cc4d4); overflow: hidden; transition: opacity .9s; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .genesis.bye { opacity: 0; pointer-events: none; }
-  .genesis > svg { position: absolute; left: 0; right: 0; top: 30px; bottom: 118px; width: 100%; height: calc(100% - 148px); overflow: visible; transform: translateY(-26px) rotateX(38deg) scale(1.06); transform-origin: 50% 70%; }
-  .g-title { position: absolute; top: 14px; left: 0; right: 0; text-align: center; font-size: clamp(22px, 4.6vw, 38px); font-weight: 900; color: #fff; text-shadow: 0 3px 0 #2a6f8f, 0 0 14px rgba(0,60,90,.5); opacity: 0; transition: opacity 1s; pointer-events: none; }
+  .genesis > svg { position: absolute; left: 0; right: 0; top: 30px; bottom: 118px; width: 100%; height: calc(100% - 148px); }
   .g-flash { position: absolute; inset: 0; background: #fffbe6; opacity: 0; pointer-events: none; transition: opacity .35s; }
   .g-talk { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(760px, 94vw); display: flex; gap: 12px; align-items: flex-end; }
   .g-talk .face { flex: 0 0 84px; height: 84px; }
@@ -405,7 +404,6 @@
 <!-- 첫 장면: 흙빛 섬이 흔들리다가 초록 섬이 되고 한라산이 솟아요 -->
 <div class="genesis" id="genesis">
   <svg id="gsvg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" aria-label="제주섬이 생겨나는 장면"></svg>
-  <div class="g-title" id="gTitle">제주섬이 태어났어요!</div>
   <div class="g-flash" id="gFlash"></div>
   <div class="g-gauge" id="gGauge"><i id="gBar"></i><span id="gGaugeText">땅의 힘 0%</span></div>
   <div class="g-hint" id="gHint"><span class="phone">📱</span><span><span id="gHintText">핸드폰을 흔들흔들!</span><small id="gHintSub">세게 흔들수록 땅이 빨리 깨어나요</small></span></div>
@@ -1865,32 +1863,15 @@ function buildGenesis() {
     <radialGradient id="greenG" cx="50%" cy="58%" r="62%">
       <stop offset="0%" stop-color="#6fae52"/><stop offset="55%" stop-color="#8fc46c"/><stop offset="100%" stop-color="#c3df98"/>
     </radialGradient>
-    <linearGradient id="gSeaG" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#bfe8f2"/><stop offset="35%" stop-color="#6cc3dc"/><stop offset="100%" stop-color="#2f8fb8"/>
-    </linearGradient>
-    <linearGradient id="shadeG" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#fff" stop-opacity=".32"/><stop offset="45%" stop-color="#fff" stop-opacity="0"/><stop offset="100%" stop-color="#1a0d00" stop-opacity=".3"/>
-    </linearGradient>
-    <filter id="gBlur" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
     <filter id="crackBlur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>
 
   </defs>`;
-  // 넓은 바다 (화면을 기울여도 끝이 보이지 않게 아주 크게)
-  el("rect", { x: -1600, y: -900, width: 4200, height: 2300, fill: "url(#gSeaG)" }, svg);
-  el("rect", { x: -1600, y: -900, width: 4200, height: 2300, fill: "url(#waves)", opacity: .55 }, svg);
-  el("ellipse", { cx: 500, cy: 300, rx: 560, ry: 250, fill: "#c8f1ee", opacity: .55, filter: "url(#gBlur)" }, svg);   // 섬 둘레 얕은 바다
+  el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#seaG)" }, svg);
+  el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#waves)" }, svg);
   const shake = el("g", { id: "gShake" }, svg);
   const d = smoothClosed(COAST);
-  el("path", { d, fill: "#06324a", opacity: .38, transform: "translate(10,34)", filter: "url(#gBlur)" }, shake);   // 바닥 그림자
-  el("path", { d, fill: "none", stroke: "#e9fbff", "stroke-width": 20, "stroke-linejoin": "round", opacity: .55, transform: "translate(0,18)", filter: "url(#gBlur)" }, shake);   // 파도 거품
-  // 섬의 옆면(두께): 아래로 한 겹씩 쌓아서 입체감을 줘요
-  const LAYERS = 16;
-  for (let k = LAYERS; k >= 1; k--) {
-    const t = k / LAYERS, c = (a, b) => Math.round(a + (b - a) * t);
-    el("path", { d, fill: `rgb(${c(150, 74)},${c(112, 52)},${c(72, 36)})`, stroke: `rgb(${c(150, 74)},${c(112, 52)},${c(72, 36)})`, "stroke-width": 2, "stroke-linejoin": "round", transform: `translate(0,${(k * 1.45).toFixed(1)})` }, shake);
-  }
-  el("path", { id: "gLand", d, fill: "url(#dirtG)", stroke: "#ecd8ae", "stroke-width": 5, "stroke-linejoin": "round" }, shake);
-  el("path", { d, fill: "url(#shadeG)", "pointer-events": "none" }, shake);   // 왼쪽 위에서 오는 빛
+  el("path", { d, fill: "#d8b888", transform: "translate(0,5)", filter: "url(#rough)" }, shake);
+  el("path", { id: "gLand", d, fill: "url(#dirtG)", stroke: "#e8d1a6", "stroke-width": 7, filter: "url(#rough)" }, shake);
   // 흙빛 땅의 돌멩이
   for (let i = 0; i < 26; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
@@ -1902,15 +1883,16 @@ function buildGenesis() {
   buildCracks(cracks, $("gLand"));
   // 초록 섬 (흙빛 땅이 부드럽게 초록으로 물들어요)
   const green = el("g", { id: "gGreen", opacity: 0, style: "transition: opacity 1.8s ease-in-out" }, shake);
-  el("path", { d, fill: "url(#greenG)", stroke: "#f4e8c4", "stroke-width": 5, "stroke-linejoin": "round" }, green);
-  el("path", { d, fill: "url(#shadeG)", "pointer-events": "none" }, green);
-  el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.4, "stroke-opacity": .35, "stroke-linejoin": "round" }, shake);
+  el("path", { d, fill: "#f1dfae", transform: "translate(0,5)", filter: "url(#rough)" }, green);
+  el("path", { d, fill: "url(#greenG)", stroke: "#f4e6bd", "stroke-width": 7, filter: "url(#rough)" }, green);
+  el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-opacity": .55, filter: "url(#rough)" }, shake);
   el("g", { id: "gSprouts" }, shake);
   el("g", { id: "gOreums" }, shake);
   // 한라산 (땅속에 숨어 있다가 쑥 솟아요)
   const hw = el("g", { id: "gHalla", style: `transform-origin:${HALLA.x}px ${HALLA.y + 34}px; transform: scale(.3,0); transition: transform 1.8s cubic-bezier(.2,1.45,.4,1)` }, shake);
   drawHalla(hw);
   el("g", { id: "gDust", "pointer-events": "none" }, svg);
+  el("text", { id: "gTitle", x: 500, y: 42, "text-anchor": "middle", class: "place-label", "font-size": 34, opacity: 0, style: "transition: opacity 1s" }, svg).textContent = "제주섬이 태어났어요!";
 }
 function gSay(html) {
   $("gSay").innerHTML = html;
@@ -2051,7 +2033,7 @@ function gBurst() {
     gDust(p.x, p.y + 6);
   }, 1500 + i * 160));
   setTimeout(() => {
-    $("gTitle").style.opacity = 1;
+    $("gTitle").setAttribute("opacity", 1);
     gSay("봐라! <b>한라산이 쑥 솟아올랐구나.</b> 할망이 치마폭에 흙을 담아 날라다 놓으니, 흙빛 땅이 이렇게 초록 섬이 되고 오름들도 퐁퐁 생겨났주.");
     const b = $("gBtn"); b.textContent = "🏇 이 섬으로 탐험 떠나기"; b.style.display = "block"; b.onclick = gEnd;
   }, 3800);
