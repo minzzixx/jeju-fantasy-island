@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>설문대할망 오름 탐험대 — 코스 상세 (할망 판단 + 탐험)</title>
+<style>
+  :root {
+    --basalt: #2f3437;
+    --oreum: #5c8a4a;
+    --oreum-light: #e6efdc;
+    --canola: #f4c430;
+    --canola-light: #fff6d6;
+    --sea: #2f7fa3;
+    --sea-light: #e1f0f6;
+    --tangerine: #f08a24;
+    --paper: #fffdf7;
+    --line: #e7e1d3;
+    --muted: #6f6a60;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: linear-gradient(180deg, #cfe6ef 0%, #e9f1df 100%);
+    color: var(--basalt);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px;
+  }
+  .app {
+    width: 100%;
+    max-width: 420px;
+    background: var(--paper);
+    border-radius: 28px;
+    box-shadow: 0 12px 40px rgba(40, 60, 40, .18);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 760px;
+  }
+  header.bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    background: var(--oreum);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  header.bar button {
+    background: rgba(255,255,255,.2); color: #fff; border: 0;
+    border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+  header.bar .bar-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  header.bar #gameBtn { background: #fff; color: #2f6f4f; text-decoration: none; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+  header.bar #gameBtn:hover { transform: translateY(-1px); }
+  .badges-strip { font-size: 18px; letter-spacing: 2px; }
+  main { flex: 1; padding: 22px 20px 26px; display: flex; flex-direction: column; }
+  .screen { display: none; flex-direction: column; flex: 1; animation: fade .35s ease; }
+  .screen.active { display: flex; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  h1 { font-size: 26px; margin: 8px 0 6px; line-height: 1.3; }
+  h2 { font-size: 20px; margin: 4px 0 14px; }
+  p { line-height: 1.65; margin: 0 0 10px; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  .btn {
+    display: block; width: 100%; border: 0; cursor: pointer;
+    padding: 16px; border-radius: 16px; font-size: 17px; font-weight: 700;
+    background: var(--tangerine); color: #fff; margin-top: 10px;
+    box-shadow: 0 4px 0 #c96d14;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #c96d14; }
+  .btn.secondary { background: #fff; color: var(--basalt); border: 2px solid var(--line); box-shadow: none; }
+  .btn.small { padding: 10px; font-size: 14px; }
+  .row { display: flex; gap: 8px; }
+  .row .btn { flex: 1; }
+
+  /* 할망 캐릭터 */
+  .halmang { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 16px; }
+  .halmang-face {
+    flex: 0 0 64px; height: 64px; border-radius: 50%;
+    background: var(--canola-light); border: 3px solid var(--canola);
+    display: grid; place-items: center; font-size: 34px;
+  }
+  .bubble {
+    background: #fff; border: 2px solid var(--line); border-radius: 4px 18px 18px 18px;
+    padding: 12px 14px; font-size: 15px; line-height: 1.6;
+  }
+  .hero-art { margin: -22px -20px 10px; }
+  .hero-art svg { display: block; width: 100%; height: auto; }
+
+  /* 입력 */
+  label.field { display: block; font-weight: 700; margin: 14px 0 8px; font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 2px solid var(--line); background: #fff; border-radius: 999px;
+    padding: 9px 14px; font-size: 14px; cursor: pointer; color: var(--basalt);
+  }
+  .chip.on { border-color: var(--oreum); background: var(--oreum-light); font-weight: 700; }
+  input[type=range] { width: 100%; accent-color: var(--oreum); }
+  .age-value { font-size: 22px; font-weight: 800; color: var(--oreum); }
+  .demo-box {
+    margin-top: 16px; padding: 12px; border-radius: 14px;
+    background: var(--sea-light); border: 1px dashed var(--sea); font-size: 13px;
+  }
+  .demo-box b { color: var(--sea); }
+
+  /* Agent 작업 로그 */
+  .log { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .log-item {
+    border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5;
+    animation: fade .3s ease;
+  }
+  .log-item.tool { background: var(--sea-light); }
+  .log-item.think { background: var(--canola-light); }
+  .log-item.make { background: var(--oreum-light); }
+  .log-item .kind { font-size: 11px; font-weight: 800; letter-spacing: .5px; display: block; margin-bottom: 2px; }
+  .log-item.tool .kind { color: var(--sea); }
+  .log-item.think .kind { color: #a57d00; }
+  .log-item.make .kind { color: var(--oreum); }
+  .log-item code { font-family: Consolas, monospace; font-size: 12.5px; background: rgba(255,255,255,.7); padding: 1px 5px; border-radius: 5px; }
+  .dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
+  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+
+  /* 결과 */
+  .weather-card {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--sea-light); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+  }
+  .weather-card .w-icon { font-size: 34px; }
+  .reasons { background: var(--canola-light); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+  .reasons ul { margin: 6px 0 0; padding-left: 18px; }
+  .reasons li { margin-bottom: 3px; }
+  .course { display: flex; flex-direction: column; gap: 10px; }
+  .oreum-card {
+    display: flex; gap: 12px; align-items: center; text-align: left;
+    background: #fff; border: 2px solid var(--line); border-radius: var(--radius);
+    padding: 12px; cursor: pointer; width: 100%; font: inherit; color: inherit;
+  }
+  .oreum-card:hover { border-color: var(--oreum); }
+  .oreum-card.done { background: var(--oreum-light); border-color: var(--oreum); }
+  .oreum-card.skipped { opacity: .45; text-decoration: line-through; }
+  .step-no {
+    flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--oreum); color: #fff;
+    display: grid; place-items: center; font-weight: 800;
+  }
+  .oreum-card .info { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+  .oreum-card .name { font-weight: 800; font-size: 16px; }
+  .oreum-card .meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .oreum-card .myth { font-size: 13px; margin-top: 4px; color: var(--sea); font-weight: 700; }
+  .oreum-card .go { font-size: 22px; }
+  /* 오름 그림 */
+  .oreum-pic { position: relative; flex: 0 0 88px; width: 88px; height: 88px; border-radius: 14px; overflow: hidden; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); background: #e1f0f6; }
+  .oreum-pic img, .oreum-pic .default-pic, .oreum-pic .default-pic svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .oreum-pic .default-pic { position: absolute; inset: 0; z-index: 0; }
+  .oreum-pic img { position: relative; z-index: 1; }
+  .oreum-pic .ai-tag { position: absolute; z-index: 2; left: 4px; bottom: 4px; font-size: 9px; line-height: 1; font-weight: 700; color: #fff; background: rgba(47,52,55,.68); padding: 3px 5px; border-radius: 6px; white-space: nowrap; }
+  .oreum-pic.nopic .ai-tag { display: none; }
+
+  /* ===== 결과 화면 다듬기 ===== */
+  /* 로딩: 할망 치마에서 흙이 떨어져 오름이 쌓여요 */
+  .load-scene { position: relative; height: 150px; margin: 4px 0 8px; border-radius: 18px; overflow: hidden; background: linear-gradient(#bfe3ea, #e9f1df); border: 2px solid var(--line); }
+  .load-scene svg { width: 100%; height: 100%; display: block; }
+  .load-scene .drop { animation: dirtFall 1.1s ease-in infinite; }
+  .load-scene .drop:nth-child(2) { animation-delay: .35s; } .load-scene .drop:nth-child(3) { animation-delay: .7s; }
+  @keyframes dirtFall { 0% { transform: translateY(-22px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(46px); opacity: .9; } }
+  .load-scene .mound { transform-box: fill-box; transform-origin: 50% 100%; animation: moundGrow 3.6s ease-in-out infinite; }
+  @keyframes moundGrow { 0% { transform: scale(.45); } 70%, 100% { transform: scale(1); } }
+  .load-scene .cloud { animation: cloudMove 9s linear infinite; }
+  @keyframes cloudMove { from { transform: translateX(-60px); } to { transform: translateX(380px); } }
+  .load-line { text-align: center; font-weight: 800; color: var(--oreum); margin: 2px 0 10px; min-height: 22px; }
+  .load-bar { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; margin-bottom: 8px; }
+  .load-bar span { display: block; height: 100%; width: 6%; background: linear-gradient(90deg, var(--canola), var(--tangerine)); border-radius: 6px; transition: width .5s; }
+  /* 결과 아래 버튼들 */
+  .result-actions { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .result-actions .row { display: flex; gap: 8px; }
+  .result-actions .row .btn { flex: 1; margin-top: 0; }
+  .btn.copy { background: linear-gradient(#cfe9a8, #9fcf6b); color: #1f3a12; box-shadow: 0 4px 0 #6f9f45; border: 2px solid #6f9f45; margin-top: 0; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: rgba(47,52,55,.92); color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 700; font-size: 14px; opacity: 0; pointer-events: none; transition: .3s; z-index: 50; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* 결과 없음 */
+  .empty-box { text-align: center; padding: 18px 8px 4px; }
+  .empty-box .empty-art { width: 170px; height: 130px; margin: 0 auto 6px; display: block; }
+  .empty-box h2 { margin: 6px 0; }
+  .empty-box .bubble { text-align: left; margin: 12px 0; }
+  .empty-box ul { text-align: left; background: var(--canola-light); border-radius: 14px; padding: 12px 12px 12px 30px; margin: 10px 0; font-size: 14px; line-height: 1.6; }
+  .event-box { margin-top: 16px; padding-top: 14px; border-top: 2px dashed var(--line); }
+  .event-box .muted { margin-bottom: 4px; }
+  .notice { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
+
+  /* 이야기 */
+  .story-title { display: flex; align-items: center; gap: 10px; }
+  .story-title .big { font-size: 40px; }
+  .story-text {
+    background: #fff; border: 2px solid var(--line); border-radius: var(--radius);
+    padding: 16px; font-size: 16px; line-height: 1.85; margin: 12px 0;
+  }
+  .story-text { white-space: pre-line; }
+  .missions { background: var(--sea-light); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; font-size: 14px; }
+  .missions ul { margin: 6px 0 0; padding-left: 18px; }
+  .missions li { margin-bottom: 3px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 7px; background: var(--line); color: var(--muted); }
+
+  /* 퀴즈 */
+  .quiz-progress { display: flex; gap: 6px; margin-bottom: 14px; }
+  .quiz-progress span { flex: 1; height: 8px; border-radius: 4px; background: var(--line); }
+  .quiz-progress span.on { background: var(--canola); }
+  .question { font-size: 19px; font-weight: 800; line-height: 1.5; margin: 10px 0 18px; }
+  .ox { display: flex; gap: 12px; }
+  .ox button {
+    flex: 1; font-size: 48px; font-weight: 900; padding: 18px 0; border-radius: 20px;
+    border: 3px solid var(--line); background: #fff; cursor: pointer;
+  }
+  .ox button.o { color: var(--sea); }
+  .ox button.x { color: #d0453a; }
+  .ox button:disabled { cursor: default; opacity: .6; }
+  .feedback { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 15px; display: none; }
+  .feedback.good { display: block; background: var(--oreum-light); }
+  .feedback.bad { display: block; background: #fde5e2; }
+
+  /* 배지 */
+  .badge-big {
+    margin: 20px auto 8px; width: 150px; height: 150px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3b8, var(--canola));
+    border: 6px solid #fff; box-shadow: 0 0 0 4px var(--canola), 0 10px 25px rgba(0,0,0,.15);
+    display: grid; place-items: center; font-size: 64px;
+    animation: pop .6s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes pop { from { transform: scale(.2) rotate(-30deg); } to { transform: scale(1) rotate(0); } }
+  .center { text-align: center; }
+
+  /* =========================================================
+     움직임과 색 — 오름마다 다른 색(테마)으로 글자와 장면이 살아 움직여요
+     ========================================================= */
+  .app { --t1: #5c8a4a; --t2: #e6efdc; --t3: #f4c430; --sky1: #bfe3f0; --sky2: #f3f8e8; transition: --t1 .4s; }
+  header.bar { background: linear-gradient(90deg, var(--t1), color-mix(in srgb, var(--t1) 70%, #2f7fa3)); transition: background .5s; position: relative; overflow: hidden; }
+  header.bar::after { /* 헤더 위로 흐르는 빛 */
+    content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.25) 50%, transparent 70%);
+    transform: translateX(-100%); animation: shine 5s ease-in-out infinite;
+  }
+  @keyframes shine { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .badges-strip span { display: inline-block; animation: badgeIn .6s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes badgeIn { from { transform: scale(0) rotate(-90deg); } to { transform: none; } }
+
+  /* 글자 하나씩 통통 튀며 등장 */
+  .pop-letters .ch { display: inline-block; opacity: 0; animation: letterPop .55s cubic-bezier(.2,1.5,.4,1) forwards; animation-delay: calc(var(--i) * 45ms); }
+  .pop-letters .ch.sp { white-space: pre; }
+  @keyframes letterPop { 0% { opacity: 0; transform: translateY(.6em) scale(.4) rotate(-12deg); } 100% { opacity: 1; transform: none; } }
+  /* 큰 제목: 오름 초록 → 유채 노랑 → 바다 파랑이 흐르는 글자 */
+  .grad-text {
+    background: linear-gradient(90deg, #3f7a35, #7fae63 25%, #e0a800 50%, #f08a24 62%, #2f7fa3 85%, #3f7a35);
+    background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: gradFlow 7s linear infinite;
+  }
+  .w-a { color: #3f7a35; } .w-b { color: #e08a00; } .w-c { color: #2f7fa3; } .w-d { color: #c0623a; }
+  @keyframes gradFlow { to { background-position: 250% 0; } }
+  /* 형광펜처럼 칠해지는 낱말 */
+  .mark { background: linear-gradient(transparent 58%, color-mix(in srgb, var(--t3) 75%, transparent) 58%) no-repeat; background-size: 0% 100%; animation: markIn .8s ease forwards; animation-delay: var(--md, .6s); padding: 0 2px; border-radius: 3px; }
+  @keyframes markIn { to { background-size: 100% 100%; } }
+
+  /* 할망: 살랑살랑 + 말할 때 말풍선 꼬리 */
+  .halmang-face { animation: bob 3.2s ease-in-out infinite; position: relative; }
+  .halmang-face::after { content: "✨"; position: absolute; right: -6px; top: -8px; font-size: 16px; animation: twinkle 2.4s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
+  @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+  .bubble { position: relative; animation: bubbleIn .5s cubic-bezier(.2,1.4,.4,1) both; transform-origin: 0 0; }
+  @keyframes bubbleIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+  .typing-caret::after { content: "▍"; color: var(--t1); animation: blink .8s steps(2) infinite; margin-left: 1px; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* 첫 화면 그림: 구름이 흐르고, 억새가 흔들리고, 해가 빛나요 */
+  .hero-art { position: relative; }
+  .hero-art .cloud { animation: drift 26s linear infinite; }
+  .hero-art .cloud.c2 { animation-duration: 38s; animation-delay: -14s; }
+  @keyframes drift { from { transform: translateX(-120px); } to { transform: translateX(470px); } }
+  .hero-art .sun { transform-origin: 340px 52px; animation: sunPulse 4s ease-in-out infinite; }
+  .hero-art .rays { transform-origin: 340px 52px; animation: spin 24s linear infinite; }
+  @keyframes sunPulse { 50% { transform: scale(1.08); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hero-art .grass { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.8s ease-in-out infinite; }
+  .hero-art .grass:nth-child(2n) { animation-delay: -.9s; animation-duration: 3.4s; }
+  .hero-art .grass:nth-child(3n) { animation-delay: -1.7s; }
+  @keyframes sway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(8deg); } }
+  .hero-art .wave { animation: wave 3s ease-in-out infinite; }
+  .hero-art .wave.w2 { animation-delay: -1.5s; }
+  @keyframes wave { 50% { transform: translateX(-14px); } }
+  .hero-art .bird { animation: fly 14s linear infinite; }
+  @keyframes fly { from { transform: translate(-40px, 30px); } to { transform: translate(460px, -10px); } }
+  .hero-art .hill { animation: rise .9s cubic-bezier(.2,1.2,.4,1) both; }
+  .hero-art .hill.h2 { animation-delay: .12s; } .hero-art .hill.h3 { animation-delay: .24s; }
+  @keyframes rise { from { transform: translateY(60px); } to { transform: none; } }
+  .hero-art .walker { animation: walk 9s linear infinite; }
+  @keyframes walk { 0% { transform: translate(60px, 0); } 50% { transform: translate(200px, -38px); } 100% { transform: translate(60px, 0); } }
+  .step-flow { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+  .step-flow span { font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--c, #e6efdc); color: #2f3437; opacity: 0; animation: chipIn .5s cubic-bezier(.2,1.5,.4,1) forwards; animation-delay: calc(.9s + var(--i) * .15s); }
+  @keyframes chipIn { from { opacity: 0; transform: translateY(10px) scale(.7); } to { opacity: 1; transform: none; } }
+
+  /* 버튼: 살짝 숨 쉬듯 + 누르면 통 */
+  .btn { transition: transform .15s, box-shadow .15s, filter .2s; }
+  .btn:not(.secondary):not(.small) { animation: breathe 2.6s ease-in-out infinite; }
+  .btn:hover { filter: brightness(1.06); }
+  @keyframes breathe { 50% { transform: translateY(-2px); box-shadow: 0 6px 0 #c96d14; } }
+  .chip { transition: transform .15s, background .2s, border-color .2s; }
+  .chip:active { transform: scale(.92); }
+  .chip.on { animation: chipOn .35s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes chipOn { 0% { transform: scale(.85); } 100% { transform: none; } }
+
+  /* 할망 생각 기록: 옆에서 미끄러져 들어옴 */
+  .log-item { animation: slideIn .45s cubic-bezier(.2,1.3,.4,1) both; border-left: 4px solid transparent; }
+  .log-item.tool { border-left-color: #2f7fa3; } .log-item.think { border-left-color: #e0a800; } .log-item.make { border-left-color: #5c8a4a; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+  /* 결과 */
+  .weather-card .w-icon { display: inline-block; }
+  .w-sun { animation: spin 10s linear infinite; }
+  .w-rain { animation: rainBob 1s ease-in-out infinite; }
+  .w-wind { animation: windShake .6s ease-in-out infinite; }
+  @keyframes rainBob { 50% { transform: translateY(4px); } }
+  @keyframes windShake { 0%, 100% { transform: translateX(0) rotate(0); } 50% { transform: translateX(5px) rotate(6deg); } }
+  .reasons li { opacity: 0; animation: slideIn .45s ease forwards; animation-delay: calc(.2s + var(--i) * .18s); }
+  .oreum-card { position: relative; overflow: hidden; opacity: 0; animation: cardIn .55s cubic-bezier(.2,1.3,.4,1) forwards; animation-delay: calc(.35s + var(--i) * .14s); transition: transform .2s, box-shadow .2s, border-color .2s; border-color: color-mix(in srgb, var(--c1) 35%, #e7e1d3); }
+  .oreum-card::before { /* 카드 바닥에 깔린 그 오름 색의 언덕 */
+    content: ""; position: absolute; right: -20px; bottom: -34px; width: 150px; height: 70px; border-radius: 50% 50% 0 0;
+    background: linear-gradient(var(--c1), color-mix(in srgb, var(--c1) 60%, #fff)); opacity: .16; transition: transform .4s;
+  }
+  .oreum-card:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: 0 8px 18px rgba(40,60,40,.14); border-color: var(--c1); }
+  .oreum-card:hover::before { transform: translateY(-8px) scale(1.1); }
+  .oreum-card:hover .go { transform: translateX(4px); }
+  .oreum-card .go { transition: transform .2s; color: var(--c1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(22px) scale(.95); } to { opacity: 1; transform: none; } }
+  .oreum-card.skipped { animation: none; opacity: .45; }
+  .oreum-card .step-no { background: var(--c1); position: relative; z-index: 1; }
+  .oreum-card .name { color: color-mix(in srgb, var(--c1) 75%, #2f3437); }
+  .oreum-card .emo { display: inline-block; animation: bob 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.4s); }
+  .oreum-card .myth { color: var(--c1); }
+
+  /* 오름 이야기: 그 오름 색의 움직이는 장면 + 한 장씩 넘기는 이야기책 */
+  .story-banner { position: relative; margin: -22px -20px 12px; height: 150px; overflow: hidden; background: linear-gradient(var(--sky1), var(--sky2)); }
+  .story-banner svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .story-banner .b-cloud { animation: drift 30s linear infinite; }
+  .story-banner .b-far { animation: rise .8s cubic-bezier(.2,1.2,.4,1) both; }
+  .story-banner .b-near { animation: rise .8s .15s cubic-bezier(.2,1.2,.4,1) both; }
+  .story-banner .b-grass { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.6s ease-in-out infinite; }
+  .story-banner .b-grass:nth-child(2n) { animation-delay: -1.1s; }
+  .story-banner .b-float { animation: floaty 3s ease-in-out infinite; }
+  @keyframes floaty { 50% { transform: translateY(-8px); } }
+  .story-banner .b-title { position: absolute; left: 18px; bottom: 12px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.18), 0 0 12px rgba(0,0,0,.15); }
+  .story-banner .b-title h2 { margin: 0; font-size: 26px; }
+  .story-banner .b-emoji { position: absolute; right: 22px; top: 18px; font-size: 46px; animation: floaty 2.8s ease-in-out infinite; filter: drop-shadow(0 4px 4px rgba(0,0,0,.15)); }
+  .story-banner .tag { background: rgba(255,255,255,.85); color: var(--t1); }
+  .story-book { position: relative; background: #fff; border: 2px solid color-mix(in srgb, var(--t1) 30%, #e7e1d3); border-radius: var(--radius); padding: 16px 16px 12px; margin: 4px 0 12px;
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--t1) 25%, #e7e1d3); }
+  .story-page { min-height: 150px; font-size: 16.5px; line-height: 1.9; }
+  .story-page .sent { display: inline; opacity: 0; animation: sentIn .6s ease forwards; animation-delay: calc(var(--i) * .5s); }
+  @keyframes sentIn { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+  .story-page .first::first-letter { font-size: 2.1em; font-weight: 900; color: var(--t1); float: left; line-height: 1; margin: 4px 6px 0 0; }
+  .story-page .kw { color: var(--t1); font-weight: 800; }
+  .story-page .kw-h { color: #c0623a; font-weight: 800; }
+  .story-page .kw-n { color: #fff; background: var(--t1); border-radius: 6px; padding: 0 5px; font-weight: 800; }
+  .story-page .sfx { display: inline-block; font-weight: 900; color: var(--t3); -webkit-text-stroke: .5px color-mix(in srgb, var(--t3) 60%, #000); font-size: 1.12em; }
+  .story-page .sfx .ch { display: inline-block; animation: hop 1.1s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
+  @keyframes hop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-6px) rotate(-6deg); } }
+  .story-page .shout { display: inline-block; animation: wiggle 2.4s ease-in-out infinite; color: #d0453a; font-weight: 800; }
+  @keyframes wiggle { 0%, 80%, 100% { transform: none; } 85% { transform: rotate(-3deg) scale(1.06); } 92% { transform: rotate(3deg) scale(1.06); } }
+  .story-page.turn { animation: pageTurn .5s ease; }
+  @keyframes pageTurn { from { opacity: 0; transform: perspective(600px) rotateY(-18deg) translateX(20px); } to { opacity: 1; transform: none; } }
+  .story-nav { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .story-dots { flex: 1; display: flex; gap: 5px; }
+  .story-dots i { flex: 1; height: 7px; border-radius: 4px; background: #eee6d6; transition: background .3s; overflow: hidden; position: relative; }
+  .story-dots i.on { background: var(--t1); }
+  .story-dots i.now { background: color-mix(in srgb, var(--t1) 45%, #fff); }
+  .story-nav button { border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 800; cursor: pointer; font-size: 14px; }
+  .story-nav .prev { background: #f1ece0; color: #6f6a60; }
+  .story-nav .next { background: var(--t1); color: #fff; animation: nudge 1.6s ease-in-out infinite; }
+  .story-nav button:disabled { opacity: .35; animation: none; cursor: default; }
+  @keyframes nudge { 50% { transform: translateX(4px); } }
+  .missions { background: color-mix(in srgb, var(--t1) 12%, #fff); border: 2px dashed color-mix(in srgb, var(--t1) 50%, #fff); }
+  .missions.locked { filter: blur(3px) grayscale(.6); opacity: .55; position: relative; }
+  .missions.unlock { animation: unlock .7s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes unlock { 0% { transform: scale(.85); filter: blur(3px); } 100% { transform: none; filter: none; } }
+  .missions li { transition: transform .2s; }
+  .missions li:hover { transform: translateX(4px); }
+
+  /* 퀴즈 */
+  .question { animation: bubbleIn .5s cubic-bezier(.2,1.4,.4,1) both; }
+  .ox button { transition: transform .15s; }
+  .ox button:not(:disabled):hover { transform: translateY(-3px) rotate(-2deg); }
+  .ox button.right { animation: pop .5s cubic-bezier(.2,1.6,.4,1); border-color: var(--oreum); background: var(--oreum-light); }
+  .ox button.wrong { animation: shake .45s; border-color: #d0453a; }
+  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  .quiz-progress span { transition: background .4s; }
+  .feedback { animation: bubbleIn .4s cubic-bezier(.2,1.4,.4,1); }
+
+  /* 배지 + 꽃가루 */
+  .badge-wrap { position: relative; width: 210px; height: 210px; margin: 6px auto 0; display: grid; place-items: center; }
+  .badge-wrap::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--t3) 55%, transparent) 0 10deg, transparent 10deg 22deg); animation: spin 14s linear infinite;
+    mask: radial-gradient(circle, #000 40%, transparent 70%); -webkit-mask: radial-gradient(circle, #000 40%, transparent 70%); }
+  .badge-big { margin: 0; position: relative; }
+  .confetti { position: fixed; top: -30px; pointer-events: none; z-index: 50; font-size: 22px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(var(--r)); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }
+  }
+
+  /* ===== 코스 상세 (올레 탐험 앱의 코스 카드·탐험 화면을 오름용으로 합침) ===== */
+  :root { --t1: #5c8a4a; --t3: #f4c430; }
+  .glass { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+  .ccard { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 12px; background: #fff; }
+  .cbanner { position: relative; height: 96px; padding: 12px 14px; display: flex; align-items: flex-end; color: #fff; background: linear-gradient(135deg, #2f7fa3, #5c8a4a); }
+  .cbanner b { font-size: 17px; text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .cbanner .ic { position: absolute; right: 12px; top: 8px; font-size: 48px; animation: bob 3s ease-in-out infinite; }
+  .rectag { position: absolute; left: 10px; top: 8px; background: linear-gradient(90deg,#ffd75e,#ff7a45); color: #3b2100; font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 10px; }
+  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+  .cbody { padding: 10px 12px 12px; font-size: 13px; }
+  .cbody .sub { color: var(--muted); }
+  .stats { display: flex; gap: 6px; margin: 8px 0; }
+  .stat { flex: 1; background: var(--oreum-light); border-radius: 10px; padding: 6px 4px; text-align: center; font-size: 11px; color: var(--muted); }
+  .stat b { display: block; font-size: 15px; color: var(--basalt); }
+  .bar2 { height: 8px; background: #e7e1d3; border-radius: 5px; overflow: hidden; }
+  .bar2 i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--oreum), var(--canola)); border-radius: 5px; transition: width .25s; }
+  .bar2.st i { background: linear-gradient(90deg, #f4c430, #e0562d); }
+  .slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 8px; }
+  .slot { background: var(--canola-light); border: 1px solid var(--line); border-radius: 12px; padding: 6px 2px; text-align: center; font-size: 10px; }
+  .slot .e { font-size: 24px; display: block; }
+  .packs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pk { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+  .pk.must { border-color: var(--tangerine); } .pk.done { background: var(--oreum); color: #fff; text-decoration: line-through; border-color: var(--oreum); }
+  .ptrack { position: relative; height: 22px; margin: 6px 0 2px; }
+  .ptrack .bar2 { position: absolute; left: 0; right: 0; top: 7px; }
+  .ptrack .tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 14px; }
+  .loot { display: flex; gap: 6px; flex-wrap: wrap; min-height: 30px; margin: 8px 0; }
+  .loot span { background: var(--canola-light); border: 1px solid var(--canola); border-radius: 12px; padding: 3px 9px; font-size: 12px; animation: pop .4s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { from { transform: scale(.2); opacity: 0 } to { transform: none; opacity: 1 } }
+  .holdrow { display: flex; gap: 8px; }
+  .hold { flex: 1; border: 0; border-radius: 16px; padding: 13px 4px; font-size: 15px; font-weight: 800; color: #fff; cursor: pointer; touch-action: none; user-select: none; background: var(--oreum); box-shadow: 0 4px 0 #3e6a30; }
+  .hold small { display: block; font-size: 10px; font-weight: 600; opacity: .85; }
+  .hold.down { transform: translateY(3px); box-shadow: 0 1px 0 #3e6a30; filter: brightness(1.15); }
+  .hold.rest { background: var(--sea); box-shadow: 0 4px 0 #1f5f7d; flex: .7; }
+  .hold:disabled { filter: grayscale(.8); opacity: .5; }
+  .clearbox { text-align: center; background: var(--canola-light); border: 2px solid var(--canola); border-radius: 18px; padding: 16px; margin-top: 10px; animation: pop .5s; }
+  .clearbox .big { font-size: 46px; }
+  .via { font-size: 12px; background: var(--sea-light); border-radius: 10px; padding: 6px 10px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <span>🏔️ 설문대할망 오름 탐험대</span>
+    <span class="bar-btns"><a id="gameBtn" href="index.html" title="처음 화면으로">🏠 처음 화면</a><button id="homeBtn" type="button">다시 짜기</button></span>
+  </header>
+  <main>
+    <section class="screen" id="s-input">
+      <h2>탐험 준비를 해 볼까?</h2>
+
+      <label class="field">📅 언제 가나요?</label>
+      <div class="chips" data-group="day">
+        <button class="chip on" data-value="토요일" type="button">이번 토요일</button>
+        <button class="chip" data-value="일요일" type="button">이번 일요일</button>
+        <button class="chip" data-value="오늘" type="button">오늘</button>
+      </div>
+
+      <label class="field">📍 어디서 출발하나요?</label>
+      <div class="chips" data-group="start">
+        <button class="chip on" data-value="제주시" type="button">제주시</button>
+        <button class="chip" data-value="서귀포시" type="button">서귀포시</button>
+        <button class="chip" data-value="동부" type="button">동쪽 (성산·구좌)</button>
+        <button class="chip" data-value="서부" type="button">서쪽 (한림·애월)</button>
+      </div>
+
+      <label class="field">🧒 탐험대원 나이: <span class="age-value" id="ageLabel">9</span>살</label>
+      <input type="range" id="age" min="5" max="13" value="9">
+
+      <label class="field">💪 체력은 어때요?</label>
+      <div class="chips" data-group="stamina">
+        <button class="chip" data-value="낮음" type="button">금방 지쳐요</button>
+        <button class="chip on" data-value="보통" type="button">보통이에요</button>
+        <button class="chip" data-value="높음" type="button">쌩쌩해요</button>
+      </div>
+
+      <div class="demo-box">
+        <b>시연용 날씨 설정</b> · 실제 서비스에서는 기상청 예보 API로 자동 조회해요.
+        <div class="chips" data-group="weather" style="margin-top:8px">
+          <button class="chip on" data-value="맑음" type="button">☀️ 맑음</button>
+          <button class="chip" data-value="비" type="button">🌧️ 오후 비</button>
+          <button class="chip" data-value="강풍" type="button">🌬️ 강풍</button>
+        </div>
+      </div>
+
+      <div style="flex:1"></div>
+      <button class="btn" id="askBtn" type="button">할망, 코스 짜 주세요!</button>
+    </section>
+
+    <!-- ③ Agent 작업 중 -->
+    <section class="screen" id="s-working">
+      <div class="halmang">
+        <div class="halmang-face">👵</div>
+        <div class="bubble" id="workingBubble"><span class="dots">어디 보자, 할망이 살펴보는 중이란다</span></div>
+      </div>
+      <div class="load-scene" aria-hidden="true">
+        <svg viewBox="0 0 340 150" preserveAspectRatio="xMidYMid slice"><g class="cloud"><ellipse cx="40" cy="26" rx="26" ry="9" fill="#fff" opacity=".9"/><ellipse cx="54" cy="20" rx="16" ry="8" fill="#fff" opacity=".9"/></g>
+          <path d="M0 150 L0 120 Q80 104 170 112 Q260 104 340 118 L340 150 Z" fill="#7fae63"/>
+          <g class="mound"><path d="M110 128 Q130 70 170 68 Q210 70 230 128 Z" fill="#5c8a4a"/><path d="M110 128 Q130 70 170 68 Q150 96 142 128 Z" fill="#8fc46c"/><path d="M158 74 q4 -9 8 -3 q4 -9 8 -2" stroke="#f4c430" stroke-width="2" fill="none"/></g>
+          <g><circle class="drop" cx="150" cy="22" r="4" fill="#8a5a2b"/><circle class="drop" cx="172" cy="18" r="5" fill="#9e6a3a"/><circle class="drop" cx="194" cy="22" r="4" fill="#8a5a2b"/></g>
+          <path d="M118 10 Q172 -6 226 10 L214 24 Q172 12 130 24 Z" fill="#b86b3c"/></svg>
+      </div>
+      <div class="load-line" id="loadLine"> </div>
+      <div class="load-bar"><span id="loadBar"></span></div>
+      <div class="log" id="log"></div>
+      <div style="flex:1"></div>
+      <button class="btn" id="toResultBtn" type="button" style="display:none">탐험 코스 보기</button>
+    </section>
+
+    <section class="screen" id="s-empty">
+      <div class="empty-box">
+        <svg class="empty-art" viewBox="0 0 170 130" aria-hidden="true">
+          <ellipse cx="85" cy="112" rx="70" ry="9" fill="#2f3437" opacity=".1"/>
+          <path d="M20 108 Q50 48 85 46 Q120 48 150 108 Z" fill="#c9d8bd" stroke="#a7bd98" stroke-width="2" stroke-dasharray="6 5"/>
+          <path d="M60 30 q8 -10 16 0 M96 22 q8 -10 16 0" stroke="#9aa89a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <text x="85" y="88" text-anchor="middle" font-size="38" fill="#7e8f74" font-weight="800">?</text>
+        </svg>
+        <h2 id="emptyTitle">오늘은 갈 만한 오름이 없구나</h2>
+        <div class="bubble" id="emptyBubble"></div>
+        <ul id="emptyList"></ul>
+      </div>
+      <button class="btn" id="emptyEditBtn" type="button">✏️ 입력 바꾸기</button>
+      <button class="btn secondary" id="emptyResetBtn" type="button">🔄 처음 코스부터 다시 보기</button>
+    </section>
+
+    <!-- ⑤ 오름 이야기 -->
+
+    <!-- ④ 코스 상세: 할망이 고른 코스 + 걷기 체험 -->
+    <section class="screen" id="s-detail">
+      <h2 id="dTitle">오늘의 탐험 코스</h2>
+      <div class="glass" id="dWeather"></div>
+      <div id="dCards"></div>
+      <div class="glass" id="dWalk" style="display:none"></div>
+      <div id="dClear"></div>
+      <button class="btn secondary" id="dRedo" type="button">🔄 다른 오름으로 다시 받기</button>
+      <p class="notice">※ 프로토타입용 예시예요. 걷기·수집·쉼터는 눈으로 체험하는 시늉이고, 실제 서비스에서는 위치 정보로 바뀔 예정이에요.</p>
+    </section>
+  </main>
+</div>
+<script src="oreum-data.js"></script>
+<script>
+const state = { input: { day: "토요일", start: "제주시", age: 9, stamina: "보통", weather: "맑음" }, course: [], reasons: [], seen: [] };
+const $ = (id) => document.getElementById(id);
+const show = (id) => { document.querySelectorAll(".screen").forEach(s => s.classList.remove("active")); $(id).classList.add("active"); window.scrollTo({ top: 0 }); };
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+function replay(el, cls) { if (cls) el.classList.remove(cls); el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; if (cls) el.classList.add(cls); }
+const typing = new WeakMap();
+function typeBubble(el, html, speed = 24) {
+  el.innerHTML = html;
+  const nodes = [], texts = [];
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (tw.nextNode()) { nodes.push(tw.currentNode); texts.push(tw.currentNode.textContent); tw.currentNode.textContent = ""; }
+  const token = {}; typing.set(el, token);
+  el.classList.add("typing-caret"); replay(el);
+  let ni = 0, ci = 0;
+  const tick = () => {
+    if (typing.get(el) !== token) return;
+    if (ni >= nodes.length) { el.classList.remove("typing-caret"); return; }
+    ci++; nodes[ni].textContent = texts[ni].slice(0, ci);
+    if (ci >= texts[ni].length) { ni++; ci = 0; }
+    setTimeout(tick, /[.!?~,]/.test(texts[ni]?.[ci - 1] || "") ? speed * 6 : speed);
+  };
+  tick();
+}
+/* 이야기 글을 꾸밈: 소리 흉내말은 통통, 할망·오름 이름·숫자는 색으로 */
+let toastTimer = 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200); }
+
+/* ========== 입력 화면 ========== */
+document.querySelectorAll(".chips").forEach(group => {
+  group.addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    group.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+    chip.classList.add("on");
+    state.input[group.dataset.group] = chip.dataset.value;
+  });
+});
+$("age").addEventListener("input", (e) => {
+  state.input.age = Number(e.target.value);
+  $("ageLabel").textContent = e.target.value;
+});
+
+function addLog(kind, html) {
+  const labels = { tool: "🔎 찾기 · 도구 꺼내기", think: "🧠 고민하기", make: "✨ 준비하기" };
+  const div = document.createElement("div");
+  div.className = `log-item ${kind}`;
+  div.innerHTML = `<span class="kind">${labels[kind]}</span>${html}`;
+  $("log").appendChild(div);
+}
+
+const LOAD_LINES = [
+  "치마폭에 흙을 담는 중이여…", "오늘 날씨를 살펴보는 중이여…", "우리 손지 걸음 속도를 헤아리는 중이여…",
+  "가까운 오름을 찾는 중이여…", "할망 이야기를 꺼내 보는 중이여…", "오름마다 길을 닦는 중이여…"
+];
+let loadTimer = 0;
+function startLoading() {
+  let i = 0; const line = $("loadLine");
+  line.textContent = LOAD_LINES[0];
+  clearInterval(loadTimer);
+  loadTimer = setInterval(() => { i = (i + 1) % LOAD_LINES.length; line.textContent = LOAD_LINES[i]; }, 1500);
+  $("loadBar").style.width = "6%";
+}
+function setLoad(pct) { $("loadBar").style.width = pct + "%"; }
+function stopLoading() { clearInterval(loadTimer); $("loadLine").textContent = "다 찾았다!"; setLoad(100); }
+
+/* redo === true 면 지금까지 보여 준 오름은 빼고 다시 골라요 */
+async function runAgent(redo = false) {
+  const input = state.input;
+  if (redo !== true) state.seen = [];
+  $("log").innerHTML = "";
+  $("toResultBtn").style.display = "none";
+  $("workingBubble").innerHTML = '<span class="dots">어디 보자, 할망이 살펴보는 중이란다</span>';
+  show("s-working");
+  startLoading();
+
+  const w = WEATHER[input.weather];
+  await sleep(700);
+  addLog("tool", `<code>get_weather("${input.day}", "${input.start}")</code><br>→ ${w.icon} ${w.text} · 강수확률 ${w.rain}%`);
+  setLoad(25);
+  await sleep(900);
+
+  const { picks, reasons, max } = planCourse(input, state.seen);
+  const cand = OREUMS.filter(o => !state.seen.includes(o.id) && o.minAge <= input.age && o.minutes <= max && !(input.weather === "강풍" && o.windy)).length;
+  addLog("tool", `<code>search_oreum(max_minutes=${max}, age=${input.age})</code><br>→ 오름 ${OREUMS.length - state.seen.length}곳 중 시간 안에 드는 후보 ${cand}곳`);
+  setLoad(45);
+  await sleep(900);
+
+  for (const r of reasons) { addLog("think", r); await sleep(650); }
+  setLoad(65);
+
+  if (picks.length === 0) {   // 조건에 맞는 오름이 하나도 없어요
+    stopLoading();
+    await sleep(500);
+    showEmpty(redo === true);
+    return;
+  }
+
+  for (const o of picks) {
+    addLog("tool", `<code>get_myth("${o.name}")</code><br>→ 「${o.mythTitle}」`);
+    await sleep(600);
+  }
+  setLoad(88);
+  const qCount = input.age <= 8 ? 3 : 4;
+  addLog("make", `${input.age <= 8 ? "쉬운 버전(8살 이하)" : "자세한 버전(9살 이상)"} 동화 ${picks.length}편, 정상 미션 ${picks.length * 3}개, OX 퀴즈 ${picks.length * qCount}개를 준비했어요.`);
+  await sleep(500);
+
+  state.course = picks.map(o => ({ oreum: o, status: "todo" }));
+  state.reasons = reasons;
+  state.seen = [...new Set([...state.seen, ...picks.map(o => o.id)])];
+  stopLoading();
+  typeBubble($("workingBubble"), "다 됐다! 🎉 할망이 고른 <b>탐험길</b>을 보여 주마.");
+  $("toResultBtn").style.display = "block";
+}
+
+/* 조건에 맞는 결과가 없을 때 */
+function showEmpty(afterRedo) {
+  const i = state.input, tips = [];
+  if (afterRedo) {
+    $("emptyTitle").textContent = "더 보여 줄 오름이 없구나";
+    $("emptyBubble").innerHTML = "👵 오늘 조건에 맞는 오름은 <b>벌써 다 보여 줬단다.</b> 다른 날씨나 체력으로 다시 살펴볼까?";
+    tips.push("'처음 코스부터 다시 보기'를 누르면 첫 코스를 다시 볼 수 있어요.");
+  } else {
+    $("emptyTitle").textContent = "오늘은 갈 만한 오름이 없구나";
+    $("emptyBubble").innerHTML = `👵 ${i.age}살 · 체력 '${i.stamina}'${i.weather !== "맑음" ? ` · ${i.weather}` : ""} 조건으로는 <b>안전하게 다녀올 오름을 못 찾았단다.</b> 무리하면 안 되니 조건을 바꿔 보자꾸나.`;
+  }
+  if (i.weather !== "맑음") tips.push("날씨가 맑은 날로 바꿔 보세요.");
+  if (i.stamina !== "높음") tips.push("체력을 한 단계 올려 보세요.");
+  if (i.age < 13) tips.push("나이를 조금 올리면 갈 수 있는 오름이 늘어요.");
+  $("emptyList").innerHTML = tips.map(t => `<li>${t}</li>`).join("");
+  $("emptyResetBtn").style.display = state.seen.length ? "block" : "none";
+  show("s-empty");
+}
+
+/* ========== 코스 상세 ========== */
+const OUTFIT = {
+  "맑음": { head: "🧢 모자", top: "👕 긴팔 + 바람막이", shoes: "👟 운동화", pack: [["🧴", "선크림", 1], ["💧", "물 500ml 이상", 1], ["🍊", "간식", 0]] },
+  "비":   { head: "🧥 모자 달린 우비", top: "🧥 우비 + 갈아입을 옷", shoes: "🥾 미끄럼 방지 신발", pack: [["☔", "우비", 1], ["🎒", "가방 방수커버", 1], ["💧", "물", 0]] },
+  "강풍": { head: "🧣 목도리·귀 덮개", top: "🧥 바람막이 두 겹", shoes: "👟 발목 있는 신발", pack: [["🧥", "바람막이", 1], ["🧴", "립밤·보습", 0], ["💧", "따뜻한 물", 1]] }
+};
+const walk = { idx: 0, prog: 0, stamina: 100, got: [], done: [], timer: 0, held: false };
+function renderDetail() {
+  const w = WEATHER[state.input.weather], of = OUTFIT[state.input.weather], first = state.course[0].oreum;
+  const t = (THEMES_DETAIL[first.id] || ["#2f7fa3", "#5c8a4a"]);
+  $("dTitle").textContent = `${state.input.day} 탐험 코스`;
+  const slots = [["머리", of.head], ["겉옷", of.top], ["신발", of.shoes]].map(([l, v]) => { const [e, ...r] = v.split(" "); return `<div class="slot"><span class="e">${e}</span><b>${r.join(" ")}</b><br>${l}</div>`; }).join("");
+  $("dWeather").innerHTML = `<b>${w.icon} ${state.input.day} 날씨 · ${w.text}</b><div class="slots">${slots}</div>
+    <div class="sub" style="margin:8px 0 4px;font-size:12px;color:var(--muted)">🎒 챙길 것 (눌러서 체크)</div>
+    <div class="packs">${of.pack.map(([e, n, m]) => `<span class="pk ${m ? "must" : ""}" onclick="this.classList.toggle('done')">${e} ${n}${m ? " ★" : ""}</span>`).join("")}</div>`;
+  const total = state.course.reduce((s, c) => s + c.oreum.minutes, 0);
+  $("dCards").innerHTML = `<div class="via">👵 ${state.reasons[0] || ""}</div>` + state.course.map((c, i) => {
+    const o = c.oreum, th = THEMES_DETAIL[o.id] || ["#2f7fa3", "#5c8a4a"];
+    return `<div class="ccard"><div class="cbanner" style="background:linear-gradient(135deg,${th[0]},${th[1]})">${i === 0 ? '<span class="rectag">⭐ 할망 추천</span>' : ""}<b style="margin-top:18px">${i + 1}. ${o.name}</b><span class="ic">${o.emoji}</span></div>
+      <div class="cbody"><div class="sub">${o.region} · ${o.feature}</div>
+      <div class="stats"><div class="stat"><b>${o.minutes}분</b>왕복</div><div class="stat"><b>${o.minAge}세~</b>추천 나이</div><div class="stat"><b>${o.missions.length}개</b>수집</div></div>
+      <div class="sub">📜 ${o.mythTitle}</div></div></div>`;
+  }).join("") + `<div class="sub" style="text-align:center;margin:-4px 0 8px;font-size:12px;color:var(--muted)">전체 약 ${total}분 · 이동 시간 별도</div>
+    <button class="btn" id="dStart" type="button">🚶 탐험 시작하기</button>`;
+  $("dStart").onclick = startWalk;
+  $("dWalk").style.display = "none"; $("dClear").innerHTML = ""; $("dStart").style.display = "block";
+  show("s-detail");
+}
+const THEMES_DETAIL = { dodubong: ["#2f7fa3", "#94d3ee"], sarabong: ["#d0603a", "#ffb36b"], saebyeol: ["#4a5aa8", "#9b8ccc"], geumoreum: ["#2a8aa0", "#8fd4c4"], seongsan: ["#3a8a5a", "#ffd75e"], ttarabi: ["#a8883a", "#e3cf8a"], gogeunsan: ["#2f7fa3", "#7fae63"], gunsan: ["#7a5a2b", "#d8a864"] };
+function startWalk() {
+  walk.idx = 0; walk.prog = 0; walk.stamina = 100; walk.got = []; walk.done = [];
+  $("dStart").style.display = "none"; $("dClear").innerHTML = ""; $("dWalk").style.display = "block"; drawWalk();
+  $("dWalk").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function drawWalk() {
+  const o = state.course[walk.idx].oreum, n = state.course.length;
+  const ticks = state.course.map((c, i) => `<span class="tick" style="left:${(i + 1) / n * 100}%">${walk.done.includes(i) ? "🏁" : c.oreum.emoji}</span>`).join("");
+  $("dWalk").innerHTML = `<b>${o.emoji} ${o.name} 오르는 중</b>
+    <div class="ptrack"><div class="bar2"><i id="wBar" style="width:${(walk.idx + walk.prog / 100) / n * 100}%"></i></div>${ticks}</div>
+    <div class="stats"><div class="stat"><b id="wP">${Math.round(walk.prog)}%</b>이동</div><div class="stat"><b>${walk.got.length}/${state.course.reduce((s, c) => s + c.oreum.missions.length, 0)}</b>수집</div>
+      <div class="stat" style="flex:1.4"><div class="bar2 st" style="margin:6px 4px 3px"><i id="wS" style="width:${walk.stamina}%"></i></div>스태미나</div></div>
+    <div class="loot" id="wLoot">${walk.got.map(g => `<span>${g}</span>`).join("")}</div>
+    <div class="holdrow"><button class="hold" id="wHold" type="button">🚶 걷기<small>꾹 누르고 있어요</small></button><button class="hold rest" id="wRest" type="button">🛖 쉼터<small>힘 채우기</small></button></div>`;
+  const h = $("wHold");
+  const on = (e) => { e.preventDefault(); walk.held = true; h.classList.add("down"); };
+  const off = () => { walk.held = false; h.classList.remove("down"); };
+  h.addEventListener("pointerdown", on); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => h.addEventListener(ev, off));
+  h.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { walk.held = true; stepWalk(); walk.held = false; } });
+  $("wRest").onclick = () => { walk.stamina = Math.min(100, walk.stamina + 35); $("wS").style.width = walk.stamina + "%"; toast("🛖 쉼터에서 한숨 돌렸어요! +35"); };
+  clearInterval(walk.timer); walk.timer = setInterval(stepWalk, 90);
+}
+function stepWalk() {
+  if (!walk.held) return;
+  if (walk.stamina <= 0) { toast("힘들어요! 🛖 쉼터에서 쉬어요"); walk.held = false; return; }
+  const o = state.course[walk.idx].oreum, prev = walk.prog;
+  walk.prog = Math.min(100, walk.prog + 1.2); walk.stamina = Math.max(0, walk.stamina - 0.55);
+  const m = o.missions, gate = 100 / (m.length + 1);
+  m.forEach((txt, i) => { const at = gate * (i + 1), tag = `${o.id}-${i}`; if (prev < at && walk.prog >= at && !walk.got.includes(tag)) { walk.got.push(tag); toast(`✨ ${txt.split(" ")[0]} 찾았다!`); } });
+  walk.got = walk.got.map(g => g.includes("-") && /^[a-z]+-\d$/.test(g) ? lootText(g) : g);
+  $("wBar").style.width = (walk.idx + walk.prog / 100) / state.course.length * 100 + "%"; $("wP").textContent = Math.round(walk.prog) + "%"; $("wS").style.width = walk.stamina + "%";
+  $("wLoot").innerHTML = walk.got.map(g => `<span>${g}</span>`).join("");
+  if (walk.prog >= 100) finishOreum();
+}
+function lootText(tag) { const [id, i] = tag.split("-"), o = OREUMS.find(x => x.id === id); return o.missions[Number(i)]; }
+function finishOreum() {
+  clearInterval(walk.timer); walk.held = false; walk.done.push(walk.idx);
+  const o = state.course[walk.idx].oreum;
+  if (walk.idx + 1 < state.course.length) { toast(`🏁 ${o.name} 정상! 다음 오름으로 가요`); walk.idx++; walk.prog = 0; drawWalk(); return; }
+  $("dWalk").style.display = "none";
+  $("dClear").innerHTML = `<div class="clearbox"><div class="big">🏅</div><b style="font-size:18px">오늘의 탐험 완료!</b><p class="muted" style="margin:6px 0 0">${state.course.map(c => c.oreum.emoji + " " + c.oreum.name).join(" → ")}<br>모은 것 ${walk.got.length}개 · 할망이 칭찬한단다, 최고여! 👏</p></div>`;
+  $("dClear").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+$("toResultBtn").addEventListener("click", renderDetail);
+$("dRedo").addEventListener("click", () => runAgent(true));
+$("askBtn").addEventListener("click", () => runAgent());
+$("emptyEditBtn").addEventListener("click", () => show("s-input"));
+$("emptyResetBtn").addEventListener("click", () => runAgent());
+$("homeBtn").addEventListener("click", () => { clearInterval(walk.timer); show("s-input"); });
+show("s-input");
+</script>
+<div class="toast" id="toast" role="status"></div>
+</body>
+</html>
