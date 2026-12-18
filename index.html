@@ -24,6 +24,19 @@
   a.card span { font-size:13px; color:#51656f; line-height:1.5; }
   a.primary { background:var(--leaf); color:#fff; }
   a.primary span { color:#e4f6ea; }
+  .feature { background:#fff; border-radius:18px; padding:18px; box-shadow:0 2px 12px rgba(15,110,140,.14); border:2px solid #bfe3cf; }
+  .feature-head h3 { margin:6px 0 6px; font-size:18px; color:var(--deep); }
+  .feature-head p { margin:0 0 14px; font-size:14px; line-height:1.65; color:#3d535d; }
+  .badge-new { display:inline-block; background:#f08a24; color:#fff; font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; letter-spacing:.5px; }
+  .shots { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; max-width:440px; margin:0 auto; }
+  .shots figure { margin:0; text-align:center; }
+  .shots img { width:100%; height:auto; display:block; border-radius:14px; border:1px solid #d8e6ea; box-shadow:0 3px 10px rgba(0,0,0,.12); background:#eef5f1; }
+  .shots figcaption { font-size:12.5px; font-weight:700; color:var(--deep); margin-top:6px; }
+  .feature-list { list-style:none; margin:14px 0 4px; padding:0; display:grid; gap:6px; font-size:13.5px; line-height:1.5; }
+  .feature-list li { background:#f1f8f4; border-radius:10px; padding:8px 10px; }
+  a.cta { display:block; text-align:center; margin-top:12px; background:var(--leaf); color:#fff; text-decoration:none; font-weight:800; padding:14px; border-radius:14px; box-shadow:0 4px 0 #1f6b40; }
+  a.cta:hover, a.cta:focus-visible { filter:brightness(1.07); outline:none; }
+  @media (max-width:420px) { .shots { gap:8px; } .feature { padding:14px; } }
   footer { text-align:center; font-size:12px; color:#64767f; padding:0 16px 32px; line-height:1.6; }
 </style>
 </head>
@@ -33,6 +46,26 @@
   <p>아이가 실제 제주 오름을 다녀오면 게임 속 ‘환상의 섬’의 오름이 깨어나는 3D 힐링 탐험 게임.<br>AI 설문대할망이 날씨와 아이 상태를 보고 코스를 짜 줍니다.</p>
 </header>
 <main>
+  <h2>새 기능</h2>
+  <section class="feature" id="new-feature">
+    <div class="feature-head">
+      <span class="badge-new">NEW</span>
+      <h3>🧭 오늘의 오름 코스 받기</h3>
+      <p>날짜·출발지·아이 나이·체력만 고르면, 설문대할망이 날씨를 보고 아이 걸음에 맞는 오름 코스를 짜 줘요.</p>
+    </div>
+    <div class="shots">
+      <figure><img src="images/screens/course-input.jpg" alt="탐험 준비 입력 화면: 날짜, 출발지, 나이, 체력, 날씨를 고르는 화면" loading="lazy"><figcaption>① 조건 고르기</figcaption></figure>
+      <figure><img src="images/screens/course-result.jpg" alt="탐험 코스 결과 화면: 도두봉과 사라봉 그림 카드와 결과 복사하기 버튼" loading="lazy"><figcaption>② 코스 받기</figcaption></figure>
+    </div>
+    <ul class="feature-list">
+      <li>⏳ 할망이 고르는 동안 <b>로딩 화면</b>이 나와요</li>
+      <li>🖼️ 오름마다 <b>그림</b>이 붙어요 (AI로 만든 이미지는 작게 표시)</li>
+      <li>🔄 <b>다시 받기</b> · ✏️ <b>입력 바꾸기</b>로 코스를 바꿔 봐요</li>
+      <li>📋 <b>결과 복사하기</b>로 친구에게 보낼 글을 한 번에 복사해요</li>
+    </ul>
+    <a class="cta" href="prototype/index.html#course">👉 지금 코스 받아 보기</a>
+  </section>
+
   <h2>설문</h2>
   <div class="grid">
     <a class="card primary" href="survey.html">

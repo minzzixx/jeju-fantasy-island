@@ -259,6 +259,29 @@ const OREUMS = [
   }
 ];
 
+/* 오름 그림 (images 폴더, AI로 만든 이미지). 파일이 없거나 못 불러오면 기본 그림을 보여 줘요 */
+const OREUM_IMAGES = {
+  dodubong: "dodubong-oreum.png", sarabong: "sarabong-oreum.png", saebyeol: "saebyeol-oreum.png", geumoreum: "geum-oreum.png",
+  seongsan: "seongsan-ilchulbong.png", ttarabi: "ttarabi-oreum.png", gogeunsan: "gogeunsan-oreum.png", gunsan: "gunsan-oreum.png"
+};
+for (const o of OREUMS) o.image = OREUM_IMAGES[o.id] ? `../images/${OREUM_IMAGES[o.id]}` : "";
+
+/* 프로젝트 색(초록·유채 노랑·바다 하늘색)으로 그린 기본 그림 */
+const DEFAULT_OREUM_SVG = `<svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect width="120" height="120" fill="#e1f0f6"/><circle cx="92" cy="26" r="11" fill="#f4c430"/>
+  <path d="M0 84 Q30 76 60 82 T120 80 V120 H0 Z" fill="#2f7fa3" opacity=".35"/>
+  <path d="M-10 100 Q30 44 60 46 Q92 48 130 100 Z" fill="#5c8a4a"/>
+  <path d="M-10 100 Q30 44 60 46 Q40 70 30 100 Z" fill="#7fae63"/>
+  <path d="M30 104 Q70 66 140 104 Z" fill="#e6efdc" opacity=".6"/>
+</svg>`;
+/* 오름 그림 카드 조각: 그림이 있으면 'AI로 만든 이미지' 표시, 없으면 기본 그림 */
+function oreumPicHTML(o) {
+  const ai = o.image
+    ? `<img src="${o.image}" alt="${o.name} 그림" loading="lazy" onerror="this.parentNode.classList.add('nopic');this.remove()"><span class="ai-tag">AI로 만든 이미지</span>`
+    : "";
+  return `<div class="oreum-pic${o.image ? "" : " nopic"}">${ai}<div class="default-pic">${DEFAULT_OREUM_SVG}</div></div>`;
+}
+
 /* 출발지 → 지역별 차량 이동 시간 (대략, 분) */
 const TRAVEL = {
   "제주시":   { "제주시": 15, "서부": 40, "동부": 60, "서귀포시": 60 },

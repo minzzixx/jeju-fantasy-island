@@ -163,7 +163,14 @@
   .tip b.name { font-size: 16px; }
   .tip .why { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--canola-light); }
   .tip .why.no { background: #eeebe3; }
-  .tip .x { position: absolute; right: 8px; top: 6px; border: 0; background: none; cursor: pointer; font-size: 16px; }
+  .tip .x { position: absolute; z-index: 3; right: 12px; top: 12px; background: rgba(255,255,255,.85) !important; border-radius: 50%; width: 24px; height: 24px; line-height: 1; padding: 0; border: 0; background: none; cursor: pointer; font-size: 16px; }
+  .tip .oreum-pic { width: 100%; height: 118px; flex: none; margin-bottom: 8px; border-radius: 10px; }
+  .oreum-pic { position: relative; overflow: hidden; background: #e1f0f6; }
+  .oreum-pic img, .oreum-pic .default-pic, .oreum-pic .default-pic svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .oreum-pic .default-pic { position: absolute; inset: 0; z-index: 0; }
+  .oreum-pic img { position: relative; z-index: 1; }
+  .oreum-pic .ai-tag { position: absolute; z-index: 2; left: 5px; bottom: 5px; font-size: 10px; line-height: 1; font-weight: 700; color: #fff; background: rgba(47,52,55,.68); padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
+  .oreum-pic.nopic .ai-tag { display: none; }
 
   /* ===== 오른쪽 패널 ===== */
   .panel h2 { font-size: 19px; margin: 2px 0 12px; }
@@ -1312,7 +1319,7 @@ function showTip(o) {
   else if (j && !j.ok) why = `<div class="why no">${j.why}</div>`;
   else if (j && j.ok) why = `<div class="why no">🚗 갈 수는 있지만 오늘은 더 가까운 오름을 골랐어요.</div>`;
   const visited = state.badges.has(o.id) ? `<div style="margin-top:6px">🏅 탐험 배지 받음${state.real.has(o.id) ? " · ⭐ 진짜 방문" : ""}</div>` : "";
-  tip.innerHTML = `<button class="x" type="button" aria-label="닫기">✕</button>
+  tip.innerHTML = `<button class="x" type="button" aria-label="닫기">✕</button>${oreumPicHTML(o)}
     <b class="name">${o.emoji} ${o.name}</b><div class="muted">${o.region} · 아이 왕복 약 ${o.minutes}분</div>
     <div style="margin-top:4px">${o.feature}</div><div style="margin-top:4px">📜 ${o.mythTitle}</div>${why}${visited}`;
   tip.querySelector(".x").onclick = hideTip;
