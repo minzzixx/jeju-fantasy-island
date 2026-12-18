@@ -542,7 +542,7 @@
       <div class="glass" id="dWalk" style="display:none"></div>
       <div id="dClear"></div>
       <button class="btn secondary" id="dRedo" type="button">🔄 다른 오름으로 다시 받기</button>
-      <p class="notice">※ 프로토타입용 예시예요. 걷기·수집·쉼터는 눈으로 체험하는 시늉이고, 실제 서비스에서는 위치 정보로 바뀔 예정이에요.</p>
+      <p class="notice">※ 프로토타입용 예시예요. 걷기·수집은 눈으로 체험하는 시늉이고, 실제 서비스에서는 위치 정보로 바뀔 예정이에요.</p>
     </section>
   </main>
 </div>
@@ -720,27 +720,24 @@ function drawWalk() {
   const ticks = state.course.map((c, i) => `<span class="tick" style="left:${(i + 1) / n * 100}%">${walk.done.includes(i) ? "🏁" : c.oreum.emoji}</span>`).join("");
   $("dWalk").innerHTML = `<b>${o.emoji} ${o.name} 오르는 중</b>
     <div class="ptrack"><div class="bar2"><i id="wBar" style="width:${(walk.idx + walk.prog / 100) / n * 100}%"></i></div>${ticks}</div>
-    <div class="stats"><div class="stat"><b id="wP">${Math.round(walk.prog)}%</b>이동</div><div class="stat"><b>${walk.got.length}/${state.course.reduce((s, c) => s + c.oreum.missions.length, 0)}</b>수집</div>
-      <div class="stat" style="flex:1.4"><div class="bar2 st" style="margin:6px 4px 3px"><i id="wS" style="width:${walk.stamina}%"></i></div>스태미나</div></div>
+    <div class="stats"><div class="stat"><b id="wP">${Math.round(walk.prog)}%</b>이동</div><div class="stat"><b>${walk.got.length}/${state.course.reduce((s, c) => s + c.oreum.missions.length, 0)}</b>수집</div></div>
     <div class="loot" id="wLoot">${walk.got.map(g => `<span>${g}</span>`).join("")}</div>
-    <div class="holdrow"><button class="hold" id="wHold" type="button">🚶 걷기<small>꾹 누르고 있어요</small></button><button class="hold rest" id="wRest" type="button">🛖 쉼터<small>힘 채우기</small></button></div>`;
+    <div class="holdrow"><button class="hold" id="wHold" type="button">🚶 걷기<small>꾹 누르고 있어요</small></button></div>`;
   const h = $("wHold");
   const on = (e) => { e.preventDefault(); walk.held = true; h.classList.add("down"); };
   const off = () => { walk.held = false; h.classList.remove("down"); };
   h.addEventListener("pointerdown", on); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => h.addEventListener(ev, off));
   h.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { walk.held = true; stepWalk(); walk.held = false; } });
-  $("wRest").onclick = () => { walk.stamina = Math.min(100, walk.stamina + 35); $("wS").style.width = walk.stamina + "%"; toast("🛖 쉼터에서 한숨 돌렸어요! +35"); };
   clearInterval(walk.timer); walk.timer = setInterval(stepWalk, 90);
 }
 function stepWalk() {
   if (!walk.held) return;
-  if (walk.stamina <= 0) { toast("힘들어요! 🛖 쉼터에서 쉬어요"); walk.held = false; return; }
   const o = state.course[walk.idx].oreum, prev = walk.prog;
-  walk.prog = Math.min(100, walk.prog + 1.2); walk.stamina = Math.max(0, walk.stamina - 0.55);
+  walk.prog = Math.min(100, walk.prog + 1.2);
   const m = o.missions, gate = 100 / (m.length + 1);
   m.forEach((txt, i) => { const at = gate * (i + 1), tag = `${o.id}-${i}`; if (prev < at && walk.prog >= at && !walk.got.includes(tag)) { walk.got.push(tag); toast(`✨ ${txt.split(" ")[0]} 찾았다!`); } });
   walk.got = walk.got.map(g => g.includes("-") && /^[a-z]+-\d$/.test(g) ? lootText(g) : g);
-  $("wBar").style.width = (walk.idx + walk.prog / 100) / state.course.length * 100 + "%"; $("wP").textContent = Math.round(walk.prog) + "%"; $("wS").style.width = walk.stamina + "%";
+  $("wBar").style.width = (walk.idx + walk.prog / 100) / state.course.length * 100 + "%"; $("wP").textContent = Math.round(walk.prog) + "%";
   $("wLoot").innerHTML = walk.got.map(g => `<span>${g}</span>`).join("");
   if (walk.prog >= 100) finishOreum();
 }
