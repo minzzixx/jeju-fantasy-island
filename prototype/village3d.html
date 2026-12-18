@@ -1195,8 +1195,8 @@ let basaltGeos = null;
 function stoneWallPiece(rng, len = 2) {
   if (!basaltGeos) { // 불규칙하게 찌그러뜨린 거친 돌 4종 (공유)
     basaltGeos = [0, 1, 2, 3].map(i => {
-      const g = new THREE.IcosahedronGeometry(0.4, 1), p = g.attributes.position, r = mulberry32(900 + i);
-      for (let k = 0; k < p.count; k++) { const s = 0.93 + r() * 0.14; p.setXYZ(k, p.getX(k) * s * 1.2, p.getY(k) * s * 0.8, p.getZ(k) * s * 0.95); }
+      const g = new THREE.IcosahedronGeometry(0.4, 2), p = g.attributes.position, r = mulberry32(900 + i);
+      const ph = r() * 6; for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k); const s = 1 + 0.1 * Math.sin(x * 14 + ph) * Math.cos(z * 12 + ph * 2) + 0.06 * Math.sin(y * 17 + ph); p.setXYZ(k, x * s * 1.2, y * s * 0.8, z * s * 0.95); } // 같은 자리 꼭짓점은 같이 움직여야 틈이 안 생김
       g.computeVertexNormals(); g.userData.shared = true; return g;
     });
   }
@@ -1205,16 +1205,16 @@ function stoneWallPiece(rng, len = 2) {
   for (let l = 0; l < rows; l++) {
     const n = len + (l % 2 ? 0 : 1);
     for (let k = 0; k < n; k++) {
-      const st = mesh(basaltGeos[Math.floor(rng() * 4)], mat(BASALT_COLORS[Math.floor(rng() * BASALT_COLORS.length)], { flatShading: true, roughness: 1 }));
+      const st = mesh(basaltGeos[Math.floor(rng() * 4)], mat(BASALT_COLORS[Math.floor(rng() * BASALT_COLORS.length)], { roughness: 1 }));
       const sc = 0.82 + rng() * 0.38;
       st.scale.set(sc, sc * (0.85 + rng() * 0.3), sc);
       st.position.set((k - (n - 1) / 2) * 0.66 + (rng() - 0.5) * 0.06, 0.24 + l * 0.34, (rng() - 0.5) * 0.1);
       st.rotation.set((rng() - 0.5) * 0.5, rng() * 6, (rng() - 0.5) * 0.4);
       g.add(st);
-      if (rng() < 0.55) { // 돌 표면의 구멍 (현무암의 숭숭한 기공)
-        const hole = mesh(new THREE.SphereGeometry(0.07 + rng() * 0.05, 6, 5), mat("#141312", { roughness: 1 }));
+      if (rng() < 0.4) { // 돌 표면의 구멍 (현무암의 숭숭한 기공)
+        const hole = mesh(new THREE.SphereGeometry(0.06 + rng() * 0.04, 8, 6), mat("#1c1a19", { roughness: 1 }));
         const a = rng() * Math.PI * 2;
-        hole.position.set(st.position.x + Math.cos(a) * 0.3 * sc, st.position.y + (rng() - 0.3) * 0.18, st.position.z + 0.3 * sc);
+        hole.position.set(st.position.x + Math.cos(a) * 0.3 * sc, st.position.y + (rng() - 0.3) * 0.18, st.position.z + 0.36 * sc); hole.scale.z = 0.3;
         hole.castShadow = false; g.add(hole);
       }
     }
