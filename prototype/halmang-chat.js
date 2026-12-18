@@ -117,13 +117,14 @@
   #hcFabX { position: absolute; top: -6px; left: -6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: #6f6a60; color: #fff; font-size: 11px; line-height: 1; cursor: pointer; padding: 0; display: none; }
   #hcFabWrap.game #hcFabX { display: block; }
   @keyframes hcBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-  #hcPanel.game { left: auto; right: 14px; bottom: 92px; transform: translate(0, 24px); opacity: 0; pointer-events: none; width: min(380px, calc(100vw - 28px)); height: min(62vh, 540px); border-radius: 22px; background: rgba(255,253,247,.8); -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); border: 1.5px solid rgba(255,255,255,.75); box-shadow: 0 10px 34px rgba(30,50,40,.3); transition: transform .22s ease, opacity .22s ease; z-index: 29; overflow: hidden; }
+  #hcPanel.game { left: auto; right: 14px; bottom: 92px; transform: translate(0, 24px); opacity: 0; pointer-events: none; width: min(380px, calc(100vw - 28px)); height: min(62vh, 540px); border-radius: 22px; background: rgba(255,253,247,.38); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); border: 1.5px solid rgba(255,255,255,.6); box-shadow: 0 10px 34px rgba(30,50,40,.25); transition: transform .22s ease, opacity .22s ease; z-index: 29; overflow: hidden; }
   #hcPanel.game.open { transform: none; opacity: 1; pointer-events: auto; }
-  #hcPanel.game header { background: linear-gradient(90deg, rgba(92,138,74,.9), rgba(47,127,163,.86)); border-radius: 0; }
+  #hcPanel.game header { background: linear-gradient(90deg, rgba(92,138,74,.62), rgba(47,127,163,.58)); text-shadow: 0 1px 3px rgba(0,0,0,.45); border-radius: 0; }
   #hcPanel.game #hcLog, #hcPanel.game #hcChips, #hcPanel.game #hcForm, #hcPanel.game #hcNote { background: transparent; }
-  #hcPanel.game .hcMsg.bot { background: rgba(255,255,255,.94); border-color: rgba(231,225,211,.9); }
-  #hcPanel.game #hcChips button { background: rgba(255,255,255,.9); }
-  #hcPanel.game #hcInput { background: rgba(255,255,255,.9); }
+  #hcPanel.game .hcMsg.bot { background: rgba(255,255,255,.8); border-color: rgba(231,225,211,.9); }
+  #hcPanel.game #hcChips button { background: rgba(255,255,255,.78); }
+  #hcPanel.game #hcInput { background: rgba(255,255,255,.72); }
+  #hcPanel.game #hcNote { color: #2f3437; text-shadow: 0 0 4px rgba(255,255,255,.9); }
   @media (max-width: 640px) {
     #hcPanel.game { right: 8px; left: 8px; width: auto; bottom: 88px; height: 56vh; }
     #hcFabWrap.game { right: 10px; bottom: 10px; }
@@ -134,7 +135,7 @@
 
   document.body.insertAdjacentHTML("beforeend", `
   <div id="hcFabWrap" class="${GAME ? "game" : ""}" ${GAME ? "hidden" : ""}>
-    <button id="hcFab" type="button" aria-label="${GAME ? "설문대할망에게 코스 묻기" : "할망에게 물어보기"}">${GAME ? '👵<span class="tip">코스 묻기</span>' : "💬 할망에게 물어보기"}</button>
+    <button id="hcFab" type="button" aria-label="${GAME ? "설문대할망에게 코스 묻기" : "할망에게 물어보기"}">${GAME ? '👵' : "💬 할망에게 물어보기"}</button>
     <button id="hcFabX" type="button" aria-label="할망 아이콘 숨기기" title="숨기기">✕</button>
   </div>
   <section id="hcPanel" class="${GAME ? "game" : ""}" role="dialog" aria-label="${GAME ? "설문대할망 코스 묻기" : "할망에게 물어보기"}" aria-hidden="true">
