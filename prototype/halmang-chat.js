@@ -81,9 +81,11 @@
   }
 
   /* ---------- 화면 ---------- */
+  const GAME = window.HALMANG_MODE === "game"; // 3D 마을 게임 안: 투명한 창 + 오른쪽 아래 할망 아이콘, 코스 묻기 대화
   const css = document.createElement("style");
   css.textContent = `
-  #hcFab { position: fixed; bottom: 18px; right: max(14px, calc(50% - 210px + 14px)); z-index: 40; border: 0; cursor: pointer; border-radius: 999px; padding: 11px 16px; font: 800 14px inherit; background: linear-gradient(#ffd36e,#f7a43a); color: #3d1f00; box-shadow: 0 4px 0 #c47314, 0 8px 20px rgba(0,0,0,.2); display: flex; gap: 6px; align-items: center; }
+  #hcFabWrap { position: fixed; bottom: 18px; right: max(14px, calc(50% - 210px + 14px)); z-index: 40; }
+  #hcFab { border: 0; cursor: pointer; border-radius: 999px; padding: 11px 16px; font: 800 14px inherit; background: linear-gradient(#ffd36e,#f7a43a); color: #3d1f00; box-shadow: 0 4px 0 #c47314, 0 8px 20px rgba(0,0,0,.2); display: flex; gap: 6px; align-items: center; }
   #hcFab:active { transform: translateY(2px); box-shadow: 0 2px 0 #c47314; }
   #hcPanel { position: fixed; z-index: 41; left: 50%; bottom: 0; transform: translate(-50%, 105%); width: min(420px, 100%); height: min(78vh, 640px); background: #fffdf7; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.25); display: flex; flex-direction: column; transition: transform .25s ease; }
   #hcPanel.open { transform: translate(-50%, 0); }
@@ -91,10 +93,13 @@
   #hcPanel header small { font-weight: 600; opacity: .85; display: block; font-size: 11px; }
   #hcPanel header button { margin-left: auto; border: 0; background: rgba(255,255,255,.22); color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 15px; cursor: pointer; }
   #hcLog { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #f6f3e9; }
-  .hcMsg { max-width: 86%; padding: 9px 12px; border-radius: 16px; font-size: 14px; line-height: 1.6; animation: hcIn .25s ease; word-break: keep-all; }
+  .hcMsg { max-width: 88%; padding: 9px 12px; border-radius: 16px; font-size: 14px; line-height: 1.6; animation: hcIn .25s ease; word-break: keep-all; }
   .hcMsg.bot { align-self: flex-start; background: #fff; border: 2px solid #e7e1d3; border-radius: 4px 16px 16px 16px; }
   .hcMsg.me { align-self: flex-end; background: #f4c430; color: #3d2a00; font-weight: 700; border-radius: 16px 4px 16px 16px; }
   .hcMsg small { color: #6f6a60; }
+  .hcMsg .hcCard { display: block; margin: 6px 0 2px; padding: 8px 10px; background: #e6efdc; border-radius: 12px; line-height: 1.5; }
+  .hcMsg .hcWhy { margin: 4px 0 0; padding-left: 16px; }
+  .hcMsg .hcWhy li { margin: 2px 0; }
   @keyframes hcIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   #hcChips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 2px; background: #f6f3e9; scrollbar-width: none; }
   #hcChips button { flex: 0 0 auto; border: 2px solid #e7e1d3; background: #fff; border-radius: 999px; padding: 6px 12px; font: 700 12.5px inherit; cursor: pointer; color: #2f3437; }
@@ -104,32 +109,62 @@
   #hcInput:focus { outline: none; border-color: #5c8a4a; }
   #hcForm button { border: 0; border-radius: 999px; padding: 0 16px; font: 800 14px inherit; background: #5c8a4a; color: #fff; cursor: pointer; }
   #hcNote { padding: 2px 14px 10px; background: #f6f3e9; font-size: 11px; color: #6f6a60; text-align: center; }
-  @media (prefers-reduced-motion: reduce) { #hcPanel, .hcMsg { transition: none; animation: none; } }`;
+
+  /* 게임 안: 투명한 유리 창 (뒤의 섬이 비쳐 보임) + 오른쪽 아래 둥근 할망 아이콘 */
+  #hcFabWrap.game { right: 16px; bottom: 16px; z-index: 28; }
+  #hcFabWrap.game #hcFab { width: 64px; height: 64px; padding: 0; justify-content: center; font-size: 34px; background: radial-gradient(circle at 35% 30%, #fff6d6, #ffd36e 70%); border: 3px solid #fff; box-shadow: 0 4px 0 #c47314, 0 8px 22px rgba(0,0,0,.28); animation: hcBob 2.4s ease-in-out infinite; }
+  #hcFabWrap.game #hcFab .tip { position: absolute; right: 72px; top: 50%; transform: translateY(-50%); white-space: nowrap; background: rgba(255,253,247,.92); color: #3d2a00; font: 800 12px inherit; padding: 5px 10px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.2); pointer-events: none; }
+  #hcFabX { position: absolute; top: -6px; left: -6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: #6f6a60; color: #fff; font-size: 11px; line-height: 1; cursor: pointer; padding: 0; display: none; }
+  #hcFabWrap.game #hcFabX { display: block; }
+  @keyframes hcBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  #hcPanel.game { left: auto; right: 14px; bottom: 92px; transform: translate(0, 24px); opacity: 0; pointer-events: none; width: min(380px, calc(100vw - 28px)); height: min(62vh, 540px); border-radius: 22px; background: rgba(255,253,247,.8); -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); border: 1.5px solid rgba(255,255,255,.75); box-shadow: 0 10px 34px rgba(30,50,40,.3); transition: transform .22s ease, opacity .22s ease; z-index: 29; overflow: hidden; }
+  #hcPanel.game.open { transform: none; opacity: 1; pointer-events: auto; }
+  #hcPanel.game header { background: linear-gradient(90deg, rgba(92,138,74,.9), rgba(47,127,163,.86)); border-radius: 0; }
+  #hcPanel.game #hcLog, #hcPanel.game #hcChips, #hcPanel.game #hcForm, #hcPanel.game #hcNote { background: transparent; }
+  #hcPanel.game .hcMsg.bot { background: rgba(255,255,255,.94); border-color: rgba(231,225,211,.9); }
+  #hcPanel.game #hcChips button { background: rgba(255,255,255,.9); }
+  #hcPanel.game #hcInput { background: rgba(255,255,255,.9); }
+  @media (max-width: 640px) {
+    #hcPanel.game { right: 8px; left: 8px; width: auto; bottom: 88px; height: 56vh; }
+    #hcFabWrap.game { right: 10px; bottom: 10px; }
+    #hcFabWrap.game #hcFab .tip { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { #hcPanel, .hcMsg, #hcFabWrap.game #hcFab { transition: none; animation: none; } }`;
   document.head.appendChild(css);
 
   document.body.insertAdjacentHTML("beforeend", `
-  <button id="hcFab" type="button" aria-label="할망에게 물어보기">💬 할망에게 물어보기</button>
-  <section id="hcPanel" role="dialog" aria-label="할망에게 물어보기" aria-hidden="true">
-    <header><span style="font-size:26px">👵</span><div>할망에게 물어보기<small>정해진 오름 자료 안에서만 답해요</small></div><button type="button" id="hcClose" aria-label="닫기">✕</button></header>
+  <div id="hcFabWrap" class="${GAME ? "game" : ""}" ${GAME ? "hidden" : ""}>
+    <button id="hcFab" type="button" aria-label="${GAME ? "설문대할망에게 코스 묻기" : "할망에게 물어보기"}">${GAME ? '👵<span class="tip">코스 묻기</span>' : "💬 할망에게 물어보기"}</button>
+    <button id="hcFabX" type="button" aria-label="할망 아이콘 숨기기" title="숨기기">✕</button>
+  </div>
+  <section id="hcPanel" class="${GAME ? "game" : ""}" role="dialog" aria-label="${GAME ? "설문대할망 코스 묻기" : "할망에게 물어보기"}" aria-hidden="true">
+    <header><span style="font-size:26px">👵</span><div>${GAME ? "설문대할망 · 코스 묻기" : "할망에게 물어보기"}<small>${GAME ? "날씨·나이·체력을 보고 오늘 갈 오름을 골라 줘요" : "정해진 오름 자료 안에서만 답해요"}</small></div><button type="button" id="hcClose" aria-label="닫기">✕</button></header>
     <div id="hcLog" aria-live="polite"></div>
     <div id="hcChips"></div>
-    <form id="hcForm" autocomplete="off"><input id="hcInput" maxlength="40" placeholder="예) 사라봉은 몇 분 걸려?" aria-label="질문 입력"><button type="submit">보내기</button></form>
+    <form id="hcForm" autocomplete="off"><input id="hcInput" maxlength="40" placeholder="${GAME ? "예) 9살이에요 / 사라봉은 몇 분 걸려?" : "예) 사라봉은 몇 분 걸려?"}" aria-label="질문 입력"><button type="submit">보내기</button></form>
     <div id="hcNote">🔒 입력한 글은 저장·전송되지 않아요 · 이름·전화번호는 쓰지 마세요</div>
   </section>`);
 
-  const $h = (id) => document.getElementById(id), log = $h("hcLog"), chips = $h("hcChips"), panel = $h("hcPanel");
-  let greeted = false, busy = false;
+  const $h = (id) => document.getElementById(id), log = $h("hcLog"), chips = $h("hcChips"), panel = $h("hcPanel"), fabWrap = $h("hcFabWrap");
+  let greeted = false, busy = false, flow = null;
 
   function add(cls, html, asText) {
     const d = document.createElement("div"); d.className = "hcMsg " + cls;
     asText ? (d.textContent = html) : (d.innerHTML = html);
     log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
   }
-  function setChips(list, action) {
+  /* 버튼: 글자만 주면 그 말을 묻고, {t, fn}이면 fn이 돌려준 {html, chips}로 답함 */
+  function setChips(list) {
     chips.innerHTML = "";
     (list || []).forEach(c => {
-      const b = document.createElement("button"); b.type = "button"; b.textContent = c;
-      b.addEventListener("click", () => { if (c.startsWith("🗺️")) goCourse(); else ask(c); });
+      const it = typeof c === "string" ? { t: c } : c;
+      const b = document.createElement("button"); b.type = "button"; b.textContent = it.t;
+      b.addEventListener("click", () => {
+        if (it.fn) respond(it.t, it.fn, it.wait);
+        else if (GAME && it.t.startsWith("🗺️")) respond(it.t, startCourse);
+        else if (it.t.startsWith("🗺️")) goCourse();
+        else ask(it.t);
+      });
       chips.appendChild(b);
     });
   }
@@ -137,29 +172,169 @@
     close();
     if (typeof show === "function" && document.getElementById("s-input")) show("s-input");
   }
+  function respond(userText, producer, wait) {
+    if (busy) return;
+    busy = true; if (userText) add("me", userText, true); setChips([]);
+    const bubble = add("bot", "…");
+    setTimeout(() => {
+      const r = producer() || FALLBACK;
+      bubble.innerHTML = r.html; log.scrollTop = log.scrollHeight; setChips(r.chips); busy = false;
+      if (r.after) r.after();
+    }, wait || 420);
+  }
   function ask(text) {
     if (busy || !text.trim()) return;
-    busy = true; add("me", text, true); setChips([]);
-    const wait = add("bot", "…");
-    setTimeout(() => {
-      const r = answer(text); wait.innerHTML = r.html; log.scrollTop = log.scrollHeight;
-      setChips(r.chips); busy = false;
-    }, 420);
+    const f = flow && parseFlow(text.trim());
+    if (f) return respond(text, f.fn, f.wait);
+    respond(text, () => { // 코스 대화 중 다른 걸 물어도 답해 주고, 하던 질문으로 돌아옴
+      const r = answer(text);
+      return flow && flow.chips ? { html: r.html, chips: (r.chips || []).filter(c => typeof c === "string" && !c.startsWith("🗺️")).slice(0, 1).concat(flow.chips) } : r;
+    });
   }
+
+  /* ---------- 🗺️ 코스 묻기 대화 (게임 안): 되묻고 → 코스와 이유 → 이야기 → 퀴즈 → 도착 ---------- */
+  const STAMINA = [["😮‍💨 쉽게 지쳐요", "낮음"], ["🙂 보통이에요", "보통"], ["💪 튼튼해요", "높음"]];
+  const STARTS = ["제주시", "서귀포시", "동부", "서부"];
+  const WX = [["☀️ 맑음", "맑음"], ["🌦️ 비 올 것 같아요", "비"], ["🌬️ 바람이 세요", "강풍"]];
+  const keep = (r, chipsList) => { flow.chips = chipsList; return { html: r, chips: chipsList }; };
+
+  function startCourse() {
+    flow = { step: "age", input: { day: "토요일", start: "제주시", age: 9, stamina: "보통", weather: "맑음" }, seen: [], k: 0, pick: 0 };
+    return askAge("좋다게! 오늘 갈 오름 코스를 같이 짜 보자꾸나.<br>먼저, 탐험대원은 <b>몇 살</b>이니? <small>(숫자로 써도 돼요)</small>");
+  }
+  function askAge(msg) {
+    flow.step = "age";
+    return keep(msg, ["5살", "7살", "9살", "11살"].map(t => ({ t, fn: () => setAge(parseInt(t)) })));
+  }
+  function setAge(n) {
+    let note = "";
+    if (n < 4) { note = "아직 많이 어리구나. 오름은 <b>어른과 함께</b> 4살부터 안내한단다. 4살 기준으로 볼게. "; n = 4; }
+    else if (n > 12) { note = "탐험대는 아이 기준이란다. 11살 기준으로 볼게. "; n = 11; }
+    flow.input.age = n; flow.step = "stamina";
+    return keep(`${note}${n}살이구나! 그럼 <b>체력</b>은 어떠니? 걷는 걸 좋아하니, 금방 지치니?`, STAMINA.map(([t, v]) => ({ t, fn: () => setStamina(v) })));
+  }
+  function setStamina(v) {
+    flow.input.stamina = v; flow.step = "start";
+    return keep(`체력은 <b>${v}</b>이구나. 오늘은 <b>어디서 출발</b>하니? 차 타는 시간을 줄여 줄게.`, STARTS.map(t => ({ t, fn: () => setStart(t) })));
+  }
+  function setStart(v) {
+    flow.input.start = v; flow.step = "weather";
+    return keep(`${v}에서 출발하는구나. 마지막으로 <b>오늘 날씨</b>는 어떠니?<br><small>(지금은 연습용으로 직접 골라요. 진짜 서비스에서는 기상청 예보를 가져와요)</small>`, WX.map(([t, v2]) => ({ t, fn: () => setWeather(v2), wait: 1100 })));
+  }
+  function setWeather(v) { flow.input.weather = v; flow.step = "plan"; return plan(); }
+
+  function parseFlow(t) { // 글로 답해도 알아들음. 못 알아들으면 null → 일반 질문으로 처리
+    const s = flow.step, n = (t.match(/\d+/) || [])[0];
+    if (s === "age" && n) return { fn: () => setAge(+n) };
+    if (s === "stamina") {
+      if (/낮|지쳐|힘들|약|느려/.test(t)) return { fn: () => setStamina("낮음") };
+      if (/높|튼튼|씩씩|강|잘 걸/.test(t)) return { fn: () => setStamina("높음") };
+      if (/보통|그냥|괜찮/.test(t)) return { fn: () => setStamina("보통") };
+    }
+    if (s === "start") {
+      const v = /서귀포/.test(t) ? "서귀포시" : /제주시|제주 시/.test(t) ? "제주시" : /동부|동쪽|성산|구좌/.test(t) ? "동부" : /서부|서쪽|한림|애월/.test(t) ? "서부" : null;
+      if (v) return { fn: () => setStart(v) };
+    }
+    if (s === "weather") {
+      const v = /바람|강풍/.test(t) ? "강풍" : /비/.test(t) ? "비" : /맑|좋|화창|해/.test(t) ? "맑음" : null;
+      if (v) return { wait: 1100, fn: () => setWeather(v) };
+    }
+    return null;
+  }
+
+  function plan() {
+    const { picks, reasons } = planCourse(flow.input, flow.seen);
+    flow.picks = picks; flow.pick = 0;
+    const w = WEATHER[flow.input.weather];
+    if (!picks.length) {
+      return keep(`${reasons.map(r => `· ${r}`).join("<br>")}<br>더 추천할 오름이 없구나. 처음부터 다시 정해 볼까?`, [{ t: "🔄 다시 정하기", fn: startCourse }]);
+    }
+    const cards = picks.map(o => `<span class="hcCard">${o.emoji} <b>${o.name}</b> (${o.region})<br>왕복 약 <b>${o.minutes}분</b> · ${o.minAge}살부터<br>${o.feature}</span>`).join("");
+    const html = `다 정했다! ${w.icon} 오늘 날씨는 <b>${w.text}</b>라고 했지?<br><br><b>🧠 이렇게 생각했단다</b><ul class="hcWhy">${reasons.map(r => `<li>${r}</li>`).join("")}</ul><b>🗺️ 오늘의 탐험길</b>${cards}<small>※ 가기 전에 보호자와 함께 실제 날씨와 개방 여부를 꼭 확인해 주세요.</small>`;
+    return keep(html, [
+      { t: "📖 오름 이야기 들려줘", fn: () => startStory() },
+      { t: "🔄 다른 코스로", fn: () => { flow.seen.push(...picks.map(o => o.id)); return plan(); }, wait: 900 },
+      { t: "↩️ 다시 정하기", fn: startCourse }
+    ]);
+  }
+
+  const cur = () => flow.picks[flow.pick];
+  function startStory() {
+    const o = cur(), txt = flow.input.age <= 8 ? o.story.young : o.story.old;
+    const paras = txt.split(/\n\s*\n/).map(p => p.trim().replace(/\n/g, "<br>")).filter(Boolean);
+    flow.chunks = []; for (let i = 0; i < paras.length; i += 2) flow.chunks.push(paras.slice(i, i + 2).join("<br><br>"));
+    flow.k = 0; return nextStory();
+  }
+  function nextStory() {
+    const o = cur(), first = flow.k === 0, c = flow.chunks[flow.k++], end = flow.k >= flow.chunks.length;
+    let html = `${first ? `<b>📖 ${o.emoji} ${o.name} · ${o.mythTitle}</b><br><br>` : ""}${c}`;
+    if (!end) return keep(html, [{ t: "다음 이야기 ›", fn: nextStory }]);
+    html += `<br><br><b>🎯 정상에서 찾아볼 것</b><br>${o.missions.map(m => `· ${m}`).join("<br>")}<br><small>출처: ${o.source}</small>`;
+    return keep(html, [{ t: "⭕ 퀴즈 풀기", fn: startQuiz }]);
+  }
+
+  function startQuiz() {
+    const o = cur(); flow.qz = o.quiz.slice(); if (flow.input.age >= 9 && o.extraQuiz) flow.qz.push(o.extraQuiz);
+    flow.qi = 0; flow.score = 0; return showQuiz();
+  }
+  function showQuiz() {
+    const [q] = flow.qz[flow.qi];
+    return keep(`<b>퀴즈 ${flow.qi + 1} / ${flow.qz.length}</b><br>${q}`, [{ t: "⭕ 맞아요", fn: () => answerQuiz(true) }, { t: "❌ 아니에요", fn: () => answerQuiz(false) }]);
+  }
+  function answerQuiz(v) {
+    const [, ans, why] = flow.qz[flow.qi], ok = v === ans;
+    if (ok) flow.score++; flow.qi++;
+    const head = ok ? "🌼 딩동댕! " : "🙈 아쉽구나. ";
+    if (flow.qi < flow.qz.length) return keep(head + why, [{ t: "다음 문제 ›", fn: showQuiz }]);
+    return keep(`${head}${why}<br><br>퀴즈 끝! <b>${flow.qz.length}문제 중 ${flow.score}개</b>를 맞혔구나. 이제 진짜 오름에 다녀오면 섬에서 이 오름이 깨어난단다.`, [{ t: "📍 도착했어요 (시연용)", fn: arrive }]);
+  }
+  function arrive() {
+    const o = cur(), br = window.__course;
+    let html, after;
+    if (!br || !br.has(o.id)) html = `와, 도착했구나! 🎉 그런데 <b>${o.name}</b>은 환상의 섬에 아직 없단다. 다음에 만나게 되면 알려 줄게!`;
+    else if (br.awake(o.id)) html = `${o.name}은 벌써 깨어 있었구나! 섬의 방명록에 <b>발자국</b>을 남겨 보렴.`;
+    else { br.wake(o.id); html = `와, 도착했구나! 🎉 <b>${o.name}</b>이 환상의 섬에서 <b>깨어났단다</b>. 재료도 받고 동물 친구도 이사 왔어. 섬을 둘러보렴!`; }
+    const more = flow.pick < flow.picks.length - 1;
+    const list = [];
+    if (more) list.push({ t: "🧭 다음 오름 이야기", fn: () => { flow.pick++; return startStory(); } });
+    list.push({ t: "🏝️ 섬에서 보기", fn: () => { setTimeout(close, 300); return { html: "다녀오렴! 궁금한 건 언제든 아이콘을 눌러 물어보렴.", chips: ["🗺️ 새 코스 묻기"] }; } });
+    if (!more) list.push({ t: "🗺️ 새 코스 묻기", fn: startCourse });
+    if (more) flow.chips = list; else flow = null;
+    return { html, chips: list };
+  }
+
+  /* ---------- 열고 닫기 ---------- */
+  const greetChips = () => ["제일 짧은 오름은?", "준비물이 뭐야?", "설문대할망이 누구야?", "🗺️ 코스 짜러 가기"];
   function open() {
-    panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); $h("hcFab").style.display = "none";
+    panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); if (!GAME) fabWrap.style.display = "none";
     if (!greeted) {
       greeted = true;
       add("bot", "안녕하우꽈~ 나는 설문대할망이여. 오름 이야기, 걷는 시간, 준비물, 안전… <b>궁금한 걸 물어보렴!</b><br><small>할망 자료에 있는 것만 알려 줄 수 있단다.</small>");
-      setChips(["제일 짧은 오름은?", "준비물이 뭐야?", "설문대할망이 누구야?", "🗺️ 코스 짜러 가기"]);
-    }
+      setChips(greetChips());
+    } else if (flow && flow.chips) setChips(flow.chips);
     setTimeout(() => $h("hcInput").focus(), 280);
   }
-  function close() { panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); $h("hcFab").style.display = ""; }
+  function close() { panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); if (!GAME) fabWrap.style.display = ""; }
+  /* 게임의 '코스 묻기' 책을 누르면: 아이콘이 나타나고 투명한 창이 열리며 할망이 되묻기 시작 */
+  function openCourse() {
+    fabWrap.hidden = false;
+    panel.classList.add("open"); panel.setAttribute("aria-hidden", "false");
+    if (flow) { if (flow.chips) setChips(flow.chips); }
+    else {
+      const first = !greeted; greeted = true;
+      if (first) add("bot", "안녕하우꽈~ 나는 설문대할망이여! 오늘 갈 오름 코스는 이 할망이 골라 주마.<br><small>코스 말고 궁금한 것도 물어봐도 된단다.</small>");
+      respond(null, startCourse, 600);
+    }
+    setTimeout(() => $h("hcInput").focus(), 300);
+  }
 
-  $h("hcFab").addEventListener("click", open);
+  $h("hcFab").addEventListener("click", () => panel.classList.contains("open") ? close() : open());
+  $h("hcFabX").addEventListener("click", () => { close(); fabWrap.hidden = true; });
   $h("hcClose").addEventListener("click", close);
   $h("hcForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $h("hcInput").value; $h("hcInput").value = ""; ask(v); });
-  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.classList.contains("open")) close(); });
-  window.halmangChat = { answer, open, close }; // 시험·교체용
+  // 대화창 안의 키는 게임(걷기·행동 키)으로 새지 않게
+  panel.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") close(); });
+  panel.addEventListener("keyup", (e) => e.stopPropagation());
+  if (!GAME) window.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.classList.contains("open")) close(); });
+  window.halmangChat = { answer, open, close, openCourse, get flow() { return flow; } }; // 시험·교체용
 })();

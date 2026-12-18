@@ -300,7 +300,7 @@
       <button type="button" id="dexBtn" class="book" style="--bk:#a8dcc4"><span class="ico">📖</span><span class="tt">도감</span></button>
       <button type="button" id="wardrobeBtn" class="book" style="--bk:#c3a6e0"><span class="ico">👗</span><span class="tt">옷장</span></button>
       <button type="button" id="guideBtn" class="book" style="--bk:#f7c08a"><span class="ico">🧭</span><span class="tt">게임 방법</span></button>
-      <a href="index.html" class="book lean" style="--bk:#a6cdee"><span class="ico">👵</span><span class="tt">코스 묻기</span></a>
+      <button type="button" id="courseBtn" class="book lean" style="--bk:#a6cdee"><span class="ico">👵</span><span class="tt">코스 묻기</span></button>
     </div>
   </div>
 </div>
@@ -367,7 +367,7 @@
     <div class="gpage">
       <div class="gbig">⛰️</div><h2>퀘스트: 오름을 깨워요</h2>
       <ul>
-        <li class="qstep"><span class="k">①</span><span><b>📚 탐험 책장 → 👵 코스 묻기</b>에서 할망에게 오늘 갈 오름 코스를 추천받아요</span></li>
+        <li class="qstep"><span class="k">①</span><span><b>📚 탐험 책장 → 👵 코스 묻기</b>를 누르면 오른쪽 아래에 <b>할망 아이콘</b>이 나타나고, 투명한 대화창에서 할망이 되물으며 오늘 갈 오름 코스를 골라 줘요</span></li>
         <li class="qstep"><span class="k">②</span><span>가족과 <b>진짜 오름</b>에 다녀오면, 섬의 잠든 오름(💤)이 <b>깨어나요</b> 🌱</span></li>
         <li class="qstep"><span class="k">③</span><span>오름이 깨어나면 <b>재료</b>를 받고, 그 오름의 <b>동물 친구</b>가 이사 와요</span></li>
         <li class="qstep"><span class="k">④</span><span>오름 앞 <b>👣 방명록</b>에 스티커 발자국을 남기면 챌린지에 +1</span></li>
@@ -432,6 +432,9 @@
     }
   }, 9000);
 </script>
+<script>window.HALMANG_MODE = "game";</script>
+<script src="oreum-data.js"></script>
+<script src="halmang-chat.js" defer></script>
 <script type="importmap">
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
 </script>
@@ -3973,7 +3976,7 @@ function openGuestbook(id) {
   else if (myAwake) action = `<p><b>어떤 발자국을 남길까요?</b></p><div class="stickers">${STICKERS.map((s, i) => `<button type="button" data-st="${i}">${s}</button>`).join("")}</div>`;
   else action = `
     <p>발자국은 <b>진짜 ${o.name}에 다녀온 탐험대원</b>만 남길 수 있어요.</p>
-    <a class="btn" href="index.html">👵 할망에게 코스 묻기</a>
+    <button class="btn" type="button" id="askCourseBtn">👵 할망에게 코스 묻기</button>
     ${onMine ? `<button class="btn demo" type="button" id="demoWake">📍 도착했어요 (시연용 · 바로 깨우기)</button>` : ""}`;
   openPanel(`
     <h3>👣 ${o.name} 발자국 방명록</h3>
@@ -3996,6 +3999,7 @@ function openGuestbook(id) {
     openGuestbook(id);
   }));
   $("climbBtn").addEventListener("click", () => { closePanel(); startClimb(player, o); });
+  const ac = $("askCourseBtn"); if (ac) ac.addEventListener("click", () => { closePanel(); openCourseChat(); });
   const dw = $("demoWake");
   if (dw) dw.addEventListener("click", () => { closePanel(); wakeOreum(o); });
 }
@@ -4765,6 +4769,11 @@ function openWardrobe() {
     if (village.char === "gorani") halmangSay("고라니는 노루와 닮았지만 뿔이 없고, 수컷은 긴 송곳니가 있단다. 육지 물가 풀숲에 살고, 제주 섬에는 노루가 산단다.");
   }));
 }
+// 코스 묻기: 새 창으로 가지 않고, 오른쪽 아래 할망 아이콘 + 게임 위에 뜨는 투명한 대화창에서 묻고 답함
+function openCourseChat() { if (window.halmangChat) window.halmangChat.openCourse(); else toast("할망이 아직 준비 중이에요. 잠시 뒤에 다시 눌러 주세요"); }
+$("courseBtn").addEventListener("click", () => started && openCourseChat());
+// 대화창이 섬의 오름을 깨울 수 있게 이어 주는 다리 (환상의 섬에 있는 오름만)
+window.__course = { has: (id) => !!OREUM_BY_ID[id], awake: (id) => island.awake.includes(id), wake: (id) => { if (OREUM_BY_ID[id]) wakeOreum(OREUM_BY_ID[id]); } };
 $("wardrobeBtn").addEventListener("click", () => started && openWardrobe());
 $("nameInput").value = village.name || "";
 const nameOk = () => $("nameInput").value.trim().length > 0;
