@@ -283,7 +283,7 @@
   @keyframes gTwinkle { 0%, 100% { transform: scale(.3); opacity: .2; } 50% { transform: scale(1); opacity: .95; } }
   .genesis.bye { opacity: 0; pointer-events: none; }
   .genesis > svg { position: absolute; left: 0; right: 0; top: 30px; bottom: 118px; width: 100%; height: calc(100% - 148px); overflow: visible; }
-  .g-flash { position: absolute; inset: 0; background: #fffbe6; opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .g-flash { position: absolute; inset: 0; background: #ffd9a0; opacity: 0; pointer-events: none; transition: opacity .6s; }
   .g-talk { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(760px, 94vw); display: flex; gap: 12px; align-items: flex-end; }
   .g-talk .face { flex: 0 0 84px; height: 84px; }
   .g-talk .bubble { flex: 1; font-size: 18px; }
@@ -1931,8 +1931,8 @@ function buildGenesis() {
   el("g", { id: "gSprouts" }, shake);
   el("g", { id: "gOreums" }, shake);
   // 한라산 (땅속에 숨어 있다가 쑥 솟아요)
-  const hw = el("g", { id: "gHalla", style: `transform-origin:${HALLA.x}px ${HALLA.y + 34}px; transform: scale(.3,0); transition: transform 1.8s cubic-bezier(.2,1.45,.4,1)` }, shake);
-  drawHalla(hw);
+  const hw = el("g", { id: "gHalla", style: `transform-origin:${HALLA.x}px ${HALLA.y + 34}px; transform: scale(.6,0); transition: transform 2.4s cubic-bezier(.25,.9,.3,1)` }, shake);
+  drawGenesisHalla(hw);
   el("g", { id: "gDust", "pointer-events": "none" }, svg);
   el("text", { id: "gTitle", x: 500, y: 42, "text-anchor": "middle", class: "place-label", "font-size": 34, opacity: 0, style: "transition: opacity 1s" }, svg).textContent = "제주섬이 태어났어요!";
 }
@@ -2047,12 +2047,44 @@ function gSprouts(start) {
     }
   });
 }
+/* 인트로의 한라산: 흙빛 산이 먼저 솟고, 아래에서부터 풀빛이 차올라요 (땅·용암 색에서 자연스럽게 이어져요) */
+function drawGenesisHalla(hw) {
+  const g = el("g", { transform: `translate(${HALLA.x},${HALLA.y})` }, hw);
+  const body = "M-150 34 Q-95 12 -48 -38 Q-22 -76 0 -84 Q22 -76 48 -38 Q95 12 150 34 Z";
+  el("ellipse", { cx: 0, cy: 36, rx: 160, ry: 12, fill: "#5a3517", opacity: .25 }, g);
+  el("path", { d: body, fill: "#8b5a33" }, g);
+  el("path", { d: "M0 -84 Q22 -76 48 -38 Q95 12 150 34 L20 34 Q14 -20 0 -84 Z", fill: "#6e4424" }, g);
+  const cp = el("clipPath", { id: "hGrowClip" }, g);
+  el("rect", { id: "hGrowRect", x: -170, y: 40, width: 340, height: 0 }, cp);
+  const gr = el("g", { "clip-path": "url(#hGrowClip)" }, g);
+  el("path", { d: body, fill: "#3eb45a" }, gr);
+  el("path", { d: "M-150 34 Q-95 12 -48 -38 Q-22 -76 0 -84 Q-6 -30 -22 34 Z", fill: "#58c76f" }, gr);
+  el("path", { d: "M0 -84 Q22 -76 48 -38 Q95 12 150 34 L20 34 Q14 -20 0 -84 Z", fill: "#2f9e4f" }, gr);
+  el("ellipse", { id: "hGlow", cx: 0, cy: -80, rx: 24, ry: 9, fill: "#ff8f24", opacity: .55, filter: "url(#crackBlur)" }, g);
+  el("ellipse", { cx: 0, cy: -80, rx: 14, ry: 5, fill: "#2a1608" }, g);
+  el("ellipse", { id: "hLava", cx: 0, cy: -80, rx: 9, ry: 3, fill: "#ff8f24", style: "transition: fill 1.6s" }, g);
+  el("path", { id: "hSnow", d: "M-27 -69 Q-12 -80 0 -84 Q12 -80 27 -69 L17 -61 L7 -69 L-3 -59 L-13 -67 Z", fill: "#fff", opacity: 0, style: "transition: opacity 1.2s" }, g);
+  el("text", { id: "hLabel", class: "place-label", x: 64, y: -62, "font-size": 15, opacity: 0, style: "transition: opacity 1s" }, g).textContent = "한라산";
+}
+function hallaGrow() {
+  const r = $("hGrowRect"), t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / 2200), h = 130 * (1 - Math.pow(1 - k, 2));
+    r.setAttribute("y", 40 - h); r.setAttribute("height", h);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  setTimeout(() => {   // 풀빛이 정상까지 오르면 눈이 쌓이고, 용암 구덩이는 푸른 호수가 돼요
+    $("hSnow").setAttribute("opacity", 1); $("hLava").setAttribute("fill", "#7fd3f0");
+    $("hGlow").setAttribute("opacity", 0); $("hLabel").setAttribute("opacity", 1);
+  }, 1900);
+}
 function gBurst() {
   G.phase = "rise"; G.settle = 14;
   window.removeEventListener("devicemotion", gMotion);
   $("gHint").classList.remove("on");
   $("gGauge").classList.remove("on");
-  $("gFlash").style.opacity = .9;
+  $("gFlash").style.opacity = .5;
   setTimeout(() => ($("gFlash").style.opacity = 0), 260);
   if (navigator.vibrate) navigator.vibrate([400, 60, 150]);
   updateCracks(100);   // 남은 금이 한꺼번에 쩍! 용암 빛이 번쩍한 뒤 사라져요
@@ -2060,8 +2092,8 @@ function gBurst() {
   for (let i = 0; i < 10; i++) setTimeout(gSmoke, i * 60);
   setTimeout(() => ($("gCracks").style.opacity = 0), 700);
   // 금이 닫히면 땅이 초록으로 물들고, 풀·나무·꽃이 한라산 둘레부터 퐁퐁 돋아나요
-  setTimeout(() => $("gGreen").setAttribute("opacity", 1), 900);
-  gSprouts(1100);
+  setTimeout(() => $("gGreen").setAttribute("opacity", 1), 1600);
+  setTimeout(hallaGrow, 1500);
   gSay("우르르르 <b>쾅!</b>");
   // 한라산이 쑥!
   setTimeout(() => {
@@ -2073,12 +2105,12 @@ function gBurst() {
   Object.values(OREUM_POS).forEach((p, i) => setTimeout(() => {
     const m = el("path", { class: "g-pop", d: `M${p.x - 16} ${p.y + 8} Q${p.x - 8} ${p.y - 14} ${p.x} ${p.y - 15} Q${p.x + 8} ${p.y - 14} ${p.x + 16} ${p.y + 8} Z`, fill: "#5f9a45", stroke: INK, "stroke-width": 1, "stroke-opacity": .5 }, $("gOreums"));
     gDust(p.x, p.y + 6);
-  }, 1500 + i * 160));
+  }, 2200 + i * 160));
   setTimeout(() => {
     $("gTitle").setAttribute("opacity", 1);
     gSay("봐라! <b>한라산이 쑥 솟아올랐구나.</b> 할망이 치마폭에 흙을 담아 날라다 놓으니, 흙빛 땅이 이렇게 초록 섬이 되고 오름들도 퐁퐁 생겨났주.");
     const b = $("gBtn"); b.textContent = "🏇 이 섬으로 탐험 떠나기"; b.style.display = "block"; b.onclick = gEnd;
-  }, 3800);
+  }, 4800);
 }
 function gEnd() {
   if (G.phase === "done") return;
