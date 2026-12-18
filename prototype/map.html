@@ -1881,10 +1881,10 @@ function buildGenesis() {
     <linearGradient id="gCuteSea" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#a6ecf0"/><stop offset="50%" stop-color="#6fd0e6"/><stop offset="100%" stop-color="#4bb6dc"/>
     </linearGradient>
-    <pattern id="gScallop" width="80" height="40" patternUnits="userSpaceOnUse">
-      <path d="M-20 12 Q0 -4 20 12 T60 12 T100 12" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>
-      <path d="M-20 32 Q0 16 20 32 T60 32 T100 32" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
-      <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="80 0" dur="9s" repeatCount="indefinite"/>
+    <pattern id="gScallop" width="200" height="110" patternUnits="userSpaceOnUse">
+      <path d="M20 20 Q40 4 60 20 T100 20" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/>
+      <path d="M110 74 Q130 58 150 74 T190 74" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
+      <animateTransform attributeName="patternTransform" type="translate" from="0 0" to="200 0" dur="22s" repeatCount="indefinite"/>
     </pattern>
     <filter id="gBlur" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>`;
   el("rect", { x: -1000, y: -700, width: 3000, height: 2000, fill: "url(#gCuteSea)" }, svg);
