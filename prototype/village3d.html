@@ -1189,14 +1189,34 @@ function addPlaceTag(text, pos) {
   const el = document.createElement("div"); el.className = "tag place"; el.textContent = text;
   $("tags").appendChild(el); placeTags.push({ el, pos });
 }
+/* 제주 돌담: 구멍 숭숭 뚫린 검은 현무암을 엇갈려 쌓음 (바람이 지나가도록 틈을 둠) */
+const BASALT_COLORS = ["#4a4643", "#56514d", "#625c57", "#524d49", "#6b655f"];
+let basaltGeos = null;
 function stoneWallPiece(rng, len = 2) {
+  if (!basaltGeos) { // 불규칙하게 찌그러뜨린 거친 돌 4종 (공유)
+    basaltGeos = [0, 1, 2, 3].map(i => {
+      const g = new THREE.IcosahedronGeometry(0.4, 1), p = g.attributes.position, r = mulberry32(900 + i);
+      for (let k = 0; k < p.count; k++) { const s = 0.93 + r() * 0.14; p.setXYZ(k, p.getX(k) * s * 1.2, p.getY(k) * s * 0.8, p.getZ(k) * s * 0.95); }
+      g.computeVertexNormals(); g.userData.shared = true; return g;
+    });
+  }
   const g = new THREE.Group();
-  for (let k = 0; k < len; k++) {
-    for (let l = 0; l < 2; l++) {
-      const st = mesh(new THREE.DodecahedronGeometry(0.36 + rng() * 0.1, 0), l ? "#55595c" : "#43474a");
-      st.position.set((k - (len - 1) / 2) * 0.62 + (l ? 0.3 : 0), 0.3 + l * 0.48, 0);
-      st.rotation.set(rng() * 3, rng() * 3, 0);
+  const rows = 3;
+  for (let l = 0; l < rows; l++) {
+    const n = len + (l % 2 ? 0 : 1);
+    for (let k = 0; k < n; k++) {
+      const st = mesh(basaltGeos[Math.floor(rng() * 4)], mat(BASALT_COLORS[Math.floor(rng() * BASALT_COLORS.length)], { flatShading: true, roughness: 1 }));
+      const sc = 0.82 + rng() * 0.38;
+      st.scale.set(sc, sc * (0.85 + rng() * 0.3), sc);
+      st.position.set((k - (n - 1) / 2) * 0.66 + (rng() - 0.5) * 0.06, 0.24 + l * 0.34, (rng() - 0.5) * 0.1);
+      st.rotation.set((rng() - 0.5) * 0.5, rng() * 6, (rng() - 0.5) * 0.4);
       g.add(st);
+      if (rng() < 0.55) { // 돌 표면의 구멍 (현무암의 숭숭한 기공)
+        const hole = mesh(new THREE.SphereGeometry(0.07 + rng() * 0.05, 6, 5), mat("#141312", { roughness: 1 }));
+        const a = rng() * Math.PI * 2;
+        hole.position.set(st.position.x + Math.cos(a) * 0.3 * sc, st.position.y + (rng() - 0.3) * 0.18, st.position.z + 0.3 * sc);
+        hole.castShadow = false; g.add(hole);
+      }
     }
   }
   return g;
@@ -1584,6 +1604,7 @@ function applySeason() {
   SM.leafA.color.set(S.leafA); SM.leafB.color.set(S.leafB); SM.cherry.color.set(S.cherry);
   hallaMat.color.set(OREUM_TINT[env.season]); landMat.color.set(OREUM_TINT[env.season]); tuftMat.color.set(TUFT_COLOR[env.season]);
   hallaAzalea.visible = env.season === "spring";
+  if (typeof islandRoot !== "undefined") islandRoot.traverse(m => { if (m.userData && m.userData.flower) m.visible = env.season !== "winter"; }); // 오름 들꽃은 겨울엔 숨김
   SM.cedar.color.set(env.season === "winter" ? "#35583a" : env.season === "spring" ? "#4a7a40" : "#3f6b3a");
   FM.conifer.color.copy(SM.cedar.color); FM.pine.color.set(env.season === "spring" ? "#55804a" : env.season === "winter" ? "#3f6440" : "#47703f");
   FM.broadA.color.set(S.leafA).lerp(new THREE.Color("#3f6e3a"), 0.25); FM.broadB.color.set(S.leafB).lerp(new THREE.Color("#3f6e3a"), 0.2); // 숲은 마을 나무보다 조금 짙게
@@ -1878,7 +1899,8 @@ const terrainCache = new Map();
 const PAL = {
   grass: new THREE.Color("#8cc06a"), dark: new THREE.Color("#69a050"), straw: new THREE.Color("#cfbd7c"),
   rock: new THREE.Color("#6b6660"), tuff: new THREE.Color("#a08a68"), wet: new THREE.Color("#5f8f4e"),
-  sleep: new THREE.Color("#a39582"), soil: new THREE.Color("#9a8264")
+  sleep: new THREE.Color("#a39582"), soil: new THREE.Color("#9a8264"),
+  light: new THREE.Color("#b9d97c"), deep: new THREE.Color("#4f8a46"), bloom: new THREE.Color("#d6c870")
 };
 function oreumColor(o, rho, th, h, slope, x, z, out) {
   const n = 0.5 + 0.5 * Math.sin(x * 1.7 + z * 2.3) * Math.sin(z * 1.3 - x * 0.7);
@@ -1897,6 +1919,17 @@ function oreumColor(o, rho, th, h, slope, x, z, out) {
   // 골짜기 주름 그늘 + 풀밭 얼룩
   out.multiplyScalar(0.9 + 0.1 * Math.sin(th * 11 + rho * 6) * Math.min(1, slope));
   if (slope < 0.35 && n > 0.75) out.lerp(PAL.straw, 0.2);
+  // 풍성한 색: 햇빛 받는 연둣빛 풀밭 · 기슭의 짙은 초록 · 가파른 곳의 흙과 현무암 · 잔잔한 얼룩
+  if (o.id !== "seongsan") {
+    const k = (o.id === "saebyeol" || o.id === "akkeun") ? 0.45 : 1;
+    const n2 = 0.5 + 0.5 * Math.sin(x * 0.55 + 1.3) * Math.sin(z * 0.62 - 0.4);
+    const n3 = 0.5 + 0.5 * Math.sin(x * 3.1 + z * 2.7) * Math.sin(x * 2.3 - z * 3.4);
+    out.lerp(PAL.light, Math.max(0, n2 - 0.45) * 0.95 * k);
+    out.lerp(PAL.deep, Math.max(0, 0.5 - n2) * 0.7 * k * smoothstep01((rho - 0.3) / 0.6));
+    if (slope > 0.7) out.lerp(PAL.soil, Math.min(0.45, (slope - 0.7) * 0.9) * (0.5 + n3 * 0.5));
+    if (slope > 1.05) out.lerp(PAL.rock, Math.min(0.55, (slope - 1.05) * 1.1));
+    out.multiplyScalar(0.94 + 0.12 * n3);
+  }
   return out;
 }
 const tuftMat = addWind(new THREE.MeshStandardMaterial({ color: "#6fa84f", roughness: 0.9, vertexColors: true, side: THREE.DoubleSide }), 1);
@@ -1904,7 +1937,7 @@ const TUFT_COLOR = { spring: "#86bd5e", summer: "#5f9a48", autumn: "#c4ad6a", wi
 function terrainGeo(o, awake) {
   const key = o.id + (awake ? "1" : "0");
   if (terrainCache.has(key)) return terrainCache.get(key);
-  const RINGS = 24, SEGS = 72, R = o.r, e = 0.04;
+  const RINGS = 34, SEGS = 104, R = o.r, e = 0.04;
   const pos = [], nor = [], col = [], idx = [];
   const c = new THREE.Color();
   for (let i = 0; i <= RINGS; i++) {
@@ -2009,19 +2042,37 @@ function addSurfaceDetail(g, o, awake, rng) {
   const crater = { geumoreum: 0.3, akkeun: 0.5, seongsan: 0.6, darangshi: 0.3 }[o.id] || 0;
   const reedy = o.id === "saebyeol" || o.id === "akkeun";
   const tufts = [], bushes = [], stones = [];
-  for (let k = 0; k < (reedy ? 50 : 140); k++) {
+  for (let k = 0; k < (reedy ? 110 : 300); k++) {
     const rho = 0.08 + rng() * 0.9, th = rng() * Math.PI * 2;
     if (rho < crater && o.id !== "darangshi") continue;
     tufts.push({ p: oreumPoint(o, rho, th, -0.04), s: 0.7 + rng() * 0.8, ry: rng() * 6, rx: (rng() - .5) * 0.3 });
   }
-  const nb = o.id === "nokkome" ? 0 : o.id === "yongnuni" ? 6 : 16;
+  const nb = o.id === "nokkome" ? 0 : o.id === "yongnuni" ? 12 : 34;
   for (let k = 0; k < nb; k++) { const rho = 0.5 + rng() * 0.48, th = rng() * Math.PI * 2; bushes.push({ p: oreumPoint(o, rho, th, -0.06), s: 0.7 + rng() * 0.7, ry: rng() * 6 }); }
-  for (let k = 0; k < 14; k++) { const rho = 0.2 + rng() * 0.8, th = rng() * Math.PI * 2; stones.push({ p: oreumPoint(o, rho, th, -0.06), s: 0.6 + rng() * 0.9, ry: rng() * 6, rx: rng() }); }
+  for (let k = 0; k < 38; k++) { const rho = 0.2 + rng() * 0.8, th = rng() * Math.PI * 2; stones.push({ p: oreumPoint(o, rho, th, -0.06), s: 0.6 + rng() * 0.9, ry: rng() * 6, rx: rng() }); }
   if (awake) {
     g.add(instanced(FG.tuft, tuftMat, tufts, false));
     g.add(forestMesh(TREE_GEO.shrub, FM.shrub, bushes.map(b => ({ ...b, k: 0.85 + (b.ry % 1) * 0.25 }))));
+    // 들꽃 (유채빛 노랑 · 들국화 흰색 · 제비꽃 보라) — 겨울엔 숨김
+    [["#f6d24a", 38], ["#ffffff", 30], ["#c9a6ee", 22]].forEach(([c, n]) => {
+      const it = [];
+      for (let k = 0; k < (reedy ? n * 0.4 : n); k++) {
+        const rho = 0.15 + rng() * 0.82, th = rng() * Math.PI * 2;
+        if (rho < crater) continue;
+        it.push({ p: oreumPoint(o, rho, th, 0.1), s: 0.4 + rng() * 0.25 });
+      }
+      const m = instanced(FG.flower, mat(c, { roughness: 0.7 }), it, false);
+      m.userData.flower = true; m.visible = env.season !== "winter"; g.add(m);
+    });
   }
-  g.add(instanced(FG.stone, mat("#4b4f52", { flatShading: true }), stones));
+  // 현무암 바위 덩이: 비탈 곳곳에 울퉁불퉁 솟은 검은 바위
+  const crags = [];
+  for (let k = 0; k < 12; k++) {
+    const rho = 0.3 + rng() * 0.68, th = rng() * Math.PI * 2;
+    crags.push({ p: oreumPoint(o, rho, th, -0.12), sx: 0.5 + rng() * 0.7, sy: 0.22 + rng() * 0.3, sz: 0.5 + rng() * 0.6, ry: rng() * 6, rz: (rng() - 0.5) * 0.3 });
+  }
+  g.add(instanced(FG.crag, mat("#4f4a46", { flatShading: true }), crags));
+  g.add(instanced(FG.stone, mat("#4a4744", { flatShading: true }), stones));
   // 탐방로 입구 표지석 (현무암 + 이름판)
   const head = trailFor(o)[0], nx = trailFor(o)[1];
   const sign = new THREE.Group();
@@ -2122,6 +2173,9 @@ function buildFeatures(g, o, awake) {
     g.add(instanced(FG.crag, mat(awake ? "#86806a" : "#8f8578", { flatShading: true }), rocks));
     if (awake) plantForest(g, "pine", forestSpots(o, rng, { n: 8, rhoMin: 0.78, rhoMax: 0.97, clusters: 2, spread: 0.12, gap: 0.5, sMin: 0.5, sMax: 0.8, skip: (rho, th) => Math.cos(th - seaAngle(o)) > -0.2 })); // 바닷바람 맞는 곰솔
   }
+  // 더 풍성하게: 기슭에 활엽수·소나무 군락을 조금 더
+  if (o.id === "dodubong" || o.id === "geumoreum") plantForest(g, "broad", forestSpots(o, rng, { n: 9, rhoMin: o.id === "geumoreum" ? 0.78 : 0.45, rhoMax: 0.96, clusters: 2, spread: 0.16, gap: 0.5, sMin: 0.55, sMax: 0.85 }), awake);
+  if (o.id === "saebyeol") plantForest(g, "pine", forestSpots(o, rng, { n: 8, rhoMin: 0.86, rhoMax: 0.98, clusters: 2, spread: 0.12, gap: 0.5, sMin: 0.5, sMax: 0.8 }), awake);
 }
 
 function disposeTree(root) {
@@ -2422,7 +2476,7 @@ const HAIR_TEX = (() => {
 })();
 const hairMatCache = new Map();
 function hairMat(color) {
-  if (!hairMatCache.has(color)) hairMatCache.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, side: THREE.DoubleSide })); // 가닥 무늬 없이 매끈한 머리
+  if (!hairMatCache.has(color)) hairMatCache.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0, side: THREE.DoubleSide })); // 가닥 무늬 없이 매끈하고, 얼굴·옷과 같은 무광 질감
   return hairMatCache.get(color);
 }
 // 정수리에서 흘러내리는 머리 한 장. cfg.endY(u): 방향 u(0=앞, ±π=뒤)의 머리끝 높이, cfg.front(u): 앞머리 구간(1)
@@ -2543,7 +2597,7 @@ function buildHumanHair(H, P, o, hairM, hasHat) {
   } else if (style === "halfup") {
     // 반묶음: 옆으로 쓸어 넘긴 앞머리 + 어깨까지 내려와 물결치다 끝이 바깥으로 뻗는 머리
     const front = u => smooth01(0.85, 0.6, au(u));
-    cfg = { front, hang: true, curl: -0.07, wave: 0.022, endY: u => { const b = -0.62 - 0.04 * backW(u); return b + (0.2 - b) * front(u); }, sweep: -0.3, bangJag: 0.06, jag: 0.06, clumps: 11, part: -0.5 };
+    cfg = { front, hang: true, curl: 0.07, inward: 0.1, wave: 0.01, endY: u => { const b = -0.5 - 0.04 * backW(u); return b + (0.2 - b) * front(u); }, sweep: -0.3, bangJag: 0.05, jag: 0.035, clumps: 11, part: -0.5 };
   } else {
     // 묶음 머리·양갈래·똥머리: 뒤로 빗어 넘겨 머리에 붙은 머리 + 앞머리
     const front = u => smooth01(1.0, 0.62, au(u));
@@ -2571,6 +2625,7 @@ function buildHumanHair(H, P, o, hairM, hasHat) {
     const band = o.ribbon ? shade(accent, 0.92) : "#ec8a7e"; // 산호빛 땋은 끈
     for (const p of spots) {
       const g = new THREE.Group(); g.position.copy(p).multiplyScalar(1.04); g.lookAt(p.clone().multiplyScalar(2)); g.rotateX(Math.PI / 2);
+      const root = mesh(new THREE.SphereGeometry(0.2, 18, 12), hairM); root.scale.set(1, 0.6, 1); root.position.y = -0.04; g.add(root); // 머리에 이어지는 밑동
       g.add(makeBunCoil(hairM, 0.19));
       const br = makeBraidBand(band, 0.2, !hasHat); br.position.y = 0.015; br.rotation.y = p.x < 0 ? Math.PI : 0; g.add(br);
       H.add(g);
@@ -2587,6 +2642,7 @@ function buildHumanHair(H, P, o, hairM, hasHat) {
     // 반묶음 똥머리: 정수리에 살짝 삐져나온 작은 번 + 어깨에 닿는 웨이브 단발 (끝이 바깥으로 동글 뻗침), 옆머리에 꽃 핀
     if (!hasHat) {
       const p = new THREE.Vector3(0.1, 0.6, -0.12), g = new THREE.Group(); g.position.copy(p); g.lookAt(p.clone().multiplyScalar(2)); g.rotateX(Math.PI / 2);
+      const root = mesh(new THREE.SphereGeometry(0.16, 16, 12), hairM); root.scale.set(1, 0.6, 1); root.position.y = -0.03; g.add(root);
       g.add(makeBunCoil(hairM, 0.15, true)); H.add(g);
       const fl = makeFlowerClip(o.ribbon ? accent : shade(o.hair || "#a0704a", 1.4), 1.15); fl.position.set(0.44, 0.3, 0.3); fl.lookAt(1.3, 0.8, 1.0); H.add(fl);
     }
@@ -4382,9 +4438,9 @@ function updateBugs(dt) {
   const p = player.obj.position;
   bugSpawnT -= dt;
   if (bugSpawnT <= 0) {
-    bugSpawnT = 1.6;
+    bugSpawnT = 4.5; // 벌레는 가끔만 (예전엔 1.6초마다)
     const avail = BUGS.filter(bugOK);
-    if (avail.length && bugs.length < 6) {
+    if (avail.length && bugs.length < 3 && Math.random() < 0.6) {
       const def = avail[Math.floor(Math.random() * avail.length)];
       const a = Math.random() * Math.PI * 2, d = 5 + Math.random() * 11;
       const x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
