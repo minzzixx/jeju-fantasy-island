@@ -268,9 +268,9 @@
   .intro-card .bubble { margin: 14px 0; border-radius: 18px; text-align: left; }
 
   /* ===== 첫 장면: 흙빛 섬 → 지진 → 초록 섬 ===== */
-  .genesis { position: fixed; inset: 0; z-index: 40; background: linear-gradient(#bfe3ea, #8cc4d4); overflow: hidden; transition: opacity .9s; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .genesis { position: fixed; inset: 0; z-index: 40; background: linear-gradient(#5db6d6, #5db6d6); overflow: hidden; transition: opacity .9s; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .genesis.bye { opacity: 0; pointer-events: none; }
-  .genesis > svg { position: absolute; left: 0; right: 0; top: 30px; bottom: 118px; width: 100%; height: calc(100% - 148px); }
+  .genesis > svg { position: absolute; left: 0; right: 0; top: 30px; bottom: 118px; width: 100%; height: calc(100% - 148px); overflow: visible; }
   .g-flash { position: absolute; inset: 0; background: #fffbe6; opacity: 0; pointer-events: none; transition: opacity .35s; }
   .g-talk { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(760px, 94vw); display: flex; gap: 12px; align-items: flex-end; }
   .g-talk .face { flex: 0 0 84px; height: 84px; }
@@ -1866,12 +1866,12 @@ function buildGenesis() {
     <filter id="crackBlur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>
 
   </defs>`;
-  el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#seaG)" }, svg);
-  el("rect", { x: -100, y: -100, width: 1200, height: 700, fill: "url(#waves)" }, svg);
+  el("rect", { x: -1000, y: -700, width: 3000, height: 2000, fill: "url(#seaG)" }, svg);
+  el("rect", { x: -1000, y: -700, width: 3000, height: 2000, fill: "url(#waves)" }, svg);
   const shake = el("g", { id: "gShake" }, svg);
   const d = smoothClosed(COAST);
-  el("path", { d, fill: "#d8b888", transform: "translate(0,5)", filter: "url(#rough)" }, shake);
-  el("path", { id: "gLand", d, fill: "url(#dirtG)", stroke: "#e8d1a6", "stroke-width": 7, filter: "url(#rough)" }, shake);
+  el("path", { d, fill: "#d8b888", transform: "translate(0,5)" }, shake);
+  el("path", { id: "gLand", d, fill: "url(#dirtG)", stroke: "#e8d1a6", "stroke-width": 7 }, shake);
   // 흙빛 땅의 돌멩이
   for (let i = 0; i < 26; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
@@ -1883,9 +1883,9 @@ function buildGenesis() {
   buildCracks(cracks, $("gLand"));
   // 초록 섬 (흙빛 땅이 부드럽게 초록으로 물들어요)
   const green = el("g", { id: "gGreen", opacity: 0, style: "transition: opacity 1.8s ease-in-out" }, shake);
-  el("path", { d, fill: "#f1dfae", transform: "translate(0,5)", filter: "url(#rough)" }, green);
-  el("path", { d, fill: "url(#greenG)", stroke: "#f4e6bd", "stroke-width": 7, filter: "url(#rough)" }, green);
-  el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-opacity": .55, filter: "url(#rough)" }, shake);
+  el("path", { d, fill: "#f1dfae", transform: "translate(0,5)" }, green);
+  el("path", { d, fill: "url(#greenG)", stroke: "#f4e6bd", "stroke-width": 7 }, green);
+  el("path", { d, fill: "none", stroke: INK, "stroke-width": 1.6, "stroke-opacity": .55 }, shake);
   el("g", { id: "gSprouts" }, shake);
   el("g", { id: "gOreums" }, shake);
   // 한라산 (땅속에 숨어 있다가 쑥 솟아요)
