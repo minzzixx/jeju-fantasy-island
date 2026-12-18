@@ -464,7 +464,7 @@ const STICKERS = ["👣 다녀갔어요!", "💪 끝까지 올랐어요", "🌬�
 
 const NEIGHBORS = [
   { id: "halla",   name: "한라", outfit: "hiking", face: 0, shirt: "#e9785b", pants: "#3f5566", hat: "#f4c430", band: "#e9785b", hair: "#3b2a20", style: "short",   umbrella: "#f4c430", awake: ["saebyeol", "seongsan", "dodubong", "sarabong"], seed: 11 },
-  { id: "yuchae",  name: "유채", outfit: "hanbok", face: 1, ribbon: "#fff3b8", shirt: "#f4c430", pants: "#6d8a5a", hat: "#7fae63", band: "#ffffff", hair: "#f4a6b8", style: "pigtail", umbrella: "#7fae63", awake: ["sarabong", "akkeun"], seed: 22 },
+  { id: "yuchae",  name: "유채", outfit: "hanbok", face: 1, ribbon: "#fff3b8", shirt: "#f4c430", pants: "#6d8a5a", hat: "#7fae63", band: "#ffffff", hair: "#f4a6b8", style: "halfup", umbrella: "#7fae63", awake: ["sarabong", "akkeun"], seed: 22 },
   { id: "badang",  name: "바당", outfit: "haenyeo", face: 2, shirt: "#2f7fa3", pants: "#e9e2cf", hat: "#ffffff", band: "#2f7fa3", hair: "#1f1a17", style: "short",   umbrella: "#2f7fa3", awake: ["seongsan", "akkeun", "geumoreum"], seed: 33 },
   { id: "byeolbi", name: "별비", outfit: "casual", face: 4, ribbon: "#cfe3fa", shirt: "#b48ad8", pants: "#4a4060", hat: "", band: "#ffffff", hair: "#c3a6e0", style: "bun",     umbrella: "#b48ad8", awake: ["saebyeol"], seed: 44 },
   { id: "gyuri",   name: "귤이", outfit: "galot", face: 5, shirt: "#b8642e", pants: "#4a5a6a", hat: "#5c8a4a", band: "#f4c430", hair: "#f6dc8a", style: "bob",     umbrella: "#f08a24", awake: ["dodubong", "geumoreum", "saebyeol", "sarabong", "akkeun", "seongsan"], seed: 55 },
@@ -2419,12 +2419,12 @@ const HAIR_TEX = (() => {
 })();
 const hairMatCache = new Map();
 function hairMat(color) {
-  if (!hairMatCache.has(color)) hairMatCache.set(color, new THREE.MeshStandardMaterial({ color, map: HAIR_TEX.map, bumpMap: HAIR_TEX.bump, bumpScale: 1.2, roughness: 0.72, metalness: 0, side: THREE.DoubleSide }));
+  if (!hairMatCache.has(color)) hairMatCache.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, side: THREE.DoubleSide })); // 가닥 무늬 없이 매끈한 머리
   return hairMatCache.get(color);
 }
 // 정수리에서 흘러내리는 머리 한 장. cfg.endY(u): 방향 u(0=앞, ±π=뒤)의 머리끝 높이, cfg.front(u): 앞머리 구간(1)
 function hairShellGeo(cfg) {
-  const { R = 0.6, U = 160, V = 36, endY, front, hang = false, inward = 0, curl = 0.05, clumps = 9, jag = 0.025, bangJag = 0.05, sweep = 0, part = null } = cfg;
+  const { R = 0.575, U = 160, V = 36, endY, front, hang = false, inward = 0, curl = 0.05, clumps = 9, jag = 0.025, bangJag = 0.05, sweep = 0, part = null, wave = 0 } = cfg;
   const pos = [], uv = [], idx = [];
   for (let i = 0; i <= U; i++) {
     const u0 = -Math.PI + i / U * Math.PI * 2, f = front(u0);
@@ -2438,11 +2438,11 @@ function hairShellGeo(cfg) {
       const s = j / V * S, k = s / S, u = u0 + sw * f * k * k;
       const e = s <= s1 ? Math.PI / 2 - s / R : 0, d = s <= s1 ? 0 : s - s1;
       const tuck = curl * smooth01(S - 0.13, S, s); // 끝은 안으로 둥글게 말려 도톰해 보임
-      let r = R * (1 + 0.06 * smooth01(1.3, Math.PI, Math.abs(u0)) * Math.cos(e)) // 뒤통수 볼륨
+      let r = R * (1 + 0.035 * smooth01(1.3, Math.PI, Math.abs(u0)) * Math.cos(e)) // 뒤통수 볼륨
         - 0.03 * f * smooth01(0.9, 0.2, e);                                       // 앞머리는 이마에 붙게
       if (part !== null) r -= 0.02 * Math.exp(-(((u0 - part) / 0.06) ** 2)) * smooth01(0.3, 1.0, e); // 가르마
       let hr = (r - tuck) * Math.cos(e), y = (r - tuck * 0.4) * Math.sin(e);
-      if (d > 0) { hr = r - inward * d - tuck; y = -d; }
+      if (d > 0) { hr = r - inward * d - tuck + wave * Math.sin(d * 9 + u0 * 2) * smooth01(0, 0.12, d); y = -d; }
       pos.push(Math.sin(u) * hr, y, Math.cos(u) * hr); uv.push(i / U * 2, k);
     }
   }
@@ -2477,6 +2477,54 @@ function makeBow(color, s = 1) {
   const knot = mesh(new THREE.SphereGeometry(0.055, 12, 10), m); knot.scale.set(1, 1, 0.7); g.add(knot);
   g.scale.setScalar(s); return g;
 }
+// 돌돌 말아 올린 똥머리: 가운데 둥근 덩이 + 감긴 결 두 겹 + 꼭대기 작은 말림 (로컬 +y가 머리 바깥쪽)
+function makeBunCoil(hairM, r, messy = false) {
+  const g = new THREE.Group();
+  const core = mesh(new THREE.SphereGeometry(r, 24, 16), hairM); core.scale.set(1, 0.86, 1); core.position.y = r * 0.85; g.add(core);
+  [[0.92, 0.36, 0.62, 0.1], [0.7, 0.33, 1.02, -0.16]].forEach(([rr, tt, y, tilt], i) => {
+    const t = mesh(new THREE.TorusGeometry(r * rr, r * tt, 12, 28), hairM); t.rotation.set(Math.PI / 2 + tilt, 0, i * 0.8); t.position.y = r * y; g.add(t);
+  });
+  const top = mesh(new THREE.SphereGeometry(r * 0.42, 14, 10), hairM); top.position.set(r * 0.12, r * 1.48, r * 0.05); g.add(top);
+  if (messy) { // 반묶음 똥머리는 끝이 살짝 삐져나와 동글게 말림
+    const curlT = mesh(roundTube([[0, 0, 0], [r * 0.4, r * 0.35, 0], [r * 0.85, r * 0.2, r * 0.1], [r * 0.95, -r * 0.2, r * 0.15]], r * 0.28, 20, 10), hairM);
+    curlT.position.set(r * 0.55, r * 0.75, -r * 0.2); g.add(curlT);
+  }
+  return g;
+}
+// 똥머리 밑동을 감는 땋은 머리끈 (작은 매듭이 번갈아 기울어짐) + 늘어진 리본 끈 두 가닥
+function makeBraidBand(color, r, tails = true) {
+  const g = new THREE.Group(), m = mat(color, { roughness: 0.65 }), mD = mat(shade(color, 0.85), { roughness: 0.65 });
+  const N = 16;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2, k = mesh(new THREE.SphereGeometry(r * 0.26, 10, 8), i % 2 ? m : mD);
+    k.scale.set(1.5, 0.75, 0.75); k.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    k.rotation.set(0, -a + Math.PI / 2, (i % 2 ? 1 : -1) * 0.6); g.add(k);
+  }
+  if (tails) for (const s of [-1, 1]) {
+    const t = mesh(new THREE.BoxGeometry(r * 0.32, r * 1.5, r * 0.06), m);
+    t.position.set(r * 0.95, -r * 0.6, s * r * 0.22); t.rotation.set(s * 0.25, 0, 0.35); g.add(t);
+    const tip = mesh(new THREE.ConeGeometry(r * 0.2, r * 0.25, 3), m); tip.position.set(r * 0.95 + r * 0.25, -r * 1.3, s * r * 0.26); tip.rotation.set(0, 0, Math.PI + 0.35); g.add(tip);
+  }
+  return g;
+}
+// 앞머리에 꽂는 노란 별 핀
+function makeStarClip(s = 1) {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 0.045 : 0.1; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; i ? sh.lineTo(x, y) : sh.moveTo(x, y); }
+  sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 3 });
+  geo.center();
+  const g = new THREE.Group(); g.add(mesh(geo, mat("#f6d44a", { roughness: 0.45 })));
+  const pin = mesh(new THREE.BoxGeometry(0.14, 0.022, 0.012), "#e8736a"); pin.position.set(0.09, -0.015, -0.02); pin.rotation.z = 0.35; g.add(pin);
+  g.scale.setScalar(s); return g;
+}
+// 다섯 잎 꽃 핀
+function makeFlowerClip(color, s = 1) {
+  const g = new THREE.Group(), m = mat(color, { roughness: 0.55 });
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, p = mesh(new THREE.SphereGeometry(0.06, 12, 8), m); p.scale.set(1.45, 0.8, 0.45); p.position.set(Math.cos(a) * 0.07, Math.sin(a) * 0.07, 0); p.rotation.z = a; g.add(p); }
+  const c = mesh(new THREE.SphereGeometry(0.032, 10, 8), shade(color, 0.8)); c.position.z = 0.02; g.add(c);
+  g.scale.setScalar(s); return g;
+}
 function buildHumanHair(H, P, o, hairM, hasHat) {
   const style = o.style || "short";
   const accent = o.ribbon || "#f7c6d4"; // 머리끈·리본 (파스텔)
@@ -2489,13 +2537,17 @@ function buildHumanHair(H, P, o, hairM, hasHat) {
   } else if (style === "bob") {
     const front = u => smooth01(0.82, 0.6, au(u));
     cfg = { front, hang: true, curl: 0.1, endY: u => { const b = -0.4 - 0.03 * backW(u); return b + (0.2 - b) * front(u); }, bangJag: 0.045, jag: 0.02, clumps: 10, part: 0.45 };
+  } else if (style === "halfup") {
+    // 반묶음: 옆으로 쓸어 넘긴 앞머리 + 어깨까지 내려와 물결치다 끝이 바깥으로 뻗는 머리
+    const front = u => smooth01(0.85, 0.6, au(u));
+    cfg = { front, hang: true, curl: -0.07, wave: 0.022, endY: u => { const b = -0.62 - 0.04 * backW(u); return b + (0.2 - b) * front(u); }, sweep: -0.3, bangJag: 0.06, jag: 0.06, clumps: 11, part: -0.5 };
   } else {
     // 묶음 머리·양갈래·똥머리: 뒤로 빗어 넘겨 머리에 붙은 머리 + 앞머리
     const front = u => smooth01(1.0, 0.62, au(u));
     cfg = { front, endY: u => { const b = -0.08 + (-0.44 + 0.08) * backW(u); return b + (0.22 - b) * front(u); }, bangJag: 0.05, jag: 0.015, curl: 0.03,
       sweep: style === "pony" ? -0.25 : style === "pigtail" ? (u => Math.sign(u) * 0.25) : 0, part: style === "pigtail" ? 0 : null };
   }
-  const shell = mesh(hairShellGeo(cfg), hairM); shell.position.z = -0.01; H.add(shell);
+  const shell = mesh(hairShellGeo(cfg), hairM); shell.position.z = -0.01; shell.scale.set(1, 0.97, 0.985); H.add(shell); // 두상에 딱 맞게 감싸기
   const tails = [];
   const scrunchie = (pos) => { const t = mesh(new THREE.TorusGeometry(0.08, 0.04, 10, 18), mat(accent, { roughness: 0.7 })); t.position.copy(pos); t.lookAt(pos.clone().multiplyScalar(3)); H.add(t); };
   if (style === "pony") {
@@ -2511,12 +2563,30 @@ function buildHumanHair(H, P, o, hairM, hasHat) {
       g.rotation.z = s * 0.15; H.add(g); tails.push({ g, rx: 0, rz: s * 0.15 });
     }
   } else if (style === "bun") {
-    // 똥머리: 머리 위 양쪽에 동그란 번 + 한쪽에 리본 (모자를 쓰면 뒷목에 하나)
-    const spots = hasHat ? [new THREE.Vector3(0, -0.2, -0.6)] : [new THREE.Vector3(-0.38, 0.44, -0.14), new THREE.Vector3(0.38, 0.44, -0.14)];
+    // 양쪽 똥머리: 돌돌 감아 올린 번 + 밑동을 감은 땋은 머리끈과 늘어진 리본 끈, 볼 옆으로 내린 옆머리, 앞머리엔 별 핀 (모자를 쓰면 뒷목에 하나)
+    const spots = hasHat ? [new THREE.Vector3(0, -0.2, -0.6)] : [new THREE.Vector3(-0.4, 0.45, -0.1), new THREE.Vector3(0.4, 0.45, -0.1)];
+    const band = o.ribbon ? shade(accent, 0.92) : "#ec8a7e"; // 산호빛 땋은 끈
     for (const p of spots) {
-      const bun = mesh(new THREE.SphereGeometry(0.2, 24, 16), hairM); bun.position.copy(p); bun.lookAt(p.clone().multiplyScalar(2)); bun.rotateX(Math.PI / 2); H.add(bun);
+      const g = new THREE.Group(); g.position.copy(p).multiplyScalar(1.04); g.lookAt(p.clone().multiplyScalar(2)); g.rotateX(Math.PI / 2);
+      g.add(makeBunCoil(hairM, 0.19));
+      const br = makeBraidBand(band, 0.2, !hasHat); br.position.y = 0.015; br.rotation.y = p.x < 0 ? Math.PI : 0; g.add(br);
+      H.add(g);
     }
-    if (!hasHat) { const bow = makeBow(accent, 1.15); bow.position.set(0.3, 0.42, 0.2); bow.rotation.set(-0.5, 0.5, -0.5); H.add(bow); }
+    if (!hasHat) {
+      for (const s of [-1, 1]) { // 귀 앞으로 내려온 옆머리 (살랑살랑)
+        const g = new THREE.Group(); g.position.set(s * 0.5, 0.14, 0.3);
+        g.add(mesh(roundTube([[0, 0, 0], [s * 0.05, -0.16, -0.01], [s * 0.07, -0.34, -0.02], [s * 0.03, -0.5, 0.02]], 0.08, 24, 12), hairM));
+        H.add(g); tails.push({ g, rx: 0, rz: 0 });
+      }
+      const star = makeStarClip(0.8); star.position.set(0.3, 0.36, 0.44); star.rotation.set(-0.45, 0.5, -0.25); H.add(star);
+    }
+  } else if (style === "halfup") {
+    // 반묶음 똥머리: 정수리에 살짝 삐져나온 작은 번 + 어깨에 닿는 웨이브 단발 (끝이 바깥으로 동글 뻗침), 옆머리에 꽃 핀
+    if (!hasHat) {
+      const p = new THREE.Vector3(0.1, 0.6, -0.12), g = new THREE.Group(); g.position.copy(p); g.lookAt(p.clone().multiplyScalar(2)); g.rotateX(Math.PI / 2);
+      g.add(makeBunCoil(hairM, 0.15, true)); H.add(g);
+      const fl = makeFlowerClip(o.ribbon ? accent : shade(o.hair || "#a0704a", 1.4), 1.15); fl.position.set(0.44, 0.3, 0.3); fl.lookAt(1.3, 0.8, 1.0); H.add(fl);
+    }
   }
   if (style === "pigtail" && !hasHat) { const bow = makeBow(accent, 0.7); bow.position.set(-0.36, 0.42, 0.26); bow.rotation.set(-0.5, -0.4, 0.4); H.add(bow); } // 작은 리본 핀
   P.hairTails = tails;
@@ -4667,7 +4737,7 @@ function openWardrobe() {
     <label style="display:block;margin-top:10px;font-weight:800">색</label>
     <div class="swatches" id="wdColors">${o.colors.map(c => `<button type="button" data-col="${c}" style="background:${c}" class="${c === village.shirt ? "on" : ""}"></button>`).join("")}</div>
     ${(village.char || "human") === "human" ? `<label style="display:block;margin-top:10px;font-weight:800">머리 모양</label>
-    <div class="seg" style="grid-template-columns:repeat(5,1fr)">${[["short", "짧은 머리"], ["bob", "단발"], ["pony", "묶음 머리"], ["pigtail", "양갈래"], ["bun", "똥머리"]].map(([k, n]) => `<button type="button" data-hs="${k}" class="${(village.style || "short") === k ? "on" : ""}">${n}</button>`).join("")}</div>
+    <div class="seg" style="grid-template-columns:repeat(3,1fr)">${[["short", "짧은 머리"], ["bob", "단발"], ["pony", "묶음 머리"], ["pigtail", "양갈래"], ["bun", "양쪽 똥머리"], ["halfup", "반묶음"]].map(([k, n]) => `<button type="button" data-hs="${k}" class="${(village.style || "short") === k ? "on" : ""}">${n}</button>`).join("")}</div>
     <label style="display:block;margin-top:10px;font-weight:800">머리 색</label>
     <div class="swatches">${HAIRS.map(c => `<button type="button" data-hc="${c}" style="background:${c}" class="${c === (village.hair || HAIRS[0]) ? "on" : ""}"></button>`).join("")}</div>
     <label style="display:block;margin-top:10px;font-weight:800">리본·머리끈 색</label>
