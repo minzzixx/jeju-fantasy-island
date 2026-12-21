@@ -101,6 +101,29 @@
     }
     msgEl = box.querySelector("#cloudMsg");
   }
+  /* 관리자가 서버에서 고친 오름 정보를 게임에 반영 (실패하면 파일 자료를 그대로 씀) */
+  async function applyServerOreums() {
+    try {
+      if (typeof OREUMS === "undefined") return;
+      const { data, error } = await sb.from("oreums").select("id,name,minutes,min_age,data");
+      if (error || !data) return;
+      const str = (v, max) => typeof v === "string" && v.trim() && v.length <= max;
+      let n = 0;
+      data.forEach((row) => {
+        const o = OREUMS.find((x) => x.id === row.id); if (!o) return;
+        const d = row.data || {};
+        if (str(row.name, 20)) o.name = row.name;
+        if (Number.isFinite(row.minutes) && row.minutes >= 5 && row.minutes <= 300) o.minutes = row.minutes;
+        if (Number.isFinite(row.min_age) && row.min_age >= 3 && row.min_age <= 15) o.minAge = row.min_age;
+        if (str(d.region, 10)) o.region = d.region;
+        if (str(d.feature, 80)) o.feature = d.feature;
+        if (str(d.source, 120)) o.source = d.source;
+        if (d.story && o.story) { if (str(d.story.young, 4000)) o.story.young = d.story.young; if (str(d.story.old, 4000)) o.story.old = d.story.old; }
+        n++;
+      });
+      cloud.oreumsFromServer = n;
+    } catch (e) { /* 파일 자료 사용 */ }
+  }
   /* 📒 내 기록: 깨운 오름 + (로그인했다면) 지난 코스 기록 */
   function recCss() {
     const s = document.createElement("style");
@@ -156,7 +179,7 @@
     if (card) { box = document.createElement("div"); box.id = "cloudBox"; const anchor = card.querySelector("label[for=nameInput]"); card.insertBefore(box, anchor || card.firstChild); }
     const { data } = await sb.auth.getSession();
     cloud.user = data.session ? data.session.user : null; cloud.ready = true; render();
-    addRecBtn(); showNotice(); if (cloud.user) pull();
+    addRecBtn(); showNotice(); applyServerOreums(); if (cloud.user) pull();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
