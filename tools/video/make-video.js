@@ -41,7 +41,7 @@ const dur = (f) => parseFloat(run('ffprobe', ['-v', 'error', '-show_entries', 'f
   run('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'tts.ps1'), 'clips.json'], { cwd: build });
   const FILTER = {
     calm: 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,rubberband=pitch=0.98:tempo=1.04,equalizer=f=180:t=q:w=1:g=3,highshelf=f=4500:g=-6,lowpass=f=6500,aecho=0.9:0.25:35:0.15,volume=4.3',
-    cute: 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,rubberband=pitch=1.34:tempo=1.12,equalizer=f=3200:t=q:w=1.2:g=2,highshelf=f=6000:g=-3,volume=1.45',
+    cute: 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,rubberband=pitch=1.34:tempo=0.98,equalizer=f=3200:t=q:w=1.2:g=2,highshelf=f=6000:g=-3,volume=1.45',
   };
   cfg.slides.forEach((s) => s.beats.forEach((b) => {
     if (!b.id) return;
@@ -123,11 +123,11 @@ const dur = (f) => parseFloat(run('ffprobe', ['-v', 'error', '-show_entries', 'f
     // 4) 방명록
     add(m.step4, m.end, D[3]);
     let f = '';
-    segs.forEach((s, i) => { f += `[0:v]trim=start=${s.a.toFixed(3)}:end=${s.b.toFixed(3)},setpts=(PTS-STARTPTS)*${(s.target / (s.b - s.a)).toFixed(5)},fps=30[g${i}];`; });
+    segs.forEach((s, i) => { f += `[0:v]trim=start=${s.a.toFixed(3)}:end=${s.b.toFixed(3)},setpts=(PTS-STARTPTS)*${Math.min(1.2, s.target / (s.b - s.a)).toFixed(5)},fps=30,tpad=stop_mode=clone:stop_duration=${Math.max(0, s.target - (s.b - s.a) * 1.2).toFixed(3)}[g${i}];`; });
     f += segs.map((_, i) => `[g${i}]`).join('') + `concat=n=${segs.length}:v=1:a=0,scale=1920:1080:flags=lanczos,format=yuv420p[o]`;
     fs.writeFileSync(path.join(build, 'demo_filter.txt'), f, 'utf8');
     run('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', 'demo_raw.mp4', '-/filter_complex', 'demo_filter.txt', '-map', '[o]', '-c:v', 'libx264', '-crf', '17', 'demo.mp4'], { cwd: build });
-    demo = { start: st[0], end: ds.tEnd, steps: st, speeds: segs.map((s) => +((s.b - s.a) / s.target).toFixed(1)) };
+    demo = { start: st[0], end: ds.tEnd, steps: st, speeds: segs.map((s) => +Math.max(1, (s.b - s.a) / s.target).toFixed(1)) };
     console.log('시연 화면 배속:', demo.speeds.join(' / '));
   }
 

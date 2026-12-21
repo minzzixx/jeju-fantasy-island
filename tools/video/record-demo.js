@@ -11,7 +11,7 @@ fs.mkdirSync(build, { recursive: true });
 const VW = 1280, VH = 720;
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-zero-copy', '--force-device-scale-factor=1'] });
   const ctx = await browser.newContext({
     viewport: { width: VW, height: VH }, deviceScaleFactor: 1,
   });
@@ -82,6 +82,7 @@ const VW = 1280, VH = 720;
   await clickText(/^제주시$/); await pause(1800);
   await clickText(/비 올 것 같아요/); await pause(5500);
   await clickText(/^닫기$/); await pause(1200);
+  if (await page.getByText('코스 묻기', { exact: true }).first().isVisible().catch(() => false)) { await page.locator('#shelfBtn').click(); await pause(800); } // 책장이 열려 있으면 접기
 
   mark('walkStart');                               // 3) 도두봉까지 걸어가기
   const guestBtn = page.getByRole('button', { name: /도두봉 발자국 방명록/ });
