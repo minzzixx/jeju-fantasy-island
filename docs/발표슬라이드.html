@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>환상의 섬, 제주 · 오름 탐험대 — 발표</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #2f5d44; --green2: #5c8a4a; --orange: #f5a53a; --sky: #a9dcf0; --cream: #fffaf0; --ink: #26362c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #111; overflow: hidden;
+    font-family: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--ink); }
+
+  /* 16:9 무대(1920x1080)를 창 크기에 맞춰 줄여서 보여 줘요 */
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px;
+    transform-origin: center center; background: var(--cream); overflow: hidden; }
+
+  .slide { position: absolute; inset: 0; padding: 70px 110px; display: none; flex-direction: column;
+    background: linear-gradient(180deg, #d9f0fa 0%, #f6fbf2 55%, #e4f2d3 100%); }
+  .slide.on { display: flex; animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  .tag { font-size: 36px; font-weight: 700; color: #fff; background: var(--orange); align-self: flex-start;
+    padding: 8px 30px; border-radius: 999px; margin-bottom: 22px; }
+  h1 { font-size: 92px; line-height: 1.15; color: var(--green); font-weight: 900; }
+  h2 { font-size: 82px; line-height: 1.15; color: var(--green); font-weight: 900; margin-bottom: 30px; }
+  .lead { font-size: 50px; line-height: 1.4; font-weight: 700; }
+  .small { font-size: 32px; color: #5b6b60; margin-top: auto; }
+  .hl { color: #d9731a; }
+
+  /* 표(문제 → 해결) */
+  .rows { display: grid; gap: 18px; margin-top: 14px; }
+  .row { display: grid; grid-template-columns: 1fr; gap: 0; background: #fff; border-radius: 26px;
+    padding: 22px 40px; border: 4px solid #cfe6c0; font-size: 50px; font-weight: 800; }
+  .row.two { grid-template-columns: 1fr 90px 1fr; align-items: center; }
+  .row .arrow { color: var(--orange); text-align: center; font-size: 56px; }
+  .row .why { font-size: 34px; font-weight: 600; color: #5b6b60; margin-top: 4px; }
+
+  .compact .row { padding: 12px 36px; font-size: 46px; }
+  .compact .why { font-size: 30px; margin-top: 0; }
+  .compact .rows { gap: 12px; }
+  .compact h2 { margin-bottom: 14px; }
+  .compact .lead { font-size: 44px; }
+
+  /* 시연 단계 */
+  .steps { display: grid; gap: 14px; margin-top: 10px; }
+  .step { display: grid; grid-template-columns: 110px 1fr 150px; align-items: center; gap: 24px; background: #fff;
+    border-radius: 26px; padding: 14px 38px; border: 4px solid #cfe6c0; font-size: 52px; font-weight: 800; }
+  .step .n { width: 90px; height: 90px; border-radius: 50%; background: var(--green2); color: #fff;
+    display: grid; place-items: center; font-size: 54px; }
+  .step .t { font-size: 38px; color: #5b6b60; text-align: right; font-weight: 700; }
+  .step .sub { display: block; font-size: 34px; font-weight: 600; color: #5b6b60; margin-top: 4px; }
+
+  /* 5장 */
+  .end { flex-direction: row !important; align-items: center; gap: 70px; }
+  .end .left { flex: 1; display: flex; flex-direction: column; gap: 26px; }
+  .end img { height: 800px; border-radius: 36px; box-shadow: 0 14px 40px rgba(0,0,0,.2); }
+  .url { white-space: nowrap; font-size: 30px; font-weight: 800; background: #fff; border: 4px solid var(--orange); border-radius: 22px;
+    padding: 16px 26px; word-break: break-all; color: var(--green); }
+  .todo { white-space: nowrap; font-size: 31px; line-height: 1.5; font-weight: 700; }
+  .end .lead { white-space: nowrap; font-size: 40px; }
+  /* 귀여운 글꼴(Jua)은 굵기가 하나라 굵게 처리하지 않아요 */
+  #stage, #stage * { font-weight: 400 !important; }
+
+  /* 차례로 나타나기 (.rv = 하나씩 나오는 요소) */
+  .rv { opacity: 0; transform: translateY(26px); transition: opacity .5s ease, transform .5s ease; }
+  .rv.shown { opacity: 1; transform: none; }
+  .rv.past { opacity: .4; }
+  .rv.shown .hl { display: inline-block; animation: pop .8s ease .3s; }
+  @keyframes pop { 50% { transform: scale(1.35); } }
+  /* 문제 ▶ 해결: 화살표가 지나간 뒤 해결이 나타나요 */
+  .row.two > span:nth-child(2), .row.two > span:nth-child(3) { opacity: 0; transition: opacity .4s ease, transform .4s ease; }
+  .row.two > span:nth-child(2) { transform: translateX(-24px); }
+  .row.two.shown > span:nth-child(2) { opacity: 1; transform: none; transition-delay: .35s; }
+  .row.two.shown > span:nth-child(3) { opacity: 1; transition-delay: .75s; }
+  /* 시연: 지금 단계의 번호가 한 번 뛰어요 */
+  .step.cur .n { animation: bounce .6s ease; }
+  /* 시연 사진: 단계와 같이 나타나고, 지난 단계는 같이 흐려져요 */
+  .demo { display: flex; gap: 40px; align-items: flex-start; margin-top: 6px; }
+  .demo .steps { flex: 1; margin-top: 0; }
+  .demo .step { grid-template-columns: 80px 1fr 90px; padding: 12px 26px; font-size: 42px; gap: 18px; }
+  .demo .step .n { width: 70px; height: 70px; font-size: 40px; }
+  .demo .step .sub { font-size: 28px; }
+  .demo .step .t { font-size: 32px; }
+  .photos { display: flex; gap: 14px; }
+  .ph { height: 690px; width: auto; border-radius: 22px; box-shadow: 0 10px 28px rgba(0,0,0,.22);
+    opacity: 0; transform: translateY(26px); transition: opacity .5s ease, transform .5s ease; }
+  .ph.shown { opacity: 1; transform: none; }
+  .ph.past { opacity: .4; }
+  @keyframes bounce { 40% { transform: scale(1.3); } }
+  .blink.shown { animation: blink 1s ease .6s 3; }
+  @keyframes blink { 50% { color: #d9731a; transform: scale(1.04); } }
+  .end img.shown { animation: grow .8s ease .2s; }
+  @keyframes grow { 50% { transform: scale(1.05); } }
+
+  /* 쪽수 표시 */
+  #count { position: absolute; right: 40px; bottom: 26px; font-size: 30px; color: #6b7d70; font-weight: 700; z-index: 9; }
+  #bar { position: absolute; left: 0; bottom: 0; height: 10px; background: var(--orange); transition: width .3s; z-index: 9; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 표지 · QR (발표 시작 전에 띄워 둬요) -->
+  <section class="slide on end">
+    <div class="left" style="gap:36px">
+      <h1 class="rv" style="font-size:130px">환상의 섬, 제주</h1>
+      <p class="lead rv" style="color:var(--orange);font-size:64px">오름 탐험대</p>
+      <p class="lead rv" style="font-weight:600;color:#5b6b60">QR을 찍고 함께 놀아요 →</p>
+    </div>
+    <img class="rv" src="qr-poster.png" alt="접속 QR 포스터">
+  </section>
+
+  <!-- 1장 · 문제 (20초) -->
+  <section class="slide compact">
+    <div class="tag">1 · 문제</div>
+    <h2>오름, 아이에겐 어려워요</h2>
+    <p class="lead rv" style="margin-bottom:10px">제주에는 <span class="hl">오름이 360개</span>가 넘고, 오름마다 설문대할망 신화가 담겨 있어요.</p>
+    <div class="rows">
+      <div class="row rv">😕 아이에게 맞는 오름을 모르겠어요<div class="why">정보가 대부분 어른 기준이에요</div></div>
+      <div class="row rv">📚 신화가 너무 어려워요<div class="why">옛날 말투에 긴 글이에요</div></div>
+      <div class="row rv">🌧️ 날씨 때문에 계획이 틀어져요<div class="why">비와 바람이 갑자기 바뀌어요</div></div>
+      <div class="row rv">😴 아이가 금방 지루해해요<div class="why">걷기만 하면 싫증 내요</div></div>
+    </div>
+    <p class="small rv">AI로 만든 가상 설문 50건 중 84%가 코스 고르기를 어려워했어요.</p>
+  </section>
+
+  <!-- 2장 · 해결 (25초) -->
+  <section class="slide">
+    <div class="tag">2 · 해결</div>
+    <h2>다녀오면 섬이 깨어나요</h2>
+    <p class="lead rv" style="margin-bottom:10px">진짜 오름을 다녀오면, 게임 속 <span class="hl">'환상의 섬'</span>의 오름이 깨어나요.</p>
+    <div class="rows">
+      <div class="row two rv"><span>😕 아이에게 맞는 오름?</span><span class="arrow">▶</span><span>🧒 나이·체력에 맞는 코스 추천</span></div>
+      <div class="row two rv"><span>📚 어려운 신화?</span><span class="arrow">▶</span><span>📖 짧고 쉬운 이야기</span></div>
+      <div class="row two rv"><span>🌧️ 틀어지는 계획?</span><span class="arrow">▶</span><span>☀️ 날씨에 맞춰 코스 추천</span></div>
+      <div class="row two rv"><span>😴 금방 지루해요?</span><span class="arrow">▶</span><span>🏝️ 자라나는 3D 섬 게임</span></div>
+    </div>
+    <p class="small rv">아이 안전: 자유 채팅 없음 · 정해진 스티커만 · 실명·전화·주소 안 받음</p>
+  </section>
+
+  <!-- 3장 · 시연 (55초) -->
+  <section class="slide">
+    <div class="tag">3 · 시연</div>
+    <h2 style="font-size:64px;margin-bottom:10px">직접 해 볼게요</h2>
+    <div class="demo">
+    <div class="steps">
+      <div class="step rv"><span class="n">1</span><span>QR로 접속<span class="sub">3D 환상의 섬이 열려요</span></span><span class="t">8초</span></div>
+      <div class="step rv"><span class="n">2</span><span>할망에게 코스 묻기<span class="sub">7살 · 비 오는 날 → 맞는 오름 추천</span></span><span class="t">22초</span></div>
+      <div class="step rv"><span class="n">3</span><span>오름 깨우기<span class="sub">시연용 버튼으로 깨어나고 동물 친구가 이사 와요</span></span><span class="t">20초</span></div>
+      <div class="step rv"><span class="n">4</span><span>방명록에 발자국<span class="sub">정해진 스티커만 남겨요</span></span><span class="t">5초</span></div>
+    </div>
+    <div class="photos">
+      <img class="ph" data-for="0" src="시연캡처/02_섬입장.jpg" alt="3D 섬 첫 화면">
+      <img class="ph" data-for="1" src="시연캡처/05_할망코스추천.jpg" alt="할망 코스 추천">
+      <img class="ph" data-for="2" src="시연캡처/09_도두봉깨어남.jpg" alt="도두봉이 깨어난 화면">
+      <img class="ph" data-for="3" src="시연캡처/11_방명록_발자국남김.jpg" alt="방명록 발자국">
+    </div>
+    </div>
+    <p class="small rv blink">실제로는 진짜 오름에 다녀와야 깨어나요. 지금은 시연용 버튼을 써요.</p>
+  </section>
+
+  <!-- 4장 · 배운 점 (20초) -->
+  <section class="slide">
+    <div class="tag">4 · 배운 점</div>
+    <h2>배운 점</h2>
+    <div class="rows" style="gap:30px;margin-top:20px">
+      <div class="row rv">📊 설문 숫자로 기능의 순서를 정했어요</div>
+      <div class="row rv">🛡️ 아이 안전을 처음부터 설계에 넣었어요</div>
+      <div class="row rv">🚀 기획부터 배포까지 한 번에 해 봤어요</div>
+    </div>
+  </section>
+
+  <!-- 5장 · 마무리 (15초) -->
+  <section class="slide end">
+    <div class="left">
+      <div class="tag">5 · 마무리</div>
+      <h1 class="rv">환상의 섬, 제주<br>오름 탐험대</h1>
+      <p class="lead rv">다녀올수록 자라나는, 아이를 위한 오름 이야기</p>
+      <div class="url rv">jeju-fantasy-island.vercel.app/prototype/village3d.html</div>
+      <p class="todo rv">남은 일 · 아이폰·안드로이드 실기기 확인 · 관리자 계정 지정</p>
+    </div>
+    <img class="rv" src="qr-poster.png" alt="접속 QR 포스터">
+  </section>
+
+  <div id="bar"></div>
+  <div id="count"></div>
+</div>
+
+<script>
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const count = document.getElementById('count');
+  const bar = document.getElementById('bar');
+  let i = 0;
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  // 3장(시연)은 수동: → 를 누를 때마다 한 단계씩. 나머지는 자동으로 차례로 나타나요.
+  slides[3].dataset.mode = 'manual';
+  const FIRST_DELAY = 600, GAP = 1500; // 자동 모드: 첫 요소까지, 요소 사이(ms)
+  let shownCount = 0, timers = [];
+
+  const items = () => [...slides[i].querySelectorAll('.rv')];
+  const isManual = () => slides[i].dataset.mode === 'manual';
+  const stopTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+  function paint() {
+    const its = items();
+    its.forEach((el, k) => el.classList.toggle('shown', k < shownCount));
+    // 수동(시연): 마지막으로 나온 단계만 진하게, 앞 단계는 흐리게
+    if (isManual()) {
+      const steps = its.filter(el => el.classList.contains('step') && el.classList.contains('shown'));
+      steps.forEach((el, k) => {
+        el.classList.toggle('past', k < steps.length - 1);
+        el.classList.toggle('cur', k === steps.length - 1);
+      });
+    }
+    // 시연 사진은 같은 번호의 단계를 따라가요
+    const allSteps = its.filter(el => el.classList.contains('step'));
+    slides[i].querySelectorAll('.ph').forEach(ph => {
+      const st = allSteps[Number(ph.dataset.for)];
+      ph.classList.toggle('shown', !!st && st.classList.contains('shown'));
+      ph.classList.toggle('past', !!st && st.classList.contains('past'));
+    });
+  }
+  function show(n, instant) {
+    stopTimers();
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, k) => el.classList.toggle('on', k === i));
+    count.textContent = `${i + 1} / ${slides.length}`;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    const total = items().length;
+    items().forEach(el => el.classList.remove('past', 'cur'));
+    shownCount = instant ? total : 0;
+    paint();
+    if (!instant && !isManual()) {
+      for (let k = 1; k <= total; k++) {
+        timers.push(setTimeout(() => { shownCount = k; paint(); }, FIRST_DELAY + (k - 1) * GAP));
+      }
+    }
+  }
+  function next() {
+    const total = items().length;
+    if (shownCount < total) {
+      stopTimers();
+      shownCount = isManual() ? shownCount + 1 : total; // 자동 중에 누르면 한 번에 다 보여 줘요
+      paint();
+    } else show(i + 1);
+  }
+  function prev() {
+    if (isManual() && shownCount > 0) { shownCount--; items().forEach(el => el.classList.remove('past', 'cur')); paint(); }
+    else show(i - 1, true);
+  }
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') next();
+    else if (e.key === 'ArrowLeft') prev();
+  });
+  addEventListener('resize', fit);
+  fit(); show(0);
+</script>
+</body>
+</html>
