@@ -204,6 +204,13 @@
   }
   // 3장(시연)은 수동: → 를 누를 때마다 한 단계씩. 나머지는 자동으로 차례로 나타나요.
   slides[3].dataset.mode = 'manual';
+  // 영상 만들기용: 주소 뒤에 ?manual 을 붙이면 모든 장이 수동이고 쪽수 표시가 사라져요
+  if (location.search.includes('manual')) {
+    slides.forEach(s => { s.dataset.mode = 'manual'; });
+    count.style.display = 'none'; bar.style.display = 'none';
+  }
+  // 영상 만들기용: 사진 자리를 비워 두고(그 자리에 시연 녹화를 올려요)
+  if (location.search.includes('nophotos')) document.querySelector('.photos').style.visibility = 'hidden';
   const FIRST_DELAY = 600, GAP = 1500; // 자동 모드: 첫 요소까지, 요소 사이(ms)
   let shownCount = 0, timers = [];
 
