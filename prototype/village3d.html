@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#8fc7a0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="오름 탐험대">
 <title>환상의 섬, 제주 — 3D 마을 프로토타입</title>
 <meta name="claude:search" content="제주 오름과 설문대할망 이야기를 담은 아이용 3D 힐링 탐험 게임 프로토타입. 사람·노루·고라니 캐릭터를 골라 섬 마을을 걷고, 이웃과 인사하고, 제주마를 타고 흑돼지와 산책한다. 낚시·곤충 관찰·계절과 날씨가 있는 아기자기한 로우폴리 3D 마을.">
 
@@ -435,6 +442,7 @@
 <script>window.HALMANG_MODE = "game";</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="supa.js?v=202612214"></script>
+<script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});</script>
 <script src="oreum-data.js?v=202612181102"></script>
 <script src="halmang-chat.js?v=202612211" defer></script>
 <script type="importmap">

@@ -1,0 +1,16 @@
+{
+  "name": "환상의 섬, 제주 — 오름 탐험대",
+  "short_name": "오름 탐험대",
+  "description": "설문대할망과 함께 제주 오름을 깨우는 아이들의 3D 탐험 게임",
+  "lang": "ko",
+  "start_url": "village3d.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff8e6",
+  "theme_color": "#8fc7a0",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
