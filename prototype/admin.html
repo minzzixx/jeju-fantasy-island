@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>관리자 · 환상의 섬, 제주</title>
+<style>
+  :root { --bg:#fff8e6; --card:#fff; --line:#e6d9b8; --ink:#3a2f12; --sub:#7a6e4a; --pri:#f4c430; --bad:#b3362b; --ok:#3f7a3a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
+  header { background:#2f3437; color:#fff; padding:12px 18px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:17px; flex:1; }
+  header a { color:#ffe08a; font-size:13px; }
+  main { max-width:880px; margin:0 auto; padding:18px; }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:16px; margin-bottom:16px; }
+  h2 { margin:0 0 10px; font-size:17px; } h3 { margin:14px 0 6px; font-size:14px; }
+  label { display:block; font-size:13px; font-weight:700; margin:10px 0 3px; }
+  input, textarea, select { width:100%; padding:8px 10px; border:2px solid var(--line); border-radius:10px; font:inherit; background:#fffdf7; }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; } .row > * { flex:1; min-width:120px; } .row .fit { flex:0 0 auto; min-width:0; }
+  button { border:0; border-radius:999px; padding:8px 14px; font:inherit; font-weight:800; cursor:pointer; background:var(--pri); color:var(--ink); }
+  button.sub { background:#fff; border:2px solid var(--line); color:var(--sub); } button.bad { background:#fbe3df; color:var(--bad); }
+  .msg { margin-top:8px; font-weight:700; font-size:13px; } .msg.bad { color:var(--bad); } .msg.ok { color:var(--ok); }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; } .tabs button { background:#fff; border:2px solid var(--line); color:var(--sub); } .tabs button.on { background:var(--pri); color:var(--ink); border-color:var(--pri); }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:top; } th { color:var(--sub); font-size:12px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:800; background:#e8f3df; color:var(--ok); } .pill.off { background:#eee; color:#777; }
+  small { color:var(--sub); } code { background:#f3ecd6; padding:1px 5px; border-radius:6px; font-size:12px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛠️ 관리자 · 환상의 섬, 제주</h1>
+  <span id="who"></span>
+  <a href="village3d.html">🏝️ 게임으로</a>
+  <button class="sub" id="outBtn" type="button" hidden>로그아웃</button>
+</header>
+<main>
+  <!-- 로그인 -->
+  <section class="card" id="login" hidden>
+    <h2>관리자 로그인</h2>
+    <small>게임에서 만든 아이디로 로그인해요. <b>관리자로 지정된 계정만</b> 이 화면을 쓸 수 있어요.</small>
+    <label for="aid">아이디</label><input id="aid" maxlength="12" autocomplete="username">
+    <label for="apw">비밀번호</label><input id="apw" type="password" maxlength="40" autocomplete="current-password">
+    <div class="row" style="margin-top:10px"><button id="inBtn" type="button" class="fit">로그인</button></div>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <!-- 관리자 아님 -->
+  <section class="card" id="denied" hidden>
+    <h2>관리자가 아니에요</h2>
+    <p>이 계정은 관리자로 지정되어 있지 않아서 화면을 볼 수 없어요. (일반 계정은 서버가 수정도 막아요.)</p>
+    <p><small>관리자로 지정하려면 Supabase의 SQL Editor에서 한 번만 실행해요. 아이디만 바꿔서 쓰세요.<br>
+    <code>update public.profiles set is_admin = true where username = '내아이디';</code></small></p>
+  </section>
+
+  <!-- 관리자 화면 -->
+  <div id="panel" hidden>
+    <div class="tabs"><button class="on" data-tab="oreums" type="button">⛰️ 오름 정보</button><button data-tab="notices" type="button">📢 공지</button><button data-tab="stats" type="button">📊 현황</button></div>
+
+    <section class="card" id="tab-oreums">
+      <h2>오름 정보 고치기</h2>
+      <small>게임과 코스 묻기가 쓰는 오름 자료예요. 처음이면 아래 버튼으로 기본 8곳을 서버에 올려요.</small>
+      <div class="row" style="margin:10px 0"><button class="sub fit" id="seedBtn" type="button">📥 기본 오름 불러오기</button></div>
+      <table><thead><tr><th>이름</th><th>시간</th><th>나이</th><th>수정일</th><th></th></tr></thead><tbody id="oreumRows"></tbody></table>
+      <div id="oreumForm" hidden>
+        <h3 id="oreumTitle">오름 고치기</h3>
+        <div class="row"><div><label>이름</label><input id="o_name" maxlength="20"></div><div><label>왕복 시간(분)</label><input id="o_minutes" type="number" min="5" max="300"></div><div><label>몇 살부터</label><input id="o_minAge" type="number" min="3" max="15"></div></div>
+        <label>지역</label><input id="o_region" maxlength="10">
+        <label>한 줄 특징</label><input id="o_feature" maxlength="80">
+        <label>이야기 (어린이용, 8살 이하)</label><textarea id="o_young"></textarea>
+        <label>이야기 (큰 어린이용)</label><textarea id="o_old"></textarea>
+        <label>출처</label><input id="o_source" maxlength="120">
+        <div class="row" style="margin-top:12px"><button id="saveOreum" type="button" class="fit">저장</button><button id="cancelOreum" type="button" class="sub fit">닫기</button></div>
+        <div class="msg" id="oreumMsg"></div>
+      </div>
+    </section>
+
+    <section class="card" id="tab-notices" hidden>
+      <h2>공지 쓰기</h2>
+      <small>'게시'를 켠 공지는 게임 시작 화면에 보여요. 로그인하지 않은 사람도 볼 수 있으니 개인정보는 쓰지 마세요.</small>
+      <label>제목</label><input id="n_title" maxlength="40">
+      <label>내용</label><textarea id="n_body" maxlength="400"></textarea>
+      <div class="row" style="margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input id="n_pub" type="checkbox" style="width:auto"> 게시하기</label><button id="addNotice" type="button" class="fit">공지 올리기</button></div>
+      <div class="msg" id="noticeMsg"></div>
+      <h3>올린 공지</h3>
+      <table><thead><tr><th>제목</th><th>상태</th><th>날짜</th><th></th></tr></thead><tbody id="noticeRows"></tbody></table>
+    </section>
+
+    <section class="card" id="tab-stats" hidden>
+      <h2>현황</h2>
+      <small>관리자도 다른 사람의 기록 내용은 볼 수 없어요(개인정보 보호). 아래는 서버가 허용하는 정보만 보여 줘요.</small>
+      <table><tbody id="statRows"></tbody></table>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="oreum-data.js"></script>
+<script>
+/* 공개용 키만 사용해요. 관리자 권한은 화면이 아니라 서버(접근 규칙 RLS)가 확인해요. */
+const SUPABASE_URL = "https://sxbrflyejcvtpujctvht.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_Zxj4cDhUVBW-IfIIilnpVQ_DhKeopnb";
+const sb = window.supabase.createClient(SUPABASE_URL, PUBLISHABLE_KEY);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const say = (id, t, cls) => { const el = $(id); el.textContent = t; el.className = "msg " + (cls || ""); };
+let editing = null;
+
+async function boot() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { show("login"); return; }
+  const me = await sb.from("profiles").select("username,is_admin").single();
+  if (me.error || !me.data) { show("login"); return; }
+  $("who").textContent = me.data.username; $("outBtn").hidden = false;
+  if (!me.data.is_admin) { show("denied"); return; }
+  show("panel"); loadOreums(); loadNotices(); loadStats();
+}
+function show(which) { for (const id of ["login", "denied", "panel"]) $(id).hidden = id !== which; }
+
+$("inBtn").onclick = async () => {
+  const id = $("aid").value.trim().toLowerCase(), pw = $("apw").value;
+  if (!/^[a-z0-9]{4,12}$/.test(id) || pw.length < 6) return say("loginMsg", "아이디와 비밀번호를 확인해 주세요.", "bad");
+  say("loginMsg", "잠깐만요…");
+  const r = await sb.auth.signInWithPassword({ email: id + "@oreum-explorers.app", password: pw });
+  if (r.error) return say("loginMsg", "아이디나 비밀번호가 맞지 않아요.", "bad");
+  $("apw").value = ""; boot();
+};
+$("apw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("inBtn").click(); });
+$("outBtn").onclick = async () => { await sb.auth.signOut(); $("who").textContent = ""; $("outBtn").hidden = true; show("login"); };
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  for (const t of ["oreums", "notices", "stats"]) $("tab-" + t).hidden = t !== b.dataset.tab;
+});
+
+/* ---- 오름 ---- */
+async function loadOreums() {
+  const { data, error } = await sb.from("oreums").select("*").order("name");
+  if (error) return say("oreumMsg", "불러오지 못했어요: " + error.message, "bad");
+  $("oreumRows").innerHTML = data.length ? data.map((o) => `<tr><td>${esc(o.name)}</td><td>${esc(o.minutes)}분</td><td>${esc(o.min_age)}살~</td><td>${esc((o.updated_at || "").slice(0, 10))}</td><td><button class="sub" data-edit="${esc(o.id)}" type="button">고치기</button></td></tr>`).join("")
+    : `<tr><td colspan="5"><small>아직 없어요. '기본 오름 불러오기'를 눌러 주세요.</small></td></tr>`;
+  $("oreumRows").querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => openOreum(data.find((o) => o.id === b.dataset.edit)));
+}
+function openOreum(o) {
+  editing = o; const d = o.data || {};
+  $("oreumTitle").textContent = o.name + " 고치기";
+  $("o_name").value = o.name || ""; $("o_minutes").value = o.minutes || ""; $("o_minAge").value = o.min_age || "";
+  $("o_region").value = d.region || ""; $("o_feature").value = d.feature || "";
+  $("o_young").value = (d.story && d.story.young) || ""; $("o_old").value = (d.story && d.story.old) || ""; $("o_source").value = d.source || "";
+  $("oreumForm").hidden = false; say("oreumMsg", ""); $("oreumForm").scrollIntoView({ behavior: "smooth" });
+}
+$("cancelOreum").onclick = () => { $("oreumForm").hidden = true; editing = null; };
+$("saveOreum").onclick = async () => {
+  if (!editing) return;
+  const minutes = parseInt($("o_minutes").value, 10), minAge = parseInt($("o_minAge").value, 10), name = $("o_name").value.trim();
+  if (!name || !(minutes >= 5 && minutes <= 300) || !(minAge >= 3 && minAge <= 15)) return say("oreumMsg", "이름, 시간(5~300분), 나이(3~15살)를 확인해 주세요.", "bad");
+  const d = Object.assign({}, editing.data, { region: $("o_region").value.trim(), feature: $("o_feature").value.trim(), source: $("o_source").value.trim(), minutes, minAge, name,
+    story: Object.assign({}, (editing.data || {}).story, { young: $("o_young").value, old: $("o_old").value }) });
+  const r = await sb.from("oreums").update({ name, minutes, min_age: minAge, data: d, updated_at: new Date().toISOString() }).eq("id", editing.id).select();
+  if (r.error || !r.data.length) return say("oreumMsg", "저장하지 못했어요. 관리자 권한을 확인해 주세요.", "bad");
+  say("oreumMsg", "저장했어요!", "ok"); loadOreums();
+};
+$("seedBtn").onclick = async () => {
+  if (typeof OREUMS === "undefined") return say("oreumMsg", "기본 오름 자료를 찾지 못했어요.", "bad");
+  const rows = OREUMS.map((o) => ({ id: o.id, name: o.name, minutes: o.minutes, min_age: o.minAge, data: o }));
+  const r = await sb.from("oreums").upsert(rows, { onConflict: "id", ignoreDuplicates: true }).select();
+  if (r.error) return say("oreumMsg", "불러오지 못했어요: " + r.error.message, "bad");
+  say("oreumMsg", `기본 오름 ${OREUMS.length}곳을 확인했어요. (이미 있는 오름은 그대로 둬요)`, "ok"); loadOreums();
+};
+
+/* ---- 공지 ---- */
+async function loadNotices() {
+  const { data, error } = await sb.from("app_notices").select("*").order("created_at", { ascending: false });
+  if (error) return say("noticeMsg", "불러오지 못했어요: " + error.message, "bad");
+  $("noticeRows").innerHTML = data.length ? data.map((n) => `<tr><td><b>${esc(n.title)}</b><br><small>${esc(n.body)}</small></td><td><span class="pill ${n.published ? "" : "off"}">${n.published ? "게시 중" : "숨김"}</span></td><td>${esc(n.created_at.slice(0, 10))}</td>
+    <td><button class="sub" data-tog="${n.id}" data-pub="${n.published}" type="button">${n.published ? "숨기기" : "게시"}</button> <button class="bad" data-del="${n.id}" type="button">삭제</button></td></tr>`).join("") : `<tr><td colspan="4"><small>아직 공지가 없어요.</small></td></tr>`;
+  $("noticeRows").querySelectorAll("[data-tog]").forEach((b) => b.onclick = async () => { await sb.from("app_notices").update({ published: b.dataset.pub !== "true" }).eq("id", b.dataset.tog); loadNotices(); });
+  $("noticeRows").querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { if (confirm("이 공지를 지울까요? 되돌릴 수 없어요.")) { await sb.from("app_notices").delete().eq("id", b.dataset.del); loadNotices(); } });
+}
+$("addNotice").onclick = async () => {
+  const title = $("n_title").value.trim(), body = $("n_body").value.trim();
+  if (!title) return say("noticeMsg", "제목을 써 주세요.", "bad");
+  const r = await sb.from("app_notices").insert({ title, body, published: $("n_pub").checked }).select();
+  if (r.error) return say("noticeMsg", "올리지 못했어요. 관리자 권한을 확인해 주세요.", "bad");
+  $("n_title").value = ""; $("n_body").value = ""; say("noticeMsg", "올렸어요!", "ok"); loadNotices();
+};
+
+/* ---- 현황 (서버가 허용하는 범위만) ---- */
+async function loadStats() {
+  const [o, n] = await Promise.all([sb.from("oreums").select("id", { count: "exact", head: true }), sb.from("app_notices").select("id", { count: "exact", head: true }).eq("published", true)]);
+  $("statRows").innerHTML = `<tr><td>서버에 있는 오름</td><td><b>${o.count ?? "-"}</b>곳</td></tr><tr><td>게시 중인 공지</td><td><b>${n.count ?? "-"}</b>개</td></tr>
+    <tr><td colspan="2"><small>가입자 수와 개인 기록은 접근 규칙상 관리자도 볼 수 없어요. 필요하면 Supabase 화면에서 확인해요.</small></td></tr>`;
+}
+boot();
+</script>
+</body>
+</html>

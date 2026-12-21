@@ -101,13 +101,24 @@
     }
     msgEl = box.querySelector("#cloudMsg");
   }
+  /* 관리자가 '게시'한 공지 (로그인 없이도 볼 수 있음) */
+  async function showNotice() {
+    const card = document.querySelector("#start .card"); if (!card) return;
+    const { data } = await sb.from("app_notices").select("title,body").eq("published", true).order("created_at", { ascending: false }).limit(1);
+    if (!data || !data.length) return;
+    const el = document.createElement("div"); el.id = "cloudNotice";
+    el.style.cssText = "margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#e8f3df;color:#2f5a2a;font-size:13px;text-align:left;line-height:1.5";
+    const b = document.createElement("b"); b.textContent = "📢 " + data[0].title; el.appendChild(b);
+    if (data[0].body) { el.appendChild(document.createElement("br")); el.appendChild(document.createTextNode(data[0].body)); }
+    card.insertBefore(el, box || card.firstChild);
+  }
   async function init() {
     css();
     const card = document.querySelector("#start .card");
     if (card) { box = document.createElement("div"); box.id = "cloudBox"; const anchor = card.querySelector("label[for=nameInput]"); card.insertBefore(box, anchor || card.firstChild); }
     const { data } = await sb.auth.getSession();
     cloud.user = data.session ? data.session.user : null; cloud.ready = true; render();
-    if (cloud.user) pull();
+    showNotice(); if (cloud.user) pull();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
