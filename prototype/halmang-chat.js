@@ -246,6 +246,7 @@
   function plan() {
     const { picks, reasons } = planCourse(flow.input, flow.seen);
     flow.picks = picks; flow.pick = 0;
+    if (window.cloud && picks.length) window.cloud.addCourse({ age: flow.input.age, stamina: flow.input.stamina, start: flow.input.start, weather: flow.input.weather, picks: picks.map(o => o.id) });
     const w = WEATHER[flow.input.weather];
     if (!picks.length) {
       return keep(`${reasons.map(r => `· ${r}`).join("<br>")}<br>더 추천할 오름이 없구나. 처음부터 다시 정해 볼까?`, [{ t: "🔄 다시 정하기", fn: startCourse }]);

@@ -433,8 +433,10 @@
   }, 9000);
 </script>
 <script>window.HALMANG_MODE = "game";</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="supa.js?v=202612211"></script>
 <script src="oreum-data.js?v=202612181102"></script>
-<script src="halmang-chat.js?v=202612181102" defer></script>
+<script src="halmang-chat.js?v=202612211" defer></script>
 <script type="importmap">
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
 </script>
@@ -550,7 +552,7 @@ const WEATHER_TALK = {
 const ISLAND_KEY = "halmangIsland";
 const VILLAGE_KEY = "halmangVillage";
 function readJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
-function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+function writeJSON(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} if (window.cloud) window.cloud.push(key); } // 로그인했다면 서버에도 저장
 
 let island = readJSON(ISLAND_KEY);
 if (!island || !Array.isArray(island.awake)) island = { awake: [], materials: { "🌾": 1, "🪨": 1, "🌼": 1, "🐚": 1, "🍊": 2 }, decor: [], partyShown: false };
