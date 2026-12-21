@@ -101,6 +101,44 @@
     }
     msgEl = box.querySelector("#cloudMsg");
   }
+  /* 📒 내 기록: 깨운 오름 + (로그인했다면) 지난 코스 기록 */
+  function recCss() {
+    const s = document.createElement("style");
+    s.textContent = `#recOv{position:fixed;inset:0;z-index:99999;background:rgba(40,30,10,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+#recOv .rc{background:#fffaf0;border:3px solid #e3d8bd;border-radius:18px;max-width:420px;width:100%;max-height:86vh;overflow:auto;padding:16px;color:#3a2f12;font-size:14px;line-height:1.55}
+#recOv h3{margin:0 0 8px;font-size:17px} #recOv h4{margin:14px 0 6px;font-size:14px} #recOv ul{margin:0;padding-left:18px} #recOv li{margin:3px 0}
+#recOv .x{float:right;border:0;border-radius:999px;padding:6px 12px;background:#f4c430;font:inherit;font-weight:800;cursor:pointer}
+#recOv small{color:#7a6e4a} #recOv .cr{padding:7px 9px;margin:5px 0;border-radius:10px;background:#fff;border:1px solid #eadfc4}`;
+    document.head.appendChild(s);
+  }
+  async function openRecords() {
+    document.getElementById("recOv") && document.getElementById("recOv").remove();
+    const ov = document.createElement("div"); ov.id = "recOv";
+    const rc = document.createElement("div"); rc.className = "rc"; ov.appendChild(rc);
+    const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    let isl = {}; try { isl = JSON.parse(localStorage.getItem("halmangIsland")) || {}; } catch (e) {}
+    const awake = Array.isArray(isl.awake) ? isl.awake : [];
+    const O = (typeof OREUMS !== "undefined") ? OREUMS : [];
+    const nameOf = (id) => { const o = O.find((x) => x.id === id); return o ? `${o.emoji || ""} ${o.name}` : id; };
+    const who = cloud.user ? esc((cloud.user.user_metadata || {}).username) : "";
+    let html = `<button class="x" type="button" id="recX">닫기</button><h3>📒 내 기록</h3>
+<small>${cloud.user ? "☁️ " + who + " 님 · 서버에 저장된 기록이에요" : "💾 로그인 없이 쓰는 중 · 이 기기에만 저장돼요"}</small>
+<h4>⛰️ 깨운 오름 (${awake.length}곳)</h4>${awake.length ? "<ul>" + awake.map((id) => "<li>" + esc(nameOf(id)) + "</li>").join("") + "</ul>" : "<small>아직 깨운 오름이 없어요. 섬을 걸어 오름을 깨워 보세요!</small>"}
+<h4>🧭 지난 코스 기록</h4><div id="recCourses"><small>불러오는 중…</small></div>`;
+    rc.innerHTML = html; document.body.appendChild(ov);
+    const close = () => ov.remove(); rc.querySelector("#recX").onclick = close; ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+    const slot = rc.querySelector("#recCourses");
+    if (!cloud.user) { slot.innerHTML = "<small>로그인하면 할망이 짜 준 코스가 여기에 남아요. 시작 화면에서 로그인할 수 있어요.</small>"; return; }
+    const r = await sb.from("course_history").select("age,stamina,start_area,weather,picks,created_at").order("created_at", { ascending: false }).limit(10);
+    if (r.error) { slot.innerHTML = "<small>기록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.</small>"; return; }
+    slot.innerHTML = r.data.length ? r.data.map((c) => `<div class="cr"><b>${esc((c.created_at || "").slice(0, 10))}</b> · ${esc(c.age)}살 · ${esc(c.stamina)} · ${esc(c.weather)}<br>${(c.picks || []).map((id) => esc(nameOf(id))).join(" → ")}</div>`).join("") : "<small>아직 코스 기록이 없어요. '코스 묻기'에서 할망에게 코스를 짜 달라고 해 보세요!</small>";
+  }
+  function addRecBtn() {
+    const menu = document.getElementById("menu"); if (!menu || document.getElementById("recBtn")) return;
+    recCss();
+    const b = document.createElement("button"); b.type = "button"; b.id = "recBtn"; b.className = "book"; b.style.setProperty("--bk", "#f0c9a0");
+    b.innerHTML = '<span class="ico">📒</span><span class="tt">내 기록</span>'; b.onclick = openRecords; menu.appendChild(b);
+  }
   /* 관리자가 '게시'한 공지 (로그인 없이도 볼 수 있음) */
   async function showNotice() {
     const card = document.querySelector("#start .card"); if (!card) return;
@@ -118,7 +156,7 @@
     if (card) { box = document.createElement("div"); box.id = "cloudBox"; const anchor = card.querySelector("label[for=nameInput]"); card.insertBefore(box, anchor || card.firstChild); }
     const { data } = await sb.auth.getSession();
     cloud.user = data.session ? data.session.user : null; cloud.ready = true; render();
-    showNotice(); if (cloud.user) pull();
+    addRecBtn(); showNotice(); if (cloud.user) pull();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
