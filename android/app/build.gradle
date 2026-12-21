@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+// 서명 정보는 파일이나 GitHub에 적지 않아요. 아래 값은 환경 변수(GitHub Secrets)로만 받아요.
+def releaseKeystore = System.getenv("ANDROID_KEYSTORE_FILE")
+
+android {
+    namespace 'kr.jeju.oreumexplorers'
+    compileSdk 34
+    defaultConfig {
+        applicationId "kr.jeju.oreumexplorers"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+    signingConfigs {
+        if (releaseKeystore) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // 서명 키가 없으면 릴리즈 APK는 서명되지 않은 채로 나와요(설치 시험은 debug APK를 쓰세요).
+            if (releaseKeystore) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

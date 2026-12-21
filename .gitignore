@@ -18,3 +18,16 @@ node_modules/
 
 # extension build output
 dist/
+
+# Android 서명 키와 비밀번호, 빌드 결과 (절대 GitHub에 올리지 않아요)
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+local.properties
+android/.gradle/
+android/build/
+android/app/build/
+*.apk
+*.aab
