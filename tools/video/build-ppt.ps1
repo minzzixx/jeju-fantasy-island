@@ -86,7 +86,7 @@ $sb = Box $s 48 448 864 52 $DARK; $r = $sb.TextFrame.TextRange; $r.Text = $DT.s2
 $s = NewSlide (RGB '102418') $DT.s3v.notes
 $vid = $s.Shapes.AddMediaObject2($video, 0, -1, 0, 0, 960, 540)
 $vid.Name = 'demo_video'
-$vid.MediaFormat.SetDisplayPicture(20000)   # still frame shown before playback
+$vid.MediaFormat.SetDisplayPicture(25500)   # still frame shown before playback
 $s.TimeLine.MainSequence.AddEffect($vid, 83, 0, 3) | Out-Null   # media play, after previous
 Pill $s $DT.s3v.tag 24 16 340 $ORANGE $WHITE | Out-Null
 
