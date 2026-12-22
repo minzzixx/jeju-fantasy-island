@@ -16,7 +16,7 @@
 - `prototype/village3d.html` 3D 게임(three.js 0.170, CRLF), `oreum-data.js`(전역 `OREUMS` 8개), `halmang-chat.js`(규칙 기반 챗봇, 외부 AI 호출 없음), `supa.js`(Supabase 클라이언트 `window.cloud`), `admin.html`, `manifest.webmanifest`, `sw.js`, `icons/`
 - `android/` WebView APK 프로젝트, `.github/workflows/android.yml` 자동 빌드
 - `docs/` 기획서·QR 이미지·Supabase 스키마(`supabase_schema.sql`), `tools/` 생성 스크립트(PowerShell)
-- 발표 자료: `docs/발표자료/환상의섬_발표자료.pptx`(6장), `docs/발표슬라이드.html`, `docs/발표대본.md`·`발표대본_PPT용.md`(`발표대본_PPT용.md` 기준 약 1분 50초), `docs/시연캡처/`(스크린샷 11장), `docs/폰확인_체크리스트.md`. 시연 영상(`시연영상.mp4`, 약 26초)은 아직 커밋 안 된 파일이에요.
+- 발표 자료: `docs/발표자료/환상의섬_발표자료.pptx`(6장), `docs/발표슬라이드.html`, `docs/발표대본.md`·`발표대본_PPT용.md`(`발표대본_PPT용.md` 기준 약 1분 50초), `docs/시연캡처/`(스크린샷 11장), `docs/폰확인_체크리스트.md`. 시연 영상은 `docs/발표자료/`의 `시연영상.mp4`(노루)·`시연영상_사람.mp4`(사람), 각 약 26초예요.
 - 영상·PPT 제작 도구: `tools/video/`(Node: `record-demo.js` 녹화, `tts.ps1` 음성, `make-video.js`, `build-ppt.ps1`). `node_modules`·`out`은 로컬 산출물.
 - 스크립트 캐시 버전은 `village3d.html`의 `supa.js?v=…`를 올려서 갱신해요.
 
@@ -28,7 +28,7 @@
 - 닌텐도/동물의 숲 이름·에셋 사용 금지. 오름·신화 설명은 출처 확인 필요.
 - force push 금지(`pull --rebase`). 사용자 이메일을 외부에 보내지 않아요.
 - **커밋하지 않는 파일**: `docs/report.html`, `docs/설문_양식.xlsx`, `docs/설문결과.xlsx`(응답자 정보 가능성, 사용자가 제외하기로 함). 건드리지 마세요.
-- `docs/발표자료/시연영상.mp4`는 용량이 커서 커밋 여부를 사용자에게 먼저 물어봐요.
+- 영상 파일은 용량이 커서 새로 올리거나 바꿀 때 사용자에게 먼저 물어봐요.
 - 커밋 메시지 끝에 `Co-Authored-By: Claude …` 줄을 붙여요.
 
 ## 데이터베이스 (Supabase, 프로젝트 ref `sxbrflyejcvtpujctvht`)
