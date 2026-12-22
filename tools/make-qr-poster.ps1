@@ -4,9 +4,12 @@ $n = 41
 $bits = -join ($hex.ToCharArray() | ForEach-Object { [Convert]::ToString([Convert]::ToInt32([string]$_, 16), 2).PadLeft(4, '0') })
 
 $W = 1080; $H = 1600
-$bmp = New-Object System.Drawing.Bitmap $W, $H
+$SCALE = 2   # 2160x3200 pixels; all coordinates below stay in the 1080x1600 design grid
+$bmp = New-Object System.Drawing.Bitmap ($W * $SCALE), ($H * $SCALE)
 $g = [System.Drawing.Graphics]::FromImage($bmp)
-$g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAliasGridFit'
+$g.ScaleTransform($SCALE, $SCALE)
+$g.PixelOffsetMode = 'HighQuality'   # keeps QR modules flush, with no hairline gaps
+$g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAlias'
 
 function Col($hex6, $a = 255) { $r = [Convert]::ToInt32($hex6.Substring(0,2),16); $gg = [Convert]::ToInt32($hex6.Substring(2,2),16); $b = [Convert]::ToInt32($hex6.Substring(4,2),16); [System.Drawing.Color]::FromArgb($a, $r, $gg, $b) }
 function Brush($hex6, $a = 255) { New-Object System.Drawing.SolidBrush (Col $hex6 $a) }

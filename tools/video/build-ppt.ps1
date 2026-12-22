@@ -6,7 +6,7 @@ $FNT = $DT.font
 $outDir = Join-Path $root 'docs'; $outDir = Join-Path $outDir ([string][char]0xBC1C + [char]0xD45C + [char]0xC790 + [char]0xB8CC)  # docs\<balpyo jaryo>
 New-Item -ItemType Directory -Force $outDir | Out-Null
 $outFile = Join-Path $outDir 'present.pptx'
-$qr = Join-Path $root 'docs\qr-poster.png'
+$qr = Join-Path $root 'docs\qr-poster.png'   # 2160x3200, shown at its own 27:40 ratio
 $cap = Get-ChildItem (Join-Path $root 'docs') -Directory | ? { Test-Path (Join-Path $_.FullName '02_*.jpg') } | Select -First 1
 $video = Join-Path $PSScriptRoot 'build\demo_ppt.mp4'
 
@@ -52,9 +52,7 @@ $s = NewSlide $DARK $DT.cover.notes
 Txt $s $DT.cover.t1 60 130 560 80 56 $WHITE $true | Out-Null
 Txt $s $DT.cover.t2 60 215 560 70 46 (RGB 'F6D58E') $true | Out-Null
 Txt $s $DT.cover.t3 60 330 560 40 22 $SOFT | Out-Null
-$bx = Box $s 650 110 260 290 $WHITE
-if (Test-Path $qr) { $pic = $s.Shapes.AddPicture($qr, 0, -1, 668, 128, 224, 224); $pic.LockAspectRatio = -1 }
-Txt $s ([string][char]0xD83D + [char]0xDCF1 + ' QR') 650 362 260 30 18 $INK $true 2 | Out-Null
+if (Test-Path $qr) { $pic = $s.Shapes.AddPicture($qr, 0, -1, 602, 40, 310.5, 460); $pic.Name = 'qr_poster' }
 
 # ---------- 1 problem ----------
 $s = NewSlide $MINT $DT.s1.notes
@@ -111,13 +109,11 @@ Pill $s $DT.s5.tag 48 34 150 $ORANGE $WHITE | Out-Null
 Txt $s $DT.s5.t1 60 120 560 70 50 $WHITE $true | Out-Null
 Txt $s $DT.s5.t2 60 190 560 64 44 (RGB 'F6D58E') $true | Out-Null
 Txt $s $DT.s5.tagline 60 280 560 60 24 $SOFT | Out-Null
-Txt $s $DT.s5.url 60 400 840 28 17 $WHITE | Out-Null
-Txt $s $DT.s5.todo 60 436 840 28 16 $SOFT | Out-Null
-Box $s 690 100 220 250 $WHITE | Out-Null
-if (Test-Path $qr) { $pic = $s.Shapes.AddPicture($qr, 0, -1, 704, 114, 192, 192); $pic.LockAspectRatio = -1 }
-Txt $s ([string][char]0xD83D + [char]0xDCF1 + ' QR') 690 314 220 28 17 $INK $true 2 | Out-Null
+Txt $s $DT.s5.url 60 400 530 28 17 $WHITE | Out-Null
+Txt $s $DT.s5.todo 60 436 530 28 16 $SOFT | Out-Null
+if (Test-Path $qr) { $pic = $s.Shapes.AddPicture($qr, 0, -1, 602, 40, 310.5, 460); $pic.Name = 'qr_poster' }
 
 $pres.SaveAs($outFile)
-$pres.Close(); $app.Quit()
+$pres.Close(); if ($app.Presentations.Count -eq 0) { $app.Quit() }   # never close decks the user has open
 [System.Runtime.InteropServices.Marshal]::ReleaseComObject($app) | Out-Null
 "saved: $outFile"
