@@ -16,7 +16,7 @@
 - `prototype/village3d.html` 3D 게임(three.js 0.170, CRLF), `oreum-data.js`(전역 `OREUMS` 8개), `halmang-chat.js`(규칙 기반 챗봇, 외부 AI 호출 없음), `supa.js`(Supabase 클라이언트 `window.cloud`), `admin.html`, `manifest.webmanifest`, `sw.js`, `icons/`
 - `android/` WebView APK 프로젝트, `.github/workflows/android.yml` 자동 빌드
 - `docs/` 기획서·QR 이미지·Supabase 스키마(`supabase_schema.sql`), `tools/` 생성 스크립트(PowerShell)
-- 발표 자료: `docs/발표자료/환상의섬_발표자료.pptx`(6장), `docs/발표슬라이드.html`, `docs/발표대본.md`·`발표대본_PPT용.md`(`발표대본_PPT용.md` 기준 약 1분 55초), `docs/시연캡처/`(스크린샷 11장), `docs/폰확인_체크리스트.md`. PPT와 `slides.html`(루트)에 들어간 시연 영상은 `docs/발표자료/시연영상_기능.mp4`(주요 기능, 1080p, 29.6초, `tools/video/record-features.js`로 녹화)예요. 이전 영상 `시연영상.mp4`(노루)·`시연영상_사람.mp4`(사람)도 남아 있어요.
+- 발표 자료: `docs/발표자료/환상의섬_발표자료.pptx`(6장), `docs/발표슬라이드.html`, `docs/발표대본.md`·`발표대본_PPT용.md`(`발표대본_PPT용.md` 기준 약 1분 55초), `docs/시연캡처/`(스크린샷 11장), `docs/폰확인_체크리스트.md`. PPT와 `slides.html`(루트)에 들어간 시연 영상은 `docs/발표자료/시연영상_기능.mp4`(주요 기능, 1080p, 29.6초, `tools/video/record-features.js`로 녹화한 뒤 `add-voice.js`로 설명 목소리를 넣음)예요. 이전 영상 `시연영상.mp4`(노루)·`시연영상_사람.mp4`(사람)도 남아 있어요.
 - 영상·PPT 제작 도구: `tools/video/`(Node: `record-demo.js` 녹화, `tts.ps1` 음성, `make-video.js`, `build-ppt.ps1`). `node_modules`·`out`은 로컬 산출물.
 - 스크립트 캐시 버전은 `village3d.html`의 `supa.js?v=…`를 올려서 갱신해요.
 
