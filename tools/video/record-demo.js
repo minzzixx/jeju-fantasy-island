@@ -9,11 +9,12 @@ const URL = 'https://jeju-fantasy-island.vercel.app/prototype/village3d.html';
 const build = path.join(__dirname, 'build');
 fs.mkdirSync(build, { recursive: true });
 const VW = 1280, VH = 720;
+const SCALE = 1.5; // 화면 배치는 1280×720 그대로, 점 수만 1.5배(1920×1080)
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-zero-copy', '--force-device-scale-factor=1'] });
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-zero-copy', '--force-device-scale-factor=' + SCALE] });
   const ctx = await browser.newContext({
-    viewport: { width: VW, height: VH }, deviceScaleFactor: 1,
+    viewport: { width: VW, height: VH }, deviceScaleFactor: SCALE,
   });
   const page = await ctx.newPage();
   const framesDir = path.join(build, 'frames_demo');
@@ -26,7 +27,7 @@ const VW = 1280, VH = 720;
     frames.push({ name, t: Date.now() });
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
   });
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: VW * SCALE, maxHeight: VH * SCALE, everyNthFrame: 1 });
   const t0 = Date.now();
   const marks = {};
   const mark = (k) => { marks[k] = (Date.now() - t0) / 1000; console.log(k, marks[k].toFixed(1)); };
