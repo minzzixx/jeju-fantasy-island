@@ -46,6 +46,8 @@ const VW = 1280, VH = 720;
   mark('step1');                                   // 1) 시작 화면 → 섬 입장
   await page.getByPlaceholder('예) 하늘').fill('하늘');
   await pause(900);
+  await page.getByRole('button', { name: /^\W*노루$/ }).first().click();
+  await pause(1200);
   await clickText(/섬에 들어가기/);
   await pause(1800);
   const skip = page.getByRole('button', { name: /건너뛰기/ });

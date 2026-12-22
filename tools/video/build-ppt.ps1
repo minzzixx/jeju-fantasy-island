@@ -59,64 +59,50 @@ Txt $s ([string][char]0xD83D + [char]0xDCF1 + ' QR') 650 362 260 30 18 $INK $tru
 # ---------- 1 problem ----------
 $s = NewSlide $MINT $DT.s1.notes
 Title $s $DT.s1.tag $DT.s1.title
-$lead = Txt $s ($DT.s1.lead1 + $DT.s1.lead2 + $DT.s1.lead3) 48 160 864 40 22 $INK
+$lead = Txt $s ($DT.s1.lead1 + $DT.s1.lead2 + $DT.s1.lead3) 48 162 864 40 22 $INK
 $st = $DT.s1.lead1.Length; $lead.TextFrame.TextRange.Characters($st + 1, $DT.s1.lead2.Length).Font.Color.RGB = $ORANGE; $lead.TextFrame.TextRange.Characters($st + 1, $DT.s1.lead2.Length).Font.Bold = -1
-for ($i = 0; $i -lt 4; $i++) {
-  $col = $i % 2; $row = [math]::Floor($i / 2)
-  $l = 48 + $col * 440; $t = 215 + $row * 104
-  Box $s $l $t 424 90 $WHITE | Out-Null
-  Txt $s ($DT.s1.cards[$i][0]) ($l + 20) ($t + 12) 384 36 21 $INK $true | Out-Null
-  Txt $s ($DT.s1.cards[$i][1]) ($l + 20) ($t + 50) 384 28 17 $MUTE | Out-Null
+for ($i = 0; $i -lt 3; $i++) {
+  $l = 48 + $i * 296
+  Box $s $l 226 272 218 $WHITE | Out-Null
+  Txt $s ($DT.s1.stats[$i][0]) $l 244 272 82 64 $ORANGE $true 2 | Out-Null
+  Txt $s ($DT.s1.stats[$i][1]) $l 340 272 36 24 $INK $true 2 | Out-Null
+  Txt $s ($DT.s1.stats[$i][2]) ($l + 10) 386 252 32 15 $MUTE $false 2 | Out-Null
 }
-$sb = Box $s 48 438 864 56 $DARK; $r = $sb.TextFrame.TextRange; $r.Text = $DT.s1.stat; $r.Font.Name = $FNT; $r.Font.Size = 20; $r.Font.Bold = -1; $r.Font.Color.RGB = $WHITE
+Txt $s $DT.s1.source 48 470 864 28 14 $MUTE | Out-Null
 
 # ---------- 2 solution ----------
 $s = NewSlide $MINT $DT.s2.notes
 Title $s $DT.s2.tag $DT.s2.title
-$lead = Txt $s ($DT.s2.lead1 + $DT.s2.lead2 + $DT.s2.lead3) 48 160 864 40 22 $INK
+$lead = Txt $s ($DT.s2.lead1 + $DT.s2.lead2 + $DT.s2.lead3) 48 162 864 40 22 $INK
 $st = $DT.s2.lead1.Length; $lead.TextFrame.TextRange.Characters($st + 1, $DT.s2.lead2.Length).Font.Color.RGB = $ORANGE; $lead.TextFrame.TextRange.Characters($st + 1, $DT.s2.lead2.Length).Font.Bold = -1
 for ($i = 0; $i -lt 4; $i++) {
-  $t = 212 + $i * 54
-  Box $s 48 $t 340 46 $WHITE | Out-Null; Txt $s ($DT.s2.rows[$i][0]) 66 ($t + 6) 310 34 19 $MUTE | Out-Null
-  Txt $s ([string][char]0x25B6) 396 ($t + 6) 40 34 20 $ORANGE $true 2 | Out-Null
-  Box $s 444 $t 468 46 $SOFT | Out-Null; Txt $s ($DT.s2.rows[$i][1]) 462 ($t + 6) 440 34 20 $INK $true | Out-Null
+  $l = 48 + $i * 220
+  Box $s $l 218 204 208 $WHITE | Out-Null
+  $pc = $s.Shapes.AddPicture((Join-Path $PSScriptRoot ('build\ppt_ph' + ($i + 1) + '.jpg')), 0, -1, ($l + 6), 224, 192, 108)
+  Txt $s ($DT.s2.flow[$i][0]) $l 344 204 32 18 $INK $true 2 | Out-Null
+  Txt $s ($DT.s2.flow[$i][1]) $l 382 204 28 15 $MUTE $false 2 | Out-Null
 }
-$sb = Box $s 48 442 864 52 $DARK; $r = $sb.TextFrame.TextRange; $r.Text = $DT.s2.safe; $r.Font.Name = $FNT; $r.Font.Size = 18; $r.Font.Bold = -1; $r.Font.Color.RGB = $WHITE
+$sb = Box $s 48 448 864 52 $DARK; $r = $sb.TextFrame.TextRange; $r.Text = $DT.s2.safe; $r.Font.Name = $FNT; $r.Font.Size = 18; $r.Font.Bold = -1; $r.Font.Color.RGB = $WHITE
 
-# ---------- 3 demo order + photos ----------
-$s = NewSlide $MINT $DT.s3.notes
-Title $s $DT.s3.tag $DT.s3.title
-for ($i = 0; $i -lt 4; $i++) {
-  $t = 160 + $i * 74
-  Box $s 48 $t 400 66 $WHITE | Out-Null
-  $c = Box $s 60 ($t + 13) 40 40 $ORANGE; $c.Adjustments.Item(1) = 0.5; $r = $c.TextFrame.TextRange; $r.Text = ($DT.s3.steps[$i][0]); $r.Font.Name = $FNT; $r.Font.Size = 20; $r.Font.Bold = -1; $r.Font.Color.RGB = $WHITE
-  Txt $s ($DT.s3.steps[$i][1]) 114 ($t + 8) 326 26 19 $INK $true | Out-Null
-  Txt $s ($DT.s3.steps[$i][2]) 114 ($t + 36) 326 24 13 $MUTE | Out-Null
-}
-for ($i = 0; $i -lt 4; $i++) {
-  $col = $i % 2; $row = [math]::Floor($i / 2)
-  $l = 468 + $col * 226; $t = 164 + $row * 140
-  Box $s ($l - 4) ($t - 4) 222 134 $WHITE | Out-Null
-  $pc = $s.Shapes.AddPicture((Join-Path $PSScriptRoot ('build\ppt_ph' + ($i + 1) + '.jpg')), 0, -1, $l, $t, 214, 120.4)
-}
-Txt $s $DT.s3.note 48 466 864 36 17 $MUTE $false 1 | Out-Null
-
-# ---------- 3-2 demo video ----------
+# ---------- 3 demo video (plays automatically) ----------
 $s = NewSlide (RGB '102418') $DT.s3v.notes
 $vid = $s.Shapes.AddMediaObject2($video, 0, -1, 0, 0, 960, 540)
 $vid.Name = 'demo_video'
-$vid.AnimationSettings.PlaySettings.PlayOnEntry = 0
-Pill $s $DT.s3v.tag 24 16 220 $ORANGE $WHITE | Out-Null
+$vid.MediaFormat.SetDisplayPicture(20000)   # still frame shown before playback
+$s.TimeLine.MainSequence.AddEffect($vid, 83, 0, 3) | Out-Null   # media play, after previous
+Pill $s $DT.s3v.tag 24 16 340 $ORANGE $WHITE | Out-Null
 
-# ---------- 4 learned ----------
+# ---------- 4 next improvements ----------
 $s = NewSlide $MINT $DT.s4.notes
 Title $s $DT.s4.tag $DT.s4.title
-for ($i = 0; $i -lt 3; $i++) {
-  $t = 170 + $i * 110
-  Box $s 48 $t 864 92 $WHITE | Out-Null
-  $c = Box $s 70 ($t + 16) 60 60 $SOFT; $c.Adjustments.Item(1) = 0.5
-  Txt $s ($DT.s4.items[$i][0]) 70 ($t + 16) 60 60 30 $INK $false 2 | Out-Null
-  Txt $s ($DT.s4.items[$i][1]) 156 ($t + 16) 730 60 28 $INK $true | Out-Null
+for ($i = 0; $i -lt 4; $i++) {
+  $col = $i % 2; $row = [math]::Floor($i / 2)
+  $l = 48 + $col * 440; $t = 172 + $row * 164
+  Box $s $l $t 424 148 $WHITE | Out-Null
+  $c = Box $s ($l + 18) ($t + 20) 40 40 $ORANGE; $c.Adjustments.Item(1) = 0.5; $r = $c.TextFrame.TextRange; $r.Text = ($DT.s4.items[$i][0]); $r.Font.Name = $FNT; $r.Font.Size = 20; $r.Font.Bold = -1; $r.Font.Color.RGB = $WHITE
+  Txt $s ($DT.s4.items[$i][1]) ($l + 72) ($t + 22) 340 36 23 $INK $true | Out-Null
+  Txt $s ($DT.s4.items[$i][2]) ($l + 20) ($t + 74) 390 28 17 $INK | Out-Null
+  Txt $s ($DT.s4.items[$i][3]) ($l + 20) ($t + 110) 390 24 14 $MUTE | Out-Null
 }
 
 # ---------- 5 closing ----------
